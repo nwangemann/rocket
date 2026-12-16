@@ -59,16 +59,19 @@ function isFailure(value: unknown): boolean {
 }
 
 function validate(body: unknown): IngestPayload {
-  if (!isRecord(body)) throw new IngestError(400, 'The body must be an object');
-  if (typeof body.collectorVersion !== 'number') throw new IngestError(400, 'collectorVersion');
-  if (typeof body.collectedAt !== 'string') throw new IngestError(400, 'collectedAt');
-  if (typeof body.profilePath !== 'string') throw new IngestError(400, 'profilePath');
+  if (!isRecord(body)) throw new IngestError(400, 'This is not a Rocket sync file');
+  if (typeof body.collectorVersion !== 'number')
+    throw new IngestError(400, 'The sync has no collector version');
+  if (typeof body.collectedAt !== 'string')
+    throw new IngestError(400, 'The sync has no collection time');
+  if (typeof body.profilePath !== 'string')
+    throw new IngestError(400, 'The sync has no profile address');
   const payloads = body.payloads;
-  if (!isRecord(payloads)) throw new IngestError(400, 'payloads');
+  if (!isRecord(payloads)) throw new IngestError(400, 'The sync holds no data');
   if (!isRecord(payloads.profile) || 'error' in payloads.profile)
     throw new IngestError(400, 'The profile is missing or failed');
   if (payloads.seasons !== undefined && !isRecord(payloads.seasons))
-    throw new IngestError(400, 'payloads.seasons');
+    throw new IngestError(400, 'The past seasons are not readable');
   return body as unknown as IngestPayload;
 }
 

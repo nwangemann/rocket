@@ -13,6 +13,7 @@ import {
   revision,
 } from './overview.ts';
 import { dailySeries, seasonMarkers } from './series.ts';
+import type { Waiting } from './waiting.ts';
 
 /** The one page allowed to call `/sync/plan` and `/ingest` from a browser (design section 8). */
 export const TRACKER_ORIGIN = 'https://rocketleague.tracker.network';
@@ -27,6 +28,8 @@ export type Deps = {
   config: Config;
   /** Opens a URL in the default browser. Injected so tests never open one. */
   open: (url: string) => void;
+  /** Sync files saved to the downloads folder; looked for while a sync is pending. */
+  waiting?: Waiting;
   now?: () => Date;
   /** IANA time zone for `local_date`; default is this machine's. */
   timeZone?: string;
@@ -80,14 +83,20 @@ export function registerRoutes(app: FastifyInstance, deps: Deps): void {
 
   app.get('/api/lifetime', async (): Promise<LifetimeDay[]> => lifetimeRows(db));
 
-  app.get('/api/status', async (): Promise<Status> => {
+  /** Sync was started in the last 5 minutes and nothing collected since has arrived. */
+  function isPending(): boolean {
     const last = lastSync(db);
-    const at = now().getTime();
-    const stale = !last || at - new Date(last.receivedAt).getTime() > STALE_MS;
-    const pending =
+    return (
       pendingSince !== null &&
-      at - pendingSince.getTime() <= PENDING_MS &&
-      !(last && new Date(last.receivedAt).getTime() >= pendingSince.getTime());
+      now().getTime() - pendingSince.getTime() <= PENDING_MS &&
+      !(last && new Date(last.receivedAt).getTime() >= pendingSince.getTime())
+    );
+  }
+
+  app.get('/api/status', async (): Promise<Status> => {
+    if (isPending()) deps.waiting?.look();
+    const last = lastSync(db);
+    const stale = !last || now().getTime() - new Date(last.receivedAt).getTime() > STALE_MS;
     return {
       demo: config.demo,
       configured: config.demo || config.player !== null,
@@ -95,8 +104,9 @@ export function registerRoutes(app: FastifyInstance, deps: Deps): void {
       lastSync: last,
       revision: revision(db),
       stale,
-      pending,
+      pending: isPending(),
       warnings: recentSyncs(db, 1)[0]?.warnings ?? [],
+      importProblem: deps.waiting?.problem() ?? null,
     };
   });
 

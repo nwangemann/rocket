@@ -48,9 +48,11 @@ Vitest for unit tests next to the code, Playwright for browser tests against the
 
 The demo generator is in `src/core/demo/generate.ts` (pure); `server/seed.ts` writes its rows into the database.
 
+`server/waiting.ts` imports sync files that the bookmarklet saved to the downloads folder. It looks once when the server starts and at each `/status` read while a sync is pending, oldest file first. An imported or already stored file moves to `data/imported/`; a file that is refused or unreadable stays, and the reason is `Status.importProblem`. It does nothing in demo mode or without a player.
+
 ## Collector
 
-`src/collector/` is the bookmarklet and imports nothing from outside its folder. `collect(env)` reads the profile, history and sessions from the open Tracker page, asks `/sync/plan` which past seasons are missing (collecting none when the server cannot be reached), reads those 300 ms apart, and POSTs the payload to `/ingest`. A failed season or history request is stored as `{ "error": … }`; a failed profile stops the sync. When the POST fails, the same payload is saved as `rocket-sync-<time>.json` for the Import file control. A 426 answer gives the update message.
+`src/collector/` is the bookmarklet and imports nothing from outside its folder. `collect(env)` reads the profile, history and sessions from the open Tracker page, asks `/sync/plan` which past seasons are missing (collecting none when the server cannot be reached), reads those 300 ms apart, and POSTs the payload to `/ingest`. A failed season or history request is stored as `{ "error": … }`; a failed profile stops the sync. When the POST fails, the same payload is saved as `rocket-sync-<time>.json`, which the server picks up from the downloads folder; the Import file control takes it too. A 426 answer gives the update message.
 
 ## Interface shell
 

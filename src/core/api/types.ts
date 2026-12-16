@@ -25,6 +25,8 @@ export type Status = {
   pending: boolean;
   /** What looks wrong with the latest sync, in words; empty when nothing does. */
   warnings: string[];
+  /** Why a sync file in the downloads folder was not imported; null when none was left. */
+  importProblem: string | null;
 };
 
 /** One stored sync and what it brought (`GET /api/syncs`, newest first). */

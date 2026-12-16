@@ -18,6 +18,7 @@ const base: Status = {
   stale: false,
   pending: false,
   warnings: [],
+  importProblem: null,
 };
 const status = (changes: Partial<Status>): Status => ({ ...base, ...changes });
 
@@ -60,6 +61,21 @@ describe('bannerFor', () => {
     });
     expect(bannerFor(status({ warnings, pending: true }), null)?.kind).toBe('pending');
     expect(bannerFor(status({ warnings, demo: true }), null)).toBeNull();
+  });
+
+  it('says why a saved file was not imported, with pending and before a thin sync', () => {
+    const importProblem = 'a.json was not imported: too old.';
+    expect(bannerFor(status({ importProblem, stale: true }), null)).toEqual({
+      kind: 'warning',
+      message: importProblem,
+    });
+    expect(bannerFor(status({ importProblem, pending: true }), null)).toEqual({
+      kind: 'pending',
+      message: `${PENDING_MESSAGE} ${importProblem}`,
+    });
+    expect(bannerFor(status({ importProblem, warnings: ['X.'] }), null)?.message).toBe(
+      `${importProblem} The last sync looks incomplete. X.`,
+    );
   });
 
   it('shows pending ahead of stale', () => {

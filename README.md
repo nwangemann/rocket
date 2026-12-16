@@ -57,7 +57,7 @@ npm start              # http://localhost:5180
 
 To look around without syncing anything, run the demo player instead: `npm run demo`.
 
-To sync, drag the Rocket Sync link from the app's setup panel to your bookmarks bar, click Sync in the app, then click the bookmark on the Tracker page that opens. If the bookmark cannot reach the app, it saves a file that the app's Import file control takes. The app also asks for a sync when the last one is more than 24 hours old and it is open.
+To sync, drag the Rocket Sync link from the app's setup panel to your bookmarks bar, click Sync in the app, then click the bookmark on the Tracker page that opens. If the bookmark cannot reach the app, it saves a file to your downloads, which the app imports by itself the next time you click Sync or start it; Import file in the setup panel takes a file kept anywhere else. The app also asks for a sync when the last one is more than 24 hours old and it is open.
 
 ## Docs
 

@@ -51,8 +51,9 @@ export function SetupPanel({ onImport }: Props) {
         <li>On that page, click the Rocket Sync bookmark. This page picks up the result.</li>
       </ol>
       <p>
-        If the bookmark cannot send the data, it saves a <code>rocket-sync-….json</code> file
-        instead. Import it here:
+        If the bookmark cannot send the data, it saves a <code>rocket-sync-….json</code> file to
+        your downloads instead. Rocket picks it up from there when you click Sync or start the app.
+        For a file kept anywhere else, import it here:
       </p>
       <p>
         <label htmlFor={inputId}>Import file </label>

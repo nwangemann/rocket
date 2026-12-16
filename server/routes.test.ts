@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -7,6 +7,7 @@ import { readConfig, type Config } from './config.ts';
 import { openDb, type Db } from './db.ts';
 import { rebuildDatabase } from './rebuild.ts';
 import { TRACKER_ORIGIN, buildApp } from './routes.ts';
+import { createWaiting } from './waiting.ts';
 
 const FIXTURES = new URL('../fixtures/tracker/', import.meta.url);
 const fixture = (name: string): any => JSON.parse(readFileSync(new URL(name, FIXTURES), 'utf8'));
@@ -78,6 +79,8 @@ describe('config', () => {
       dbPath: '/elsewhere/rocket.db',
       rawRoot: '/elsewhere/raw',
     });
+    expect(readConfig({}, '/r').downloads).toBe(join(homedir(), 'Downloads'));
+    expect(readConfig({ ROCKET_DOWNLOADS: 'in' }, '/r').downloads).toBe('/r/in');
     expect(readConfig({ ROCKET_DATA_DIR: 'other' }, '/r').dataDir).toBe('/r/other');
     expect(readConfig({ ROCKET_DATA_DIR: '~/r' }, '/r').dataDir).toBe(join(homedir(), 'r'));
     expect(() => readConfig({ ROCKET_API_PORT: 'x' }, '/r')).toThrow();
@@ -113,6 +116,34 @@ describe('GET /api/syncs', () => {
 });
 
 describe('GET /api/status', () => {
+  it('picks up a saved file only while a sync is pending', async () => {
+    await app.close();
+    const downloads = join(rawRoot, 'downloads');
+    mkdirSync(downloads);
+    const config: Config = {
+      ...readConfig({ ROCKET_PLAYER: 'DemoPlayer' }, '/nowhere'),
+      rawRoot: join(rawRoot, 'raw'),
+      dataDir: rawRoot,
+      downloads,
+    };
+    const waiting = createWaiting({ db, config, now: () => clock, timeZone: 'UTC' });
+    app = buildApp({ db, config, waiting, open: (url) => opened.push(url), now: () => clock });
+    const file = join(downloads, 'rocket-sync-a.json');
+    writeFileSync(file, JSON.stringify(payload({ collectedAt: '2026-12-16T19:00:30.000Z' })));
+
+    clock = new Date('2026-12-16T19:01:00.000Z');
+    expect((await app.inject('/api/status')).json()).toMatchObject({ lastSync: null });
+    clock = new Date('2026-12-16T19:00:00.000Z');
+    await post('/api/sync/start', {});
+    clock = new Date('2026-12-16T19:01:00.000Z');
+    expect((await app.inject('/api/status')).json()).toMatchObject({
+      lastSync: { receivedAt: '2026-12-16T19:00:30.000Z', via: 'file' },
+      pending: false,
+      importProblem: null,
+    });
+    expect(existsSync(file)).toBe(false);
+  });
+
   it('is stale with no sync, then fresh after one, then stale after 24 hours', async () => {
     let status = (await app.inject('/api/status')).json();
     expect(status).toEqual({
@@ -124,6 +155,7 @@ describe('GET /api/status', () => {
       stale: true,
       pending: false,
       warnings: [],
+      importProblem: null,
     });
     expect((await post('/api/ingest', payload())).statusCode).toBe(200);
     status = (await app.inject('/api/status')).json();

@@ -12,6 +12,8 @@ export type Config = {
   dataDir: string;
   dbPath: string;
   rawRoot: string;
+  /** Where a browser saves files: `~/Downloads`, or `ROCKET_DOWNLOADS`. */
+  downloads: string;
 };
 
 /** Oldest collector the server still accepts (design section 9). */
@@ -42,6 +44,7 @@ export function readConfig(env: Record<string, string | undefined>, root: string
     dataDir,
     dbPath: join(dataDir, demo ? 'demo.db' : 'rocket.db'),
     rawRoot: join(dataDir, 'raw'),
+    downloads: folderFrom(env.ROCKET_DOWNLOADS, root, join(homedir(), 'Downloads')),
   };
 }
 

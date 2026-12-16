@@ -9,6 +9,7 @@ const status = (changes: Record<string, unknown>) => ({
   stale: false,
   pending: false,
   warnings: [],
+  importProblem: null,
   ...changes,
 });
 
