@@ -30,14 +30,14 @@ const RANGE_DAYS: Readonly<Record<Exclude<Range, 'All'>, number>> = {
   '1Y': 365,
 };
 
-/** The first and last day to show. The data is always the full series; this is only the view. */
+/** The first and last day to show. The data is always the full series; this is only the view. No range (the window was set by hand) gives null. */
 export function visibleRange(
   points: readonly { date: string }[],
-  range: Range,
+  range: Range | null,
 ): { from: string; to: string } | null {
   const first = points[0];
   const last = points.at(-1);
-  if (!first || !last) return null;
+  if (!first || !last || range === null) return null;
   if (range === 'All') return { from: first.date, to: last.date };
   const from = addDays(last.date, -RANGE_DAYS[range]);
   return { from: from < first.date ? first.date : from, to: last.date };

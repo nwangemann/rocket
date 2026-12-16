@@ -43,7 +43,7 @@ type Props = {
   playlistName: string;
   points: readonly DailyPoint[];
   seasonMarkers: readonly SeasonMarker[];
-  range: Range;
+  range: Range | null;
   mode: ChartMode;
   showMa7: boolean;
   showMa30: boolean;

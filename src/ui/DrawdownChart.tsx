@@ -15,7 +15,7 @@ import { drawdownTarget, type Hover } from './crosshair.ts';
 
 type Props = {
   points: readonly DailyPoint[];
-  range: Range;
+  range: Range | null;
   onChart?: (chart: IChartApi | null) => void;
   hover: Hover | null;
   onHover: (hover: Hover | null) => void;

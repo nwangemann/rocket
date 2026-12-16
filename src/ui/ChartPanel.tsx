@@ -8,6 +8,7 @@ import { ChartTooltip } from './ChartTooltip.tsx';
 import { trendBy, type Hover } from './crosshair.ts';
 import { DrawdownChart } from './DrawdownChart.tsx';
 import { linkCharts } from './linkCharts.ts';
+import { Navigator } from './Navigator.tsx';
 import { Choice } from './theme/Choice.tsx';
 import { Button } from './theme/Button.tsx';
 import { Panel } from './theme/Panel.tsx';
@@ -20,7 +21,7 @@ type Props = {
 };
 
 export function ChartPanel({ playlistName, points, seasonMarkers }: Props) {
-  const [range, setRange] = useState<Range>(DEFAULT_RANGE);
+  const [range, setRange] = useState<Range | null>(DEFAULT_RANGE);
   const [mode, setMode] = useState<ChartMode>('line');
   const [showBands, setShowBands] = useState(false);
   const [main, setMain] = useState<IChartApi | null>(null);
@@ -119,6 +120,7 @@ export function ChartPanel({ playlistName, points, seasonMarkers }: Props) {
           hover={hover}
           onHover={onHover}
         />
+        <Navigator chart={main} points={points} onChange={() => setRange(null)} />
         <h3 className="chart-heading">Drawdown from peak</h3>
         <DrawdownChart
           points={points}

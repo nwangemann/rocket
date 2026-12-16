@@ -652,6 +652,89 @@ input[type='file']::file-selector-button {
   margin-top: 0.4rem;
 }
 
+.navigator {
+  margin-top: 0.6rem;
+}
+
+.navigator-track {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--bg-0);
+  touch-action: none;
+  cursor: pointer;
+}
+
+.navigator-track svg {
+  display: block;
+}
+
+.navigator-dim {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgb(7 11 22 / 0.68);
+  pointer-events: none;
+}
+
+.navigator-window {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border: 1px solid var(--blue);
+  background: rgb(47 155 255 / 0.1);
+  box-shadow: var(--glow-blue);
+  cursor: grab;
+  touch-action: none;
+}
+
+.navigator-window:active {
+  cursor: grabbing;
+}
+
+.navigator-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.navigator-handle::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 20px;
+  border-radius: 2px;
+  background: var(--blue);
+  transform: translate(-50%, -50%);
+}
+
+.navigator-handle-start {
+  left: -1px;
+}
+
+.navigator-handle-end {
+  right: -1px;
+}
+
+.navigator-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.25rem;
+  color: var(--text-dim);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.navigator-labels span:nth-child(2) {
+  color: var(--text);
+  font-weight: 600;
+}
+
 .chart-legend {
   display: flex;
   flex-wrap: wrap;

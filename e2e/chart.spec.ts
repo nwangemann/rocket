@@ -96,3 +96,55 @@ test('one crosshair and one tooltip follow the mouse over both charts', async ({
   await page.mouse.move(main.x + main.width * 0.5, main.y + 150);
   await expect(tooltip).toContainText(/Week of/);
 });
+
+test('the navigator follows the range buttons and sets the range by mouse and keyboard', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await page.goto('/');
+  const window = page.getByRole('slider', { name: 'Visible range' });
+  await expect(window).toBeVisible();
+  await expect(window).toHaveAttribute('aria-valuetext', /to 15 Dec 2026$/);
+  const pressed = page.locator('.chart-controls [aria-pressed="true"]');
+  await expect(pressed).toHaveCount(1);
+
+  // The range buttons move the window.
+  await page.getByRole('button', { name: '1M', exact: true }).click();
+  const month = (await window.getAttribute('aria-valuetext')) ?? '';
+  await page.getByRole('button', { name: 'All', exact: true }).click();
+  await expect(window).not.toHaveAttribute('aria-valuetext', month);
+  await expect(window).toHaveAttribute('aria-valuenow', '0');
+
+  // Arrow keys slide it, shift and an arrow resize it, and the buttons let go.
+  await page.getByRole('button', { name: '6M', exact: true }).click();
+  await expect(window).not.toHaveAttribute('aria-valuenow', '0');
+  await window.focus();
+  const before = await window.getAttribute('aria-valuetext');
+  await page.keyboard.press('Home');
+  await expect(window).toHaveAttribute('aria-valuenow', '0');
+  await expect(pressed).toHaveCount(0);
+  await page.keyboard.press('ArrowRight');
+  await expect(window).not.toHaveAttribute('aria-valuenow', '0');
+  const slid = await window.getAttribute('aria-valuetext');
+  expect(slid).not.toBe(before);
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect(window).not.toHaveAttribute('aria-valuetext', slid ?? '');
+  await page.keyboard.press('End');
+  await expect(window).toHaveAttribute('aria-valuetext', /to 15 Dec 2026$/);
+
+  // Dragging the window slides it.
+  await page.getByRole('button', { name: '3M', exact: true }).click();
+  const box = await window.boundingBox();
+  if (!box) throw new Error('no window');
+  const text = await window.getAttribute('aria-valuetext');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 - 150, box.y + box.height / 2, { steps: 6 });
+  await page.mouse.up();
+  await expect(window).not.toHaveAttribute('aria-valuetext', text ?? '');
+  await expect(pressed).toHaveCount(0);
+
+  // Clicking a range button again brings the window back.
+  await page.getByRole('button', { name: '3M', exact: true }).click();
+  await expect(window).toHaveAttribute('aria-valuetext', text ?? '');
+});

@@ -25,8 +25,9 @@ describe('visibleRange', () => {
     expect(visibleRange(points, '1Y')?.from).toBe('2025-01-20');
   });
 
-  it('is null for no points', () => {
+  it('is null for no points, and for no range (the window was set by hand)', () => {
     expect(visibleRange([], '3M')).toBeNull();
+    expect(visibleRange(WORKED, null)).toBeNull();
   });
 });
 
