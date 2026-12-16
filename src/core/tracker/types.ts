@@ -1,4 +1,4 @@
-// Typed rows produced by the parsers. They match the tables of design section 5.
+// Typed rows produced by the parsers. They match the database tables.
 
 export type SnapshotRow = {
   playlistId: number;

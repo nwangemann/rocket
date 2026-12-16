@@ -1,4 +1,4 @@
-// What the summary tiles say, as plain data (design section 10, item 4).
+// What the summary tiles say, as plain data.
 
 import type { OverviewSnapshot } from '../core/api/types.ts';
 import { drawdown } from '../core/analytics/drawdown.ts';

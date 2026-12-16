@@ -1,4 +1,4 @@
-// Shapes the API answers with (design section 8). Shared by the server and the UI.
+// Shapes the API answers with. Shared by the server and the UI.
 
 import type { DailyPoint } from '../analytics/types.ts';
 import type { SyncHealth } from '../sync/health.ts';

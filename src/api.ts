@@ -1,4 +1,4 @@
-// Typed fetch helpers for the local API (design section 8).
+// Typed fetch helpers for the local API.
 
 import type { DashboardData, Status, SyncRecord } from './core/api/types.ts';
 

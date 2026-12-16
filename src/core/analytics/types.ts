@@ -1,4 +1,4 @@
-// Shared types for the series maths (design sections 6 and 7).
+// Shared types for the series maths.
 
 export type DailyPoint = {
   /** YYYY-MM-DD. */

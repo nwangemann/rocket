@@ -1,4 +1,4 @@
-// Constant tables for Rocket League ranks and playlists (design section 3).
+// Constant tables for Rocket League ranks and playlists.
 
 export const PLAYLIST_NAMES: Readonly<Record<number, string>> = {
   0: 'Casual',

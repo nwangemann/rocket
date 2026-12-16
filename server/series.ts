@@ -13,7 +13,7 @@ type HistoryRow = {
 type SnapshotRow = HistoryRow & { matches_played: number | null };
 
 /**
- * The daily series of design section 6: Tracker's own history points, with the last sync of
+ * The daily series: Tracker's own history points, with the last sync of
  * each local date laid over them. Rows with a null rating are left out; nothing is interpolated.
  */
 export function dailySeries(db: Db, playlistId: number): DailyPoint[] {

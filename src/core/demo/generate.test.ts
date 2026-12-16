@@ -3,7 +3,7 @@ import { addDays } from '../analytics/dates.ts';
 import { DEMO_DAYS, DEMO_END_DATE, DEMO_PLAYER, generateDemo, ladder } from './generate.ts';
 
 describe('ladder', () => {
-  it('follows the synthetic ladder of design section 11', () => {
+  it('follows the synthetic ladder', () => {
     expect(ladder(159)).toEqual({ tierId: 0, divisionId: 0 });
     expect(ladder(160)).toEqual({ tierId: 1, divisionId: 0 });
     expect(ladder(174)).toEqual({ tierId: 1, divisionId: 0 });

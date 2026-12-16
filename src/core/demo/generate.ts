@@ -1,4 +1,4 @@
-// Seeded demo data for `DemoPlayer` (design section 11). Pure: the same seed gives the same rows.
+// Seeded demo data for `DemoPlayer`. Pure: the same seed gives the same rows.
 // The ratings follow a synthetic ladder defined here, not Tracker's real one.
 
 import { addDays } from '../analytics/dates.ts';

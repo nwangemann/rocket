@@ -59,7 +59,7 @@ describe('buildTiles on the worked example', () => {
     expect(byId(tiles, 'current').progress).toBeNull();
   });
 
-  it('counts periods back from the last point (design section 7 numbers)', () => {
+  it('counts periods back from the last point', () => {
     expect(byId(tiles, 'change-7')).toMatchObject({ value: '+10', tone: 'up', partial: false });
     expect(byId(tiles, 'change-30')).toMatchObject({ value: '+10', partial: true });
     expect(byId(tiles, 'change-365').partial).toBe(true);

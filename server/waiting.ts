@@ -77,7 +77,7 @@ function moveInto(folder: string, from: string, name: string): void {
 }
 
 /**
- * Sync files the bookmarklet saved because it could not reach the server (design section 14).
+ * Sync files the bookmarklet saved because it could not reach the server.
  * An imported or duplicate file moves to `data/imported/`; any other stays where it is.
  */
 export function createWaiting(deps: WaitingDeps): Waiting {

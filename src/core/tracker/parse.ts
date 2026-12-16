@@ -1,5 +1,5 @@
 // Parsers from Tracker Network JSON (unknown) to typed rows. Null-safe: a missing or null
-// field becomes null, and nothing here throws on odd input (design section 3).
+// field becomes null, and nothing here throws on odd input.
 
 import { DIVISION_NAMES, TIER_NAMES } from './constants.ts';
 import type {

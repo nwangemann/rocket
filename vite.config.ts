@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 
-// The API port: the environment first, then .env, then the default (design section 4).
+// The API port: the environment first, then .env, then the default.
 export default defineConfig(({ mode }) => {
   const apiPort =
     process.env.ROCKET_API_PORT ??

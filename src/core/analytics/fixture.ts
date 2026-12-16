@@ -12,7 +12,7 @@ export function series(pairs: readonly (readonly [string, number])[]): DailyPoin
   }));
 }
 
-/** Playlist 13 of the `history.json` fixture: the worked example of design section 7. */
+/** Playlist 13 of the `history.json` fixture: a worked example small enough to check by hand. */
 export const WORKED: DailyPoint[] = [
   ['2026-01-05', 1000, 15, 0],
   ['2026-01-06', 1009, 15, 0],

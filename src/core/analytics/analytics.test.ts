@@ -263,7 +263,7 @@ describe('tierProgress (worked example floors: tier 14 at 991, tier 15 at 1000)'
   });
 });
 
-describe('rankEvents (worked example, design section 13)', () => {
+describe('rankEvents (worked example)', () => {
   it('finds the highs, the rank drop and the two promotions', () => {
     expect(rankEvents(WORKED)).toEqual([
       { date: '2026-01-06', kind: 'high', tierId: 15, divisionId: 0 },

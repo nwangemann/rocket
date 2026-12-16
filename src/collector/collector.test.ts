@@ -81,7 +81,7 @@ describe('parseProfilePath', () => {
 });
 
 describe('collect', () => {
-  it('builds the payload of design section 2 and sends it', async () => {
+  it('builds the payload and sends it', async () => {
     const { env, calls, sleeps } = setup(happy());
     const result = await collect(env);
     expect(result.status).toBe('sent');

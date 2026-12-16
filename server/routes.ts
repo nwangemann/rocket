@@ -16,7 +16,7 @@ import { servePage, type Page } from './page.ts';
 import { allSeries } from './series.ts';
 import type { Waiting } from './waiting.ts';
 
-/** The one page allowed to call `/sync/plan` and `/ingest` from a browser (design section 8). */
+/** The one page allowed to call `/sync/plan` and `/ingest` from a browser. */
 export const TRACKER_ORIGIN = 'https://rocketleague.tracker.network';
 
 const BODY_LIMIT = 10 * 1024 * 1024;

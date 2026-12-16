@@ -1,4 +1,4 @@
-// What the header and banner say, decided from the API status (design section 10).
+// What the header and banner say, decided from the API status.
 
 import type { Status } from '../core/api/types.ts';
 
@@ -40,7 +40,7 @@ export function bannerFor(status: Status, error: string | null): Banner | null {
 }
 
 /**
- * The automatic prompt of design section 10: once per page session, when the last sync is
+ * The automatic prompt: once per page session, when the last sync is
  * stale and none is pending. Never in demo mode, never without a configured player.
  */
 export function shouldAutoSync(status: Status, alreadyPrompted: boolean): boolean {

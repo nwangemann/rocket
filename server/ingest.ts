@@ -6,7 +6,7 @@ import { writeRaw } from './raw.ts';
 
 export type IngestVia = 'bookmarklet' | 'file' | 'demo' | 'rebuild';
 
-/** The payload of design section 2 (bookmarklet to server, and the downloaded file). */
+/** What the bookmarklet sends to the server, and what a downloaded sync file holds. */
 export type IngestPayload = {
   collectorVersion: number;
   collectedAt: string;

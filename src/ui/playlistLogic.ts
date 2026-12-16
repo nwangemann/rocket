@@ -1,4 +1,4 @@
-// Which playlist the page shows, and which tabs there are (design section 10, item 3).
+// Which playlist the page shows, and which tabs there are.
 
 import { MAIN_PLAYLIST_IDS, playlistName } from '../core/tracker/constants.ts';
 

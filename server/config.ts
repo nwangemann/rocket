@@ -20,7 +20,7 @@ export type Config = {
   openPage: boolean;
 };
 
-/** Oldest collector the server still accepts (design section 9). */
+/** Oldest collector the server still accepts. */
 export const MIN_COLLECTOR_VERSION = 1;
 
 export const DEMO_PLAYER = 'DemoPlayer';
@@ -61,7 +61,7 @@ export function loadConfig(root: string): Config {
   return readConfig(process.env, root);
 }
 
-/** The page the Sync button opens (design section 8). */
+/** The page the Sync button opens. */
 export function profileUrl(platform: string, player: string): string {
   return `https://rocketleague.tracker.network/rocket-league/profile/${encodeURIComponent(platform)}/${encodeURIComponent(player)}/overview`;
 }

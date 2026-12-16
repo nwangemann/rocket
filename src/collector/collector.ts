@@ -1,4 +1,4 @@
-// The bookmarklet's logic (design sections 2 and 9). It imports nothing from outside this
+// The bookmarklet's logic. It imports nothing from outside this
 // folder and touches no global: everything it needs comes in through `CollectEnv`, so it is
 // unit-tested with a fake `fetch`.
 
