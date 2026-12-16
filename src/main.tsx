@@ -23,3 +23,7 @@ createRoot(root).render(
     )}
   </StrictMode>,
 );
+
+// The load-in sequence plays once: the page carries `data-intro` until it has finished.
+document.documentElement.dataset.intro = '';
+window.setTimeout(() => delete document.documentElement.dataset.intro, 2500);

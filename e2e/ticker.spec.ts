@@ -6,10 +6,10 @@ test('the ticker lists the playlists, selects one on click and stops by hover, f
   await page.goto('/');
   const ticker = page.getByRole('region', { name: 'Playlists at a glance' });
   await expect(ticker).toBeVisible();
-  const items = ticker.getByRole('button', { name: /^(1v1|2v2|3v3|Casual), / });
+  const items = ticker.getByRole('button', { name: /^(1v1|2v2|3v3|Casual) [\d,]+/i });
   await expect(items).toHaveCount(4);
-  await expect(items.first()).toHaveAccessibleName(/^1v1, [\d,]+, (up|down) \d+$/);
-  await expect(ticker.getByRole('button', { name: /^3v3, / })).toHaveAttribute(
+  await expect(items.first()).toHaveAccessibleName(/^1v1 [\d,]+ (up|down) \d+$/i);
+  await expect(ticker.getByRole('button', { name: /^3v3 [\d,]+/i })).toHaveAttribute(
     'aria-current',
     'true',
   );
@@ -18,7 +18,7 @@ test('the ticker lists the playlists, selects one on click and stops by hover, f
   // first; a person's pointer stops it by hovering.
   const pause = ticker.getByRole('button', { name: 'Pause the ticker' });
   await pause.click();
-  await ticker.getByRole('button', { name: /^2v2, / }).click();
+  await ticker.getByRole('button', { name: /^2v2 [\d,]+/i }).click();
   await expect(page).toHaveURL(/\?p=11$/);
   await expect(page.getByRole('tab', { name: '2v2' })).toHaveAttribute('aria-selected', 'true');
 
@@ -49,7 +49,7 @@ test('with reduced motion the ticker does not move', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const ticker = page.getByRole('region', { name: 'Playlists at a glance' });
-  await expect(ticker.getByRole('button', { name: /^3v3, / })).toBeVisible();
+  await expect(ticker.getByRole('button', { name: /^3v3 [\d,]+/i })).toBeVisible();
   await expect(ticker.locator('.ticker-track')).toHaveCSS('animation-name', 'none');
   await expect(ticker.getByRole('button', { name: 'Pause the ticker' })).toBeHidden();
 });

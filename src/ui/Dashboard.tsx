@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { getLifetime, getOverview, getSeries } from '../api.ts';
 import type { DailyPoint } from '../core/analytics/types.ts';
 import type { LifetimeDay } from '../core/api/types.ts';
@@ -18,6 +19,7 @@ import { COMPARE_IDS, type CompareSeries } from './compareData.ts';
 import { ShortcutsSheet } from './ShortcutsSheet.tsx';
 import { keyOf, shortcutFor } from './shortcuts.ts';
 import type { ChartMode } from './chartData.ts';
+import { canTransition, transition } from './viewTransition.ts';
 import { Button } from './theme/Button.tsx';
 import { Hero } from './Hero.tsx';
 import { Tiles } from './Tiles.tsx';
@@ -100,11 +102,24 @@ export function Dashboard({ syncKey }: Props) {
   const [sheet, setSheet] = useState(false);
   const [day, setDay] = useState<{ date: string; opener: Opener | null } | null>(null);
 
+  // Ends the wait of a view transition once the new playlist is on the page.
+  const finishTransition = useRef<(() => void) | null>(null);
   const select = useCallback((id: number) => {
-    setDay(null);
-    setGoTo(null);
-    window.history.pushState(null, '', `${window.location.pathname}${searchFor(id)}`);
-    setPlaylistId(id);
+    const apply = () => {
+      setDay(null);
+      setGoTo(null);
+      window.history.pushState(null, '', `${window.location.pathname}${searchFor(id)}`);
+      setPlaylistId(id);
+    };
+    // The change cross-fades where the browser can; flushSync puts it on the page at once.
+    if (canTransition())
+      transition(
+        () => flushSync(apply),
+        (finish) => {
+          finishTransition.current = finish;
+        },
+      );
+    else apply();
   }, []);
 
   // Keyboard shortcuts. A key does nothing while a dialog (the day panel, the list) is open.
@@ -134,6 +149,13 @@ export function Dashboard({ syncKey }: Props) {
   const overview = useLoad(syncKey, getOverview);
   const lifetime = useLoad(syncKey, getLifetime);
   const series = useLoad(`${syncKey}:${playlistId}`, () => getSeries(playlistId));
+  useEffect(() => {
+    if (series.state !== 'loading' && overview.state === 'ready') {
+      finishTransition.current?.();
+      finishTransition.current = null;
+    }
+  }, [series.state, overview.state]);
+
   const withData =
     overview.state === 'ready' ? overview.data.playlists.map((p) => p.playlistId) : [];
   // The ticker shows every playlist with data and compare mode overlays the three main ones:

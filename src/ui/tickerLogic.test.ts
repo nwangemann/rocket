@@ -27,8 +27,8 @@ describe('tickerItems', () => {
       ['2V2', '892', '▼ 8', 'down'],
       ['CASUAL', '700', '', 'neutral'],
     ]);
-    expect(items[0]?.spoken).toBe('3v3, 1,021, up 21');
-    expect(items[1]?.spoken).toBe('2v2, 892, down 8');
+    expect(items[0]?.changeWord).toBe('up 21');
+    expect(items[1]?.changeWord).toBe('down 8');
   });
 
   it('marks a flat day', () => {
@@ -42,7 +42,7 @@ describe('tickerItems', () => {
       },
     ]);
     expect(item?.changeText).toBe('● 0');
-    expect(item?.spoken).toBe('1v1, 5, no change');
+    expect(item?.changeWord).toBe('no change');
   });
 });
 

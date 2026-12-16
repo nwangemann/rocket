@@ -151,7 +151,7 @@ export function DrawdownChart({ points, range, onChart, hover, onHover, onPick }
       ref={container}
       className="chart"
       style={{ height: DRAWDOWN_HEIGHT }}
-      role="img"
+      role="figure"
       aria-label="Drawdown chart: how far the rating is below its highest point so far."
     />
   );

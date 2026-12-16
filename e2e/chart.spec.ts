@@ -10,7 +10,7 @@ test('the rating chart draws, keeps its attribution link and has range and overl
   page.on('pageerror', (error) => errors.push(error.message));
 
   await page.goto('/');
-  const chart = page.getByRole('img', { name: /3v3 rating chart/ });
+  const chart = page.getByRole('figure', { name: /3v3 rating chart/ });
   await expect(chart).toBeVisible();
   await expect(chart.locator('canvas').first()).toBeVisible();
   await expect(chart.locator('a[href^="https://www.tradingview.com"]')).toHaveCount(1);
@@ -40,7 +40,7 @@ test('the rating chart draws, keeps its attribution link and has range and overl
   ).toBeVisible();
 
   await page.getByRole('tab', { name: '1v1' }).click();
-  await expect(page.getByRole('img', { name: /1v1 rating chart/ })).toBeVisible();
+  await expect(page.getByRole('figure', { name: /1v1 rating chart/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -54,7 +54,7 @@ test('the chart modes, the bands toggle and the drawdown chart work without erro
   page.on('pageerror', (error) => errors.push(error.message));
 
   await page.goto('/');
-  await expect(page.getByRole('img', { name: /Drawdown chart/ })).toBeVisible();
+  await expect(page.getByRole('figure', { name: /Drawdown chart/ })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Line' })).toBeChecked();
 
   for (const mode of ['Weekly candles', 'Monthly candles', 'Line']) {

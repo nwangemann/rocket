@@ -17,8 +17,8 @@ export type TickerItem = {
   ratingText: string;
   /** `▲ 12`, `▼ 8`, `● 0`, or nothing. */
   changeText: string;
-  /** Spoken form: "3v3, 1,021, up 12". */
-  spoken: string;
+  /** For screen readers, in place of the arrow: "up 12", "down 8", "no change", or nothing. */
+  changeWord: string;
 };
 
 const ARROWS: Record<Tone, string> = { up: '▲', down: '▼', neutral: '●' };
@@ -35,15 +35,14 @@ export function tickerItems(
     const tone = change === null ? 'neutral' : toneOf(change);
     const ratingText = last.rating.toLocaleString('en-US');
     const changeText = change === null ? '' : `${ARROWS[tone]} ${Math.abs(change)}`;
-    const name = TAB_LABELS[id] ?? playlistName(id);
-    const word =
+    const changeWord =
       change === null
         ? ''
         : tone === 'up'
-          ? `, up ${change}`
+          ? `up ${change}`
           : tone === 'down'
-            ? `, down ${-change}`
-            : ', no change';
+            ? `down ${-change}`
+            : 'no change';
     return [
       {
         id,
@@ -53,7 +52,7 @@ export function tickerItems(
         tone,
         ratingText,
         changeText,
-        spoken: `${name}, ${ratingText}${word}`,
+        changeWord,
       },
     ];
   });

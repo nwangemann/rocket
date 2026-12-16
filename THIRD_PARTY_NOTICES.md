@@ -13,3 +13,7 @@ The page is set in two open-licence fonts, installed from the Fontsource package
 
 - **Barlow Condensed** (`@fontsource/barlow-condensed`), copyright The Barlow Project Authors, <https://github.com/jpt/barlow>.
 - **Inter** (`@fontsource/inter`), copyright The Inter Project Authors, <https://github.com/rsms/inter>.
+
+## Test tooling
+
+The browser tests run the axe accessibility engine (`@axe-core/playwright`, with `axe-core`, copyright Deque Systems, Inc., Mozilla Public License 2.0). It is a development dependency: nothing from it is part of the built app.

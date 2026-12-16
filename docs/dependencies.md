@@ -19,6 +19,7 @@
 | `prettier`                        | Formatting                                |
 | `vitest`                          | Unit tests                                |
 | `@playwright/test`                | Browser tests                             |
+| `@axe-core/playwright`            | Accessibility checks in the browser tests |
 | `husky`                           | Git hooks                                 |
 | `@commitlint/cli`                 | Checks commit messages                    |
 | `@commitlint/config-conventional` | Conventional Commits rules for commitlint |

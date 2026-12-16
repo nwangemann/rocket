@@ -1,26 +1,39 @@
 # Rocket
 
-A local dashboard for one Rocket League player. It keeps a daily rating history for each playlist and charts it the way a market chart works: change over 7, 30, 90 and 365 days, weekly and monthly candles, moving averages, bands, drawdown from peak and a table of past seasons.
+A local dashboard for one Rocket League player. It keeps a daily rating history for each playlist and explores it the way a market chart works: change over 7, 30, 90 and 365 days, weekly and monthly candles, moving averages, bands, drawdown from peak, rank events, a calendar of every day, records, and a table of past seasons. The look is an arena at night: blue against orange, hexagons and neon.
 
 It runs on your own computer and nothing leaves it. It holds no data about anyone until you sync your own, and a built-in demo player shows what it looks like.
 
-![The dashboard for the demo player: summary tiles, a rating line chart with tier floors and season markers, a drawdown chart, the seasons table and lifetime totals](docs/images/dashboard.png)
+![The dashboard for the demo player: a ticker of every playlist, the current rating with its rank badge and boost gauge, change tiles, the rating chart with events and a navigator, drawdown, records, a calendar of every day, a shelf of past seasons and lifetime totals](docs/images/dashboard.png)
+
+![The three main playlists compared on one chart, as change in rating since the start of the visible range, with a tooltip](docs/images/compare.png)
 
 ![Weekly candles with an active-days histogram and a 30 point moving average, for the demo player's 2v2 playlist](docs/images/candles.png)
 
+![The day panel: one day's rating, rank, change, matches and lifetime changes, opened from the calendar](docs/images/drawer.png)
+
 ## What it shows
 
+- **Ticker** of every playlist with its rating and latest change; click one to select it. It stops when you point at it or focus it, and has a pause button.
 - **Playlist tabs** for 1v1, 2v2 and 3v3, and a menu for the other playlists that have data. The choice is kept in the address (`?p=11` for 2v2).
-- **Summary tiles**: current rating and rank, change over 7, 30, 90 and 365 days, drawdown from the highest point, and the all-time peak. A dagger marks a change that counts from the first point because the history is shorter than the period.
-- **Rating chart** with range buttons (1M, 3M, 6M, 1Y, All), line, weekly candles or monthly candles, 7 and 30 point moving averages, Bollinger bands, tier floors (the lowest rating seen in each tier, estimated from your own history) and season markers. Candles come with a histogram of active days.
-- **Drawdown chart** under it: how far the rating is below its highest point so far. It follows the main chart's time range.
-- **Seasons table** for the selected playlist and **lifetime totals** (wins, goals, assists, saves, shots, MVPs, goals per shot).
+- **Current rating** at display size with a rank badge and a boost-style gauge for how far the rating sits between its tier and the next, and tiles for change over 7, 30, 90 and 365 days, drawdown from the highest point, and the all-time peak. Up is blue and down is orange everywhere. A dagger marks a change that counts from the first point because the history is shorter than the period.
+- **Rating chart** with range buttons (1M, 3M, 6M, 1Y, All), line, weekly candles or monthly candles, 7 and 30 point moving averages, Bollinger bands, tier floors (the lowest rating seen in each tier, estimated from your own history), season markers, rank-up, rank-down and new-high markers, and a band along the bottom coloured by tier over time. A navigator strip under it sets the visible range by dragging.
+- **Compare** (button or the C key) overlays 1v1, 2v2 and 3v3 as change since the start of the visible range.
+- **Drawdown chart** under it: how far the rating is below its highest point so far. It follows the main chart's range and shares one crosshair and tooltip with it.
+- **Day panel**: click a point or a calendar cell for that day's rating, rank, change, matches and lifetime changes, with previous and next day.
+- **Records**: best and worst day, longest rise, deepest drawdown and how long recovery took, highest rating. Each moves the chart to its day.
+- **Calendar**: one hexagon per day for the last 12 months, coloured by that day's change.
+- **Seasons** as a shelf of cards for the selected playlist (a Table switch gives the plain table) and **lifetime totals** (wins, goals, assists, saves, shots, MVPs, goals per shot).
 
-Days without a played match have no point; nothing is filled in. "Active days" means days with a point, not calendar days. Everything works from the keyboard: arrow keys move between playlist tabs, and the range buttons, chart types and toggles are ordinary buttons, radio buttons and checkboxes.
+Days without a played match have no point; nothing is filled in. "Active days" means days with a point, not calendar days.
+
+### Keyboard
+
+Everything works from the keyboard. `1`, `2` and `3` pick 1v1, 2v2 and 3v3; `L`, `W` and `M` show the chart as a line, weekly candles or monthly candles; `C` compares; `?` lists the keys. The calendar moves with the arrow keys, and Escape closes panels. Motion respects the system's reduced-motion setting: with it on, the page does not animate and the ticker stays still.
 
 ## Status
 
-The dashboard works with the demo player. Syncing your own ratings needs the bookmark described below, which has not yet been tried on the live Tracker Network site, so the first real sync may need adjustments.
+The dashboard works with the demo player. It is dark only and built for a desktop-sized window; it has not yet been tried on a phone. Syncing your own ratings needs the bookmark described below, which has not yet been tried on the live Tracker Network site, so the first real sync may need adjustments.
 
 ## How it gets data
 

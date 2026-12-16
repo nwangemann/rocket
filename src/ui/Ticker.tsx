@@ -18,7 +18,8 @@ const SECONDS_PER_ITEM = 3.5;
  */
 export function Ticker({ items, selected, onSelect }: Props) {
   const [paused, setPaused] = useState(false);
-  if (items.length === 0) return null;
+  // An empty strip keeps its height, so the page does not shift when the data arrives.
+  if (items.length === 0) return <div className="ticker" aria-hidden="true" />;
   const reps = repeatsFor(items.length);
   const half = Array.from({ length: reps }, (_, rep) => items.map((item) => ({ item, rep })));
   const style = {
@@ -46,7 +47,6 @@ export function Ticker({ items, selected, onSelect }: Props) {
                   <button
                     type="button"
                     className={`ticker-item tone-${item.tone}`}
-                    aria-label={hidden ? undefined : item.spoken}
                     aria-current={item.id === selected && !hidden ? 'true' : undefined}
                     tabIndex={hidden ? -1 : undefined}
                     onClick={() => onSelect(item.id)}
@@ -54,7 +54,12 @@ export function Ticker({ items, selected, onSelect }: Props) {
                     <span className="ticker-label">{item.label}</span>
                     <span className="ticker-rating">{item.ratingText}</span>
                     {item.changeText ? (
-                      <span className="ticker-change">{item.changeText}</span>
+                      <>
+                        <span className="ticker-change" aria-hidden="true">
+                          {item.changeText}
+                        </span>
+                        <span className="sr-only">{item.changeWord}</span>
+                      </>
                     ) : null}
                   </button>
                 </li>

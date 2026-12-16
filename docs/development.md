@@ -6,7 +6,7 @@ How to check and work on rocket. To run it, see the [README](../README.md#run-it
 
 ```bash
 npm run check      # types, lint, formatting, unit tests, docs
-npm run test:e2e   # production build in headless Chromium
+npm run test:e2e   # production build in headless Chromium, including an accessibility scan (axe) of the main views and a layout-shift check of the load
 ```
 
 The Husky pre-commit hook runs `npm run check`, and commitlint enforces Conventional Commits. A GitHub Actions workflow (`.github/workflows/check.yml`) runs the same checks and the browser tests for anyone who hosts the repository.

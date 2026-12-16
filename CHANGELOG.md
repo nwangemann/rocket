@@ -19,3 +19,8 @@
 - Navigator strip under the rating chart: a draggable, resizable window that sets the visible range, follows the range buttons and works from the keyboard.
 - Day drawer: click a point on either chart for that day's rating, rank, change, matches and lifetime changes, with previous and next day, Escape and focus return. New `GET /lifetime` route.
 - Calendar heatmap: one hexagonal cell per day for the last 12 months, coloured by the day's change, with a legend, keyboard movement and a click or Enter that opens the day drawer.
+- Compare mode: 1v1, 2v2 and 3v3 on one chart as change since the left edge of the view, from a button or the C key.
+- Records panel (best and worst day, longest rise, deepest drawdown and recovery, highest rating) that moves the chart to each day, and a ticker of every playlist with its latest change.
+- Season shelf (cards with a Table toggle for the plain table) and keyboard shortcuts for playlist, chart type, compare and a list of keys.
+- Rank markers show tier changes only; season labels stay inside the plot; background glows no longer show an edge; demo seasons last about 90 days.
+- Load-in sequence, cross-fade between playlists, reduced-motion handling, a layout-shift free load and an accessibility scan with no violations.

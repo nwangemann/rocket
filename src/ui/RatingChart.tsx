@@ -327,7 +327,7 @@ export function RatingChart({
       ref={container}
       className="chart"
       style={{ height: CHART_HEIGHT }}
-      role="img"
+      role="figure"
       aria-label={chartSummary(playlistName, points)}
     />
   );

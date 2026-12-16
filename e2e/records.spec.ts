@@ -29,6 +29,6 @@ test('the records panel lists five records; each moves the chart and lets go of 
     'false',
   );
   // The chart is back in view.
-  await expect(page.getByRole('img', { name: /3v3 rating chart/ })).toBeInViewport();
+  await expect(page.getByRole('figure', { name: /3v3 rating chart/ })).toBeInViewport();
   expect(errors).toEqual([]);
 });

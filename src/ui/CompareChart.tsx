@@ -165,7 +165,7 @@ export function CompareChart({ series, reference, range, onChart }: Props) {
         ref={container}
         className="chart"
         style={{ height: HEIGHT }}
-        role="img"
+        role="figure"
         aria-label={summary}
       />
       {hover && rows.length > 0 ? (

@@ -6,7 +6,7 @@ test('number keys pick the playlist, L W M the chart type, C compare and ? the l
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
-  await expect(page.getByRole('img', { name: /3v3 rating chart/ })).toBeVisible();
+  await expect(page.getByRole('figure', { name: /3v3 rating chart/ })).toBeVisible();
   await page.locator('body').click({ position: { x: 5, y: 300 } });
 
   await page.keyboard.press('1');
@@ -57,7 +57,7 @@ test('number keys pick the playlist, L W M the chart type, C compare and ? the l
 
 test('keys meant for a field are left alone', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('img', { name: /3v3 rating chart/ })).toBeVisible();
+  await expect(page.getByRole('figure', { name: /3v3 rating chart/ })).toBeVisible();
   await page.getByRole('combobox', { name: 'More playlists' }).focus();
   // The select keeps its own keys (typing a letter picks an option); compare stays off.
   await page.keyboard.press('c');
