@@ -5,7 +5,7 @@ How to check and work on rocket. To run it, see the [README](../README.md#run-it
 ## Check it
 
 ```bash
-npm run check      # types, lint, formatting, unit tests, docs
+npm run check      # types, lint, formatting, unit tests, docs, the built bookmarklet
 npm run test:e2e   # production build in headless Chromium, including an accessibility scan (axe) of the main views and a layout-shift check of the load
 ```
 
@@ -91,4 +91,11 @@ The collector tests use a fake `fetch`; nothing in the test suite contacts Track
 
 ## README screenshots
 
-The pictures in `docs/images/` are taken from `npm run demo` with headless Chromium at 1440 px wide, full page, using the Playwright already installed. They show demo data only; retake them when the look of the dashboard changes.
+The pictures in `docs/images/` are taken from `npm run demo` with headless Chromium in a window 1440 px wide, using the Playwright already installed, once the fonts have loaded and the load-in has finished. They show demo data only; retake them when the look of the dashboard changes.
+
+| Picture         | Shows                                                                                                    |
+| --------------- | -------------------------------------------------------------------------------------------------------- |
+| `dashboard.png` | The full page as it opens (3v3, 3M, line)                                                                |
+| `compare.png`   | The top of the chart panel: compare mode, 6M, the pointer on a day when all three playlists have a point |
+| `candles.png`   | The chart panel: 2v2, 3M, weekly candles, MA 30 on                                                       |
+| `drawer.png`    | A window 1000 px high, scrolled to the records, with the day panel open on the last day                  |
