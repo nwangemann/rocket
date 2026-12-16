@@ -14,6 +14,8 @@ One package: a Vite and React page, and a small Node server that stores data in 
 ## Core modules
 
 - `src/core/tracker/constants.ts`: playlist, tier and division names, and `seasonLabel`.
+- `src/core/tracker/types.ts`: the row types, one per database table.
+- `src/core/tracker/parse.ts`: `parseProfile`, `parseHistory` and `parseSeasonSegments`, from unknown JSON to typed rows.
 
 ## Testing
 

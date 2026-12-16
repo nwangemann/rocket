@@ -3,3 +3,4 @@
 ## Unreleased
 
 - Project scaffold: Vite, React and TypeScript, checks, rank and playlist constants.
+- Parsers for the profile, history and season responses.

@@ -6,6 +6,18 @@ Rating history comes from Tracker Network's Rocket League profile for the player
 
 The app is not affiliated with or endorsed by Tracker Network or Psyonix.
 
+### Responses the parsers read
+
+Parsers are in `src/core/tracker/parse.ts` and read `json.data ?? json`. A missing or null field becomes null and nothing throws.
+
+| Response  | Parser                | Rows                                                                                                               |
+| --------- | --------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `profile` | `parseProfile`        | One snapshot per playlist segment, the lifetime overview, all-time peaks, and the current season as season results |
+| `history` | `parseHistory`        | One point per playlist per day, keyed by the first ten characters of `collectDate`                                 |
+| `seasons` | `parseSeasonSegments` | One season result per playlist segment; a season the player did not play is an empty list                          |
+
+The win streak is read from the signed display value (`"-3"` is three losses in a row), not from `value`. All-time peak tier and division are taken from the segment's names, since the segment carries no ids. The `sessions` response is stored raw and not parsed.
+
 ## Demo data
 
 The demo player `DemoPlayer` is generated from a seed. It is not real data.
