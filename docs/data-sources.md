@@ -18,6 +18,8 @@ Parsers are in `src/core/tracker/parse.ts` and read `json.data ?? json`. A missi
 
 The win streak is read from the signed display value (`"-3"` is three losses in a row), not from `value`. All-time peak tier and division are taken from the segment's names, since the segment carries no ids. The `sessions` response is stored raw and not parsed.
 
+Every sync keeps its raw responses under `data/raw/<time of receipt>/` (`profile.json`, `history.json`, `sessions.json`, `season-<n>.json` and a `meta.json`). `data/` is git-ignored.
+
 ## Demo data
 
 The demo player `DemoPlayer` is generated from a seed. It is not real data.

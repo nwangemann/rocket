@@ -1,0 +1,239 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseHistory, parseProfile, parseSeasonSegments } from '../src/core/tracker/parse.ts';
+import type { SeasonResultRow } from '../src/core/tracker/types.ts';
+import { transaction, type Db } from './db.ts';
+
+export type IngestVia = 'bookmarklet' | 'file' | 'demo' | 'rebuild';
+
+/** The payload of design section 2 (bookmarklet to server, and the downloaded file). */
+export type IngestPayload = {
+  collectorVersion: number;
+  collectedAt: string;
+  profilePath: string;
+  payloads: {
+    profile: any;
+    history?: any;
+    sessions?: any;
+    seasons?: Record<string, any>;
+  };
+};
+
+export type IngestOptions = {
+  /** `ROCKET_PLAYER`: the profile's handle must equal it, case-insensitively. */
+  player: string;
+  now?: () => Date;
+  /** IANA time zone for `local_date`; default is this machine's. */
+  timeZone?: string;
+  /** For a rebuild: the original receive time, and the raw folder it came from. */
+  receivedAt?: string;
+  rawDir?: string | null;
+};
+
+export type IngestResult = { ok: true; syncId: number; points: number; seasons: number };
+
+/** `status` is the HTTP status the route answers with. */
+export class IngestError extends Error {
+  status: 400 | 422;
+  constructor(status: 400 | 422, message: string) {
+    super(message);
+    this.name = 'IngestError';
+    this.status = status;
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function validate(body: unknown): IngestPayload {
+  if (!isRecord(body)) throw new IngestError(400, 'The body must be an object');
+  if (typeof body.collectorVersion !== 'number') throw new IngestError(400, 'collectorVersion');
+  if (typeof body.collectedAt !== 'string') throw new IngestError(400, 'collectedAt');
+  if (typeof body.profilePath !== 'string') throw new IngestError(400, 'profilePath');
+  const payloads = body.payloads;
+  if (!isRecord(payloads)) throw new IngestError(400, 'payloads');
+  if (!isRecord(payloads.profile) || 'error' in payloads.profile)
+    throw new IngestError(400, 'The profile is missing or failed');
+  if (payloads.seasons !== undefined && !isRecord(payloads.seasons))
+    throw new IngestError(400, 'payloads.seasons');
+  return body as unknown as IngestPayload;
+}
+
+/** `YYYY-MM-DD` of an instant in a time zone. */
+export function localDate(at: Date, timeZone?: string): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    ...(timeZone ? { timeZone } : {}),
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(at);
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
+function writeRaw(dir: string, body: IngestPayload): void {
+  mkdirSync(dir, { recursive: true });
+  const write = (name: string, value: unknown) =>
+    writeFileSync(join(dir, name), JSON.stringify(value, null, 2));
+  write('meta.json', {
+    collectorVersion: body.collectorVersion,
+    collectedAt: body.collectedAt,
+    profilePath: body.profilePath,
+  });
+  write('profile.json', body.payloads.profile);
+  if (body.payloads.history !== undefined) write('history.json', body.payloads.history);
+  if (body.payloads.sessions !== undefined) write('sessions.json', body.payloads.sessions);
+  for (const [season, value] of Object.entries(body.payloads.seasons ?? {}))
+    write(`season-${season}.json`, value);
+}
+
+const SEASON_RESULT_SQL = `
+  INSERT INTO season_result
+    (season, playlist_id, rating, tier_id, division_id, matches_played, season_peak)
+  VALUES (?, ?, ?, ?, ?, ?, ?)
+  ON CONFLICT (season, playlist_id) DO UPDATE SET
+    rating = excluded.rating, tier_id = excluded.tier_id, division_id = excluded.division_id,
+    matches_played = excluded.matches_played, season_peak = excluded.season_peak`;
+
+/**
+ * Stores one sync. Raw payload files are written first (the source of truth for a rebuild),
+ * then everything goes into the database in one transaction. A wrong player or a malformed
+ * body throws an `IngestError` and nothing is stored.
+ */
+export function ingest(
+  db: Db,
+  body: unknown,
+  via: IngestVia,
+  rawRoot: string,
+  options: IngestOptions,
+): IngestResult {
+  const payload = validate(body);
+  const profile = parseProfile(payload.payloads.profile);
+  if (profile.handle === null || profile.handle.toLowerCase() !== options.player.toLowerCase())
+    throw new IngestError(422, 'This profile is not the configured player');
+
+  const receivedAt = options.receivedAt ?? (options.now?.() ?? new Date()).toISOString();
+  const date = localDate(new Date(receivedAt), options.timeZone);
+  const rawDir =
+    options.rawDir !== undefined
+      ? options.rawDir
+      : via === 'demo'
+        ? null
+        : receivedAt.replaceAll(':', '-');
+  if (via !== 'demo' && via !== 'rebuild' && rawDir !== null)
+    writeRaw(join(rawRoot, rawDir), payload);
+
+  const history = parseHistory(payload.payloads.history);
+  const seasonRows: SeasonResultRow[] = [...profile.seasonResults];
+  let seasons = 0;
+  const markers: number[] = [];
+  for (const [key, value] of Object.entries(payload.payloads.seasons ?? {})) {
+    const season = /^\d+$/.test(key) ? Number(key) : null;
+    if (season === null || (isRecord(value) && 'error' in value)) continue;
+    seasons += 1;
+    const rows = parseSeasonSegments(value, season);
+    if (rows.length === 0) markers.push(season);
+    else seasonRows.push(...rows);
+  }
+
+  const run = (sql: string, ...values: (string | number | null)[]) =>
+    db.prepare(sql).run(...values);
+
+  const syncId = transaction(db, () => {
+    const inserted = run(
+      `INSERT INTO sync (received_at, collected_at, local_date, collector_version, via, raw_dir, season)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      receivedAt,
+      payload.collectedAt,
+      date,
+      payload.collectorVersion,
+      via,
+      rawDir,
+      profile.currentSeason,
+    );
+    const id = Number(inserted.lastInsertRowid);
+
+    for (const s of profile.snapshots)
+      run(
+        `INSERT OR REPLACE INTO snapshot
+           (sync_id, playlist_id, season, rating, tier_id, division_id, matches_played,
+            win_streak, percentile, season_peak)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        id,
+        s.playlistId,
+        s.season,
+        s.rating,
+        s.tierId,
+        s.divisionId,
+        s.matchesPlayed,
+        s.winStreak,
+        s.percentile,
+        s.seasonPeak,
+      );
+
+    const l = profile.lifetime;
+    if (l)
+      run(
+        `INSERT INTO lifetime
+           (sync_id, wins, goals, mvps, saves, assists, shots, score, reward_level, reward_wins)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        id,
+        l.wins,
+        l.goals,
+        l.mvps,
+        l.saves,
+        l.assists,
+        l.shots,
+        l.score,
+        l.rewardLevel,
+        l.rewardWins,
+      );
+
+    for (const h of history)
+      run(
+        `INSERT INTO history_point (playlist_id, date, rating, tier_id, division_id)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT (playlist_id, date) DO UPDATE SET
+           rating = excluded.rating, tier_id = excluded.tier_id, division_id = excluded.division_id`,
+        h.playlistId,
+        h.date,
+        h.rating,
+        h.tierId,
+        h.divisionId,
+      );
+
+    for (const r of seasonRows)
+      run(
+        SEASON_RESULT_SQL,
+        r.season,
+        r.playlistId,
+        r.rating,
+        r.tierId,
+        r.divisionId,
+        r.matchesPlayed,
+        r.seasonPeak,
+      );
+    // A season that came back empty keeps one marker row so it is not asked for again.
+    for (const season of markers)
+      run(
+        'INSERT INTO season_result (season, playlist_id) VALUES (?, -1) ON CONFLICT DO NOTHING',
+        season,
+      );
+
+    run('DELETE FROM all_time_peak');
+    for (const p of profile.allTimePeaks)
+      run(
+        `INSERT OR REPLACE INTO all_time_peak
+           (playlist_id, rating, tier_id, division_id, season) VALUES (?, ?, ?, ?, ?)`,
+        p.playlistId,
+        p.rating,
+        p.tierId,
+        p.divisionId,
+        p.season,
+      );
+    return id;
+  });
+
+  return { ok: true, syncId, points: history.length, seasons };
+}
