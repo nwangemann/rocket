@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getOverview, getSeries } from '../api.ts';
 import { playlistName } from '../core/tracker/constants.ts';
+import { LifetimeTiles } from './LifetimeTiles.tsx';
+import { SeasonsTable } from './SeasonsTable.tsx';
 import { ChartPanel } from './ChartPanel.tsx';
 import { PlaylistTabs } from './PlaylistTabs.tsx';
 import { Tiles } from './Tiles.tsx';
 import { morePlaylists, playlistFromSearch, searchFor } from './playlistLogic.ts';
+import { lifetimeTiles, seasonRows } from './seasonsLogic.ts';
 import { buildTiles } from './tilesLogic.ts';
 import { useLoad } from './useLoad.ts';
 
@@ -51,6 +54,7 @@ export function Dashboard({ syncKey }: Props) {
         {series.state === 'error' ? <p role="alert">{series.message}</p> : null}
         {overview.state === 'ready' && series.state === 'ready' ? (
           <>
+            <h2 className="sr-only">Summary</h2>
             <Tiles
               tiles={buildTiles({
                 points: series.data.points,
@@ -58,14 +62,22 @@ export function Dashboard({ syncKey }: Props) {
                 peak: overview.data.allTimePeaks.find((p) => p.playlistId === playlistId) ?? null,
               })}
             />
+            <h2 className="sr-only">Charts</h2>
             <ChartPanel
               playlistName={playlistName(playlistId)}
               points={series.data.points}
               seasonMarkers={series.data.seasonMarkers}
             />
+            <SeasonsTable
+              playlistName={playlistName(playlistId)}
+              rows={seasonRows(overview.data.seasonResults, playlistId)}
+            />
           </>
         ) : null}
       </div>
+      {overview.state === 'ready' && overview.data.lifetime ? (
+        <LifetimeTiles tiles={lifetimeTiles(overview.data.lifetime)} />
+      ) : null}
     </>
   );
 }

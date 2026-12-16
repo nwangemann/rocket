@@ -13,3 +13,4 @@
 - Playlist tabs (1v1, 2v2, 3v3 and a select for the others) and summary tiles: current rating, 7-day, 30-day, 90-day and 1-year change, drawdown from peak and all-time peak.
 - Rating line chart with range buttons (1M, 3M, 6M, 1Y, All), 7 and 30 point moving averages, tier-floor lines and season markers.
 - Weekly and monthly candles with an active-days histogram, Bollinger bands, and a drawdown chart that shares the main chart's time range.
+- Seasons table for the selected playlist, lifetime totals, keyboard and screen-reader pass on tabs, range buttons, chart types and toggles, README with demo screenshots.

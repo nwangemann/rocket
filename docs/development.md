@@ -66,3 +66,7 @@ Only `/sync/plan` and `/ingest` answer CORS, for `https://rocketleague.tracker.n
 The collector's source is `src/collector/` (`collector.ts` holds the logic and takes everything from an injected environment; `main.ts` wires it to the page). `npm run bookmarklet` bundles it into one minified script with Vite and writes the `javascript:` link to `src/ui/bookmarklet.generated.ts`, with the API address `http://127.0.0.1:3100/api` fixed in. The file is committed, and `npm run check` fails (`bookmarklet:check`) when it no longer matches the source: run `npm run bookmarklet` and commit the result. Raising `COLLECTOR_VERSION` together with the server's `MIN_COLLECTOR_VERSION` makes old bookmarks show "Update the Rocket Sync bookmark from the app."
 
 The collector tests use a fake `fetch`; nothing in the test suite contacts Tracker Network.
+
+## README screenshots
+
+The pictures in `docs/images/` are taken from `npm run demo` with headless Chromium at 1440 px wide, full page, using the Playwright already installed. They show demo data only; retake them when the look of the dashboard changes.

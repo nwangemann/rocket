@@ -309,3 +309,38 @@ button[aria-pressed='true'] {
   font-size: 0.85rem;
   font-weight: 400;
 }
+
+h2 {
+  margin: 1.5rem 0 0.6rem;
+}
+
+.panel h2 {
+  margin-top: 0;
+}
+
+table.seasons {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+table.seasons th,
+table.seasons td {
+  padding: 0.4rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+table.seasons thead th {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+table.seasons tbody th {
+  font-weight: 400;
+}
+
+table.seasons .num {
+  text-align: right;
+}

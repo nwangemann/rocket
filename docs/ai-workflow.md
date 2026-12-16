@@ -8,4 +8,4 @@ rocket is written by an AI coding agent (Claude Code), steered by a person.
 - The roadmap is a list of session-sized steps kept as working notes outside the repository. A session works through them in order: one step, the checks, a commit, then the next.
 - The pre-commit hook runs `npm run check`, so a commit that fails the checks does not land.
 
-The agent checks its own work with unit tests, the Playwright browser tests and its own browser preview. What only a person can judge, such as how the charts feel with real data, is listed separately and done last.
+The agent checks its own work with unit tests, the Playwright browser tests and its own browser preview. The README screenshots are taken from the demo data with a scripted browser. What only a person can judge, such as how the charts feel with real data, is listed separately and done last.
