@@ -6,6 +6,8 @@ test('the seasons table lists the past seasons of the selected playlist, newest 
   page,
 }) => {
   await page.goto('/');
+  // The shelf of cards is the default view; the Table toggle shows the plain table.
+  await page.getByRole('checkbox', { name: 'Table' }).check();
   const table = page.getByRole('table', { name: /Past seasons, Ranked Standard 3v3/ });
   await expect(table).toBeVisible();
   await expect(table.getByRole('columnheader')).toHaveText([

@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent } from 'react';
+import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { MAIN_PLAYLIST_IDS } from '../core/tracker/constants.ts';
 import { Button } from './theme/Button.tsx';
 import { TAB_LABELS } from './playlistLogic.ts';
@@ -9,10 +9,12 @@ type Props = {
   /** The id of the element the selected tab controls. */
   panelId: string;
   onSelect: (playlistId: number) => void;
+  /** Something at the right-hand end of the bar. */
+  trailing?: ReactNode;
 };
 
 /** 1v1, 2v2 and 3v3 as tabs, and a select for the other playlists that have data. */
-export function PlaylistTabs({ selected, more, panelId, onSelect }: Props) {
+export function PlaylistTabs({ selected, more, panelId, onSelect, trailing }: Props) {
   const list = useRef<HTMLDivElement>(null);
   const moreSelected = more.some((playlist) => playlist.id === selected);
 
@@ -73,6 +75,7 @@ export function PlaylistTabs({ selected, more, panelId, onSelect }: Props) {
           </select>
         </span>
       ) : null}
+      {trailing ? <div className="playlist-bar-end">{trailing}</div> : null}
     </div>
   );
 }

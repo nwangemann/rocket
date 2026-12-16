@@ -11,10 +11,14 @@ import { Ticker } from './Ticker.tsx';
 import { tickerItems } from './tickerLogic.ts';
 import { Heatmap } from './Heatmap.tsx';
 import { LifetimeTiles } from './LifetimeTiles.tsx';
-import { SeasonsTable } from './SeasonsTable.tsx';
+import { SeasonsPanel } from './SeasonsPanel.tsx';
 import { ChartPanel } from './ChartPanel.tsx';
 import { PlaylistTabs } from './PlaylistTabs.tsx';
 import { COMPARE_IDS, type CompareSeries } from './compareData.ts';
+import { ShortcutsSheet } from './ShortcutsSheet.tsx';
+import { keyOf, shortcutFor } from './shortcuts.ts';
+import type { ChartMode } from './chartData.ts';
+import { Button } from './theme/Button.tsx';
 import { Hero } from './Hero.tsx';
 import { Tiles } from './Tiles.tsx';
 import { morePlaylists, playlistFromSearch, searchFor } from './playlistLogic.ts';
@@ -90,6 +94,10 @@ export function Dashboard({ syncKey }: Props) {
   const [playlistId, setPlaylistId] = useState(() => playlistFromSearch(window.location.search));
 
   const [goTo, setGoTo] = useState<{ date: string; n: number } | null>(null);
+  const [mode, setMode] = useState<ChartMode>('line');
+  const [compare, setCompare] = useState(false);
+  const [seasonTable, setSeasonTable] = useState(false);
+  const [sheet, setSheet] = useState(false);
   const [day, setDay] = useState<{ date: string; opener: Opener | null } | null>(null);
 
   const select = useCallback((id: number) => {
@@ -98,6 +106,23 @@ export function Dashboard({ syncKey }: Props) {
     window.history.pushState(null, '', `${window.location.pathname}${searchFor(id)}`);
     setPlaylistId(id);
   }, []);
+
+  // Keyboard shortcuts. A key does nothing while a dialog (the day panel, the list) is open.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
+      const action = shortcutFor(keyOf(event));
+      if (!action) return;
+      if (action.type === 'playlist') select(action.id);
+      else if (action.type === 'mode') {
+        setMode(action.mode);
+        setCompare(false);
+      } else if (action.type === 'compare') setCompare((on) => !on);
+      else setSheet(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [select]);
 
   // The back and forward buttons move between playlists.
   useEffect(() => {
@@ -133,7 +158,13 @@ export function Dashboard({ syncKey }: Props) {
         selected={playlistId}
         onSelect={select}
       />
-      <PlaylistTabs selected={playlistId} more={more} panelId={PANEL_ID} onSelect={select} />
+      <PlaylistTabs
+        selected={playlistId}
+        more={more}
+        panelId={PANEL_ID}
+        onSelect={select}
+        trailing={<Button onClick={() => setSheet(true)}>Keys ?</Button>}
+      />
       <div
         id={PANEL_ID}
         role="tabpanel"
@@ -160,6 +191,10 @@ export function Dashboard({ syncKey }: Props) {
               seasonMarkers={series.data.seasonMarkers}
               compareSeries={compareSeries}
               goTo={goTo}
+              mode={mode}
+              onMode={setMode}
+              compare={compare}
+              onCompare={setCompare}
               onPickDay={(date, opener) => setDay({ date, opener })}
             />
             <RecordsPanel
@@ -172,7 +207,9 @@ export function Dashboard({ syncKey }: Props) {
               points={series.data.points}
               onPickDay={(date, opener) => setDay({ date, opener })}
             />
-            <SeasonsTable
+            <SeasonsPanel
+              table={seasonTable}
+              onTable={setSeasonTable}
               playlistName={playlistName(playlistId)}
               rows={seasonRows(overview.data.seasonResults, playlistId)}
             />
@@ -191,6 +228,7 @@ export function Dashboard({ syncKey }: Props) {
           </>
         ) : null}
       </div>
+      {sheet ? <ShortcutsSheet onClose={() => setSheet(false)} /> : null}
       {overview.state === 'ready' && overview.data.lifetime ? (
         <LifetimeTiles tiles={lifetimeTiles(overview.data.lifetime)} />
       ) : null}

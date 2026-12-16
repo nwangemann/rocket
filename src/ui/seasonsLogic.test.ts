@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SeasonResultRow } from '../core/tracker/types.ts';
-import { formatCount, goalRate, lifetimeTiles, seasonRows } from './seasonsLogic.ts';
+import { formatCount, goalRate, lifetimeTiles, seasonChanges, seasonRows } from './seasonsLogic.ts';
 
 const result = (changes: Partial<SeasonResultRow>): SeasonResultRow => ({
   season: 30,
@@ -79,5 +79,21 @@ describe('lifetime', () => {
       'Goals per shot',
     ]);
     expect(tiles.at(-1)?.value).toBe('25.0%');
+  });
+});
+
+describe('seasonChanges', () => {
+  it('compares each season with the one before it', () => {
+    const rows = seasonRows(
+      [
+        result({ season: 30, rating: 1000 }),
+        result({ season: 31, rating: 1040 }),
+        result({ season: 32, rating: 1010 }),
+        result({ season: 29, rating: null }),
+      ],
+      13,
+    );
+    // Newest first: 32, 31, 30, 29. The oldest has nothing before it, and 30 sits on a dash.
+    expect(seasonChanges(rows)).toEqual([-30, 40, null, null]);
   });
 });

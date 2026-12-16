@@ -13,7 +13,6 @@ import { linkCharts } from './linkCharts.ts';
 import { CompareChart } from './CompareChart.tsx';
 import { compareColor, comparable, type CompareSeries } from './compareData.ts';
 import { viewAround } from './recordsLogic.ts';
-import { keyOf, shortcutFor } from './shortcuts.ts';
 import { Navigator } from './Navigator.tsx';
 import { Choice } from './theme/Choice.tsx';
 import { Button } from './theme/Button.tsx';
@@ -28,6 +27,11 @@ type Props = {
   compareSeries: readonly CompareSeries[];
   /** A request to move the view to a day; `n` makes a repeated request count. */
   goTo: { date: string; n: number } | null;
+  /** The chart mode and compare mode live above, so they survive a change of playlist and the keys can set them. */
+  mode: ChartMode;
+  onMode: (mode: ChartMode) => void;
+  compare: boolean;
+  onCompare: (on: boolean) => void;
   /** A click on the charts: the day to open, and the element to give focus back to. */
   onPickDay: (date: string, opener: Opener | null) => void;
 };
@@ -38,10 +42,13 @@ export function ChartPanel({
   seasonMarkers,
   compareSeries,
   goTo,
+  mode,
+  onMode,
+  compare,
+  onCompare,
   onPickDay,
 }: Props) {
   const [range, setRange] = useState<Range | null>(DEFAULT_RANGE);
-  const [mode, setMode] = useState<ChartMode>('line');
   const [showBands, setShowBands] = useState(false);
   const [main, setMain] = useState<IChartApi | null>(null);
   const [drawdown, setDrawdown] = useState<IChartApi | null>(null);
@@ -51,7 +58,6 @@ export function ChartPanel({
   const [showEvents, setShowEvents] = useState(true);
   const events = useMemo(() => rankEvents(points), [points]);
   const [hover, setHover] = useState<Hover | null>(null);
-  const [compare, setCompare] = useState(false);
   const overlayed = useMemo(() => comparable(compareSeries), [compareSeries]);
   const canCompare = overlayed.length >= 2;
   const comparing = compare && canCompare;
@@ -126,16 +132,6 @@ export function ChartPanel({
     // Only a new request moves the chart.
   }, [goTo]);
 
-  // The C key turns compare mode on and off.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
-      if (shortcutFor(keyOf(event)) === 'compare' && canCompare) setCompare((on) => !on);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [canCompare]);
-
   useEffect(
     () => (main && drawdown && !comparing ? linkCharts(main, drawdown) : undefined),
     [main, drawdown, comparing],
@@ -176,7 +172,7 @@ export function ChartPanel({
                   type="radio"
                   name="chart-mode"
                   checked={m.id === mode}
-                  onChange={() => setMode(m.id)}
+                  onChange={() => onMode(m.id)}
                 >
                   {m.label}
                 </Choice>
@@ -202,7 +198,7 @@ export function ChartPanel({
           </>
         )}
         {canCompare ? (
-          <Choice type="checkbox" checked={compare} onChange={setCompare}>
+          <Choice type="checkbox" checked={compare} onChange={onCompare}>
             Compare
           </Choice>
         ) : null}

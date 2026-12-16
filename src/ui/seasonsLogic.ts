@@ -40,6 +40,22 @@ export function seasonRows(results: readonly SeasonResultRow[], playlistId: numb
     }));
 }
 
+/**
+ * For each row (newest first), the final rating minus the next older season's, or null when
+ * either is missing or there is no older season.
+ */
+export function seasonChanges(rows: readonly SeasonRow[]): (number | null)[] {
+  const value = (row: SeasonRow | undefined) => {
+    const n = row ? Number(row.rating) : Number.NaN;
+    return Number.isFinite(n) ? n : null;
+  };
+  return rows.map((row, i) => {
+    const now = value(row);
+    const before = value(rows[i + 1]);
+    return now === null || before === null ? null : now - before;
+  });
+}
+
 export type LifetimeTile = { id: string; label: string; value: string };
 
 /** Goals per shot as a percentage with one decimal, or a dash when there are no shots. */
