@@ -642,8 +642,35 @@ input[type='file']::file-selector-button {
   font-weight: 400;
 }
 
+.tooltip-events {
+  margin-top: 0.3rem;
+  color: var(--boost);
+  font-weight: 600;
+}
+
 .tooltip-rank {
   margin-top: 0.4rem;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0.75rem 0 0;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+}
+
+.legend-up {
+  color: var(--up);
+}
+
+.legend-down {
+  color: var(--down);
+}
+
+.legend-high {
+  color: var(--boost);
 }
 
 .chart-note {

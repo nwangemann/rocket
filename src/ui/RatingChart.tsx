@@ -14,6 +14,7 @@ import {
   type Time,
 } from 'lightweight-charts';
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
+import type { RankEvent } from '../core/analytics/types.ts';
 import { tierName } from '../core/tracker/constants.ts';
 import { tierFloors } from '../core/analytics/tierFloors.ts';
 import type { DailyPoint } from '../core/analytics/types.ts';
@@ -33,7 +34,8 @@ import {
   type LinePoint,
   type Range,
 } from './chartData.ts';
-import { FloorLabels, GlowLine } from './chartPrimitives.ts';
+import { EventMarks, FloorLabels, GlowLine, JourneyRibbon } from './chartPrimitives.ts';
+import { eventMarks, ribbonItems } from './eventData.ts';
 import { CHART_COLORS, CROSSHAIR_OPTIONS, PRICE_SCALE_WIDTH, tierColor } from './chartTheme.ts';
 import { mainTarget, type Hover } from './crosshair.ts';
 
@@ -47,6 +49,8 @@ type Props = {
   showMa30: boolean;
   showBands: boolean;
   showFloors: boolean;
+  showEvents: boolean;
+  events: readonly RankEvent[];
   /** Called with the chart once it exists, and with null when it is removed. */
   onChart?: (chart: IChartApi | null) => void;
   /** The day under the shared crosshair; set from the other chart, drawn here. */
@@ -76,6 +80,8 @@ export function RatingChart({
   showMa30,
   showBands,
   showFloors,
+  showEvents,
+  events,
   onChart,
   handle,
   hover,
@@ -205,7 +211,7 @@ export function RatingChart({
         priceFormat: { type: 'volume' },
         title: 'Active days',
       });
-      histogram.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+      histogram.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0.05 } });
       histogram.setData(activity);
       created.push(histogram);
       chart.priceScale('right').applyOptions({ scaleMargins: { top: 0.1, bottom: 0.22 } });
@@ -245,6 +251,9 @@ export function RatingChart({
       );
     }
 
+    main.attachPrimitive(new JourneyRibbon(ribbonItems(points, mode)));
+    if (showEvents) main.attachPrimitive(new EventMarks(eventMarks(events, points, mode)));
+
     createSeriesMarkers(
       main,
       markers.map(({ time, text }) => ({
@@ -260,7 +269,7 @@ export function RatingChart({
     for (const old of seriesRef.current) chart.removeSeries(old);
     seriesRef.current = created;
     if (kept) chart.timeScale().setVisibleRange(kept);
-  }, [points, seasonMarkers, mode, showMa7, showMa30, showBands, showFloors]);
+  }, [points, seasonMarkers, mode, showMa7, showMa30, showBands, showFloors, showEvents, events]);
 
   // Draw the crosshair the other chart is reporting, and take it away when that stops.
   useEffect(() => {

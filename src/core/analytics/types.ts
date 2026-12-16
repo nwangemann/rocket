@@ -60,3 +60,12 @@ export type DrawdownSummary = {
 export type Drawdown = { points: DrawdownPoint[]; summary: DrawdownSummary | null };
 
 export type TierFloor = { tierId: number; rating: number };
+
+export type RankEventKind = 'up' | 'down' | 'high';
+
+export type RankEvent = {
+  date: string;
+  kind: RankEventKind;
+  tierId: number | null;
+  divisionId: number | null;
+};

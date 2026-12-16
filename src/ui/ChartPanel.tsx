@@ -1,5 +1,6 @@
 import type { IChartApi } from 'lightweight-charts';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { rankEvents } from '../core/analytics/rankEvents.ts';
+import { useCallback, useMemo, useEffect, useRef, useState } from 'react';
 import type { DailyPoint } from '../core/analytics/types.ts';
 import type { SeasonMarker } from '../core/api/types.ts';
 import { DEFAULT_RANGE, MODES, RANGES, type ChartMode, type Range } from './chartData.ts';
@@ -27,6 +28,8 @@ export function ChartPanel({ playlistName, points, seasonMarkers }: Props) {
   const [showMa7, setShowMa7] = useState(false);
   const [showMa30, setShowMa30] = useState(false);
   const [showFloors, setShowFloors] = useState(true);
+  const [showEvents, setShowEvents] = useState(true);
+  const events = useMemo(() => rankEvents(points), [points]);
   const [hover, setHover] = useState<Hover | null>(null);
   // Both charts report the mouse; one day is shared and one tooltip shows it.
   const mainHandle = useRef<RatingChartHandle>(null);
@@ -93,6 +96,9 @@ export function ChartPanel({ playlistName, points, seasonMarkers }: Props) {
           <Choice type="checkbox" checked={showFloors} onChange={setShowFloors}>
             Tier floors
           </Choice>
+          <Choice type="checkbox" checked={showEvents} onChange={setShowEvents}>
+            Events
+          </Choice>
         </div>
       </div>
       <div className="chart-stack">
@@ -107,6 +113,8 @@ export function ChartPanel({ playlistName, points, seasonMarkers }: Props) {
           showMa7={showMa7}
           showMa30={showMa30}
           showFloors={showFloors}
+          showEvents={showEvents}
+          events={events}
           handle={mainHandle}
           hover={hover}
           onHover={onHover}
@@ -119,11 +127,23 @@ export function ChartPanel({ playlistName, points, seasonMarkers }: Props) {
           hover={hover}
           onHover={onHover}
         />
-        <ChartTooltip hover={hover} points={points} mode={mode} />
+        <ChartTooltip hover={hover} points={points} mode={mode} events={events} />
       </div>
+      <p className="chart-legend">
+        {showEvents ? (
+          <>
+            <span className="legend-up">{'\u25B2'} Rank up</span>
+            <span className="legend-down">{'\u25BC'} Rank down</span>
+            <span className="legend-high">{'\u25C6'} New high</span>
+          </>
+        ) : null}
+        <span>The band along the bottom shows your tier over time.</span>
+      </p>
       <p className="chart-note">
         Moving averages count active days, not calendar days. Bands are 20 active days, two standard
-        deviations. Tier floors are estimated from your own history.
+        deviations. Tier floors are estimated from your own history. Rank changes are counted by
+        division; markers on a busy stretch are thinned, and the tooltip lists every event of the
+        day.
       </p>
     </Panel>
   );

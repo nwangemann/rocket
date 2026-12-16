@@ -1,9 +1,14 @@
-import type { DailyPoint } from '../core/analytics/types.ts';
+import type { DailyPoint, RankEvent } from '../core/analytics/types.ts';
 import type { ChartMode } from './chartData.ts';
 import { tooltipFor, type Hover } from './crosshair.ts';
 import { RankBadge } from './RankBadge.tsx';
 
-type Props = { hover: Hover | null; points: readonly DailyPoint[]; mode: ChartMode };
+type Props = {
+  hover: Hover | null;
+  points: readonly DailyPoint[];
+  mode: ChartMode;
+  events: readonly RankEvent[];
+};
 
 const GAP = 18;
 const TOOLTIP_HEIGHT = 128;
@@ -13,8 +18,8 @@ const TOOLTIP_HEIGHT = 128;
  * crosshair. It sits beside the crosshair, on the side with more room. The charts are a
  * picture for assistive technology, so the tooltip is hidden from it.
  */
-export function ChartTooltip({ hover, points, mode }: Props) {
-  const info = hover ? tooltipFor(points, mode, hover.date) : null;
+export function ChartTooltip({ hover, points, mode, events }: Props) {
+  const info = hover ? tooltipFor(points, mode, hover.date, events) : null;
   if (!hover || !info) return null;
   const right = hover.x > hover.width / 2;
   const horizontal = right ? { right: hover.width - hover.x + GAP } : { left: hover.x + GAP };
@@ -46,6 +51,9 @@ export function ChartTooltip({ hover, points, mode }: Props) {
         </div>
       </div>
       <div className="tooltip-rank">{info.rank}</div>
+      {info.events.length > 0 ? (
+        <div className="tooltip-events">{info.events.join(' · ')}</div>
+      ) : null}
       {info.range ? (
         <div className="tooltip-range">
           High {info.range.high} · Low {info.range.low}

@@ -1,8 +1,10 @@
 // What the shared crosshair needs, as plain data: where it sits on each chart for a given day,
 // and what the one tooltip says.
 
-import type { DailyPoint } from '../core/analytics/types.ts';
+import type { DailyPoint, RankEvent } from '../core/analytics/types.ts';
+import { addDays } from '../core/analytics/dates.ts';
 import { candleData, type CandleBar, type ChartMode } from './chartData.ts';
+import { eventNames } from './eventData.ts';
 import { rankText, signed, toneOf, type Tone } from './tilesLogic.ts';
 
 /** The first point on or after the date, or the last point when the date is past the end. */
@@ -53,6 +55,8 @@ export type TooltipInfo = {
   divisionId: number | null;
   /** High and low, for a candle. */
   range: { high: number; low: number } | null;
+  /** Rank up, rank down or new high on this day (or within this candle). */
+  events: string[];
 };
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -73,6 +77,7 @@ function build(
   changeNote: string,
   at: DailyPoint | undefined,
   range: TooltipInfo['range'],
+  events: string[],
 ): TooltipInfo {
   const tierId = at?.tierId ?? null;
   const divisionId = at?.divisionId ?? null;
@@ -87,6 +92,7 @@ function build(
     tierId,
     divisionId,
     range,
+    events,
   };
 }
 
@@ -95,6 +101,7 @@ export function tooltipFor(
   points: readonly DailyPoint[],
   mode: ChartMode,
   date: string,
+  events: readonly RankEvent[] = [],
 ): TooltipInfo | null {
   if (mode === 'line') {
     const point = snapPoint(points, date);
@@ -108,6 +115,7 @@ export function tooltipFor(
       'since the previous point',
       point,
       null,
+      eventNames(events, point.date, addDays(point.date, 1)),
     );
   }
   const { bars } = candleData(points, mode);
@@ -123,6 +131,7 @@ export function tooltipFor(
     'over the candle',
     last,
     { high: bar.high, low: bar.low },
+    eventNames(events, bar.time, next?.time ?? null),
   );
 }
 

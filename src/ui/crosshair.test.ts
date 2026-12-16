@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { rankEvents } from '../core/analytics/rankEvents.ts';
 import { WORKED } from '../core/analytics/fixture.ts';
 import { candleData } from './chartData.ts';
 import {
@@ -72,6 +73,21 @@ describe('dayText', () => {
   it('names the weekday from the date alone', () => {
     expect(dayText('2026-01-05')).toBe('Mon 5 Jan 2026');
     expect(dayText('2026-01-05', false)).toBe('5 Jan 2026');
+  });
+});
+
+describe('tooltip events', () => {
+  it('names the rank changes and highs of the day, or of the candle', () => {
+    const events = rankEvents(WORKED);
+    expect(tooltipFor(WORKED, 'line', '2026-01-14', events)?.events).toEqual([
+      'Rank up',
+      'New high',
+    ]);
+    expect(tooltipFor(WORKED, 'line', '2026-01-20', events)?.events).toEqual([]);
+    expect(tooltipFor(WORKED, 'week', '2026-01-05', events)?.events).toEqual([
+      'Rank down',
+      'New high',
+    ]);
   });
 });
 

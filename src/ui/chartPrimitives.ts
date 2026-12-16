@@ -10,7 +10,9 @@ import type {
   SeriesType,
   Time,
 } from 'lightweight-charts';
-import { CHART_COLORS } from './chartTheme.ts';
+import { CHART_COLORS, TIER_COLORS } from './chartTheme.ts';
+import type { EventMark, RibbonItem } from './eventData.ts';
+import { ribbonRuns } from './eventData.ts';
 
 type Target = Parameters<IPrimitivePaneRenderer['draw']>[0];
 
@@ -123,6 +125,111 @@ export class FloorLabels extends Plugin {
         context.strokeText(label.text, mediaSize.width - 8, y - 3);
         context.fillStyle = label.color;
         context.fillText(label.text, mediaSize.width - 8, y - 3);
+      }
+      context.restore();
+    });
+  }
+}
+
+const MARK_SPACING = 16;
+
+const MARK_COLORS = {
+  up: CHART_COLORS.up,
+  down: CHART_COLORS.down,
+  high: CHART_COLORS.marker,
+} as const;
+
+/** Rank-up and rank-down triangles and new-high diamonds, drawn beside the rating. */
+export class EventMarks extends Plugin {
+  protected override readonly order = 'normal';
+  private readonly marks: readonly EventMark[];
+
+  constructor(marks: readonly EventMark[]) {
+    super();
+    this.marks = marks;
+  }
+
+  protected paint(target: Target, { chart, series }: Attached): void {
+    target.useMediaCoordinateSpace(({ context, mediaSize }) => {
+      const scale = chart.timeScale();
+      context.save();
+      context.lineWidth = 1.5;
+      context.lineJoin = 'round';
+      context.strokeStyle = CHART_COLORS.panel;
+      // Marks of one kind closer than this are thinned out, so a busy stretch stays readable.
+      const lastX: Record<string, number> = {};
+      for (const { time, kind, price } of this.marks) {
+        const x = scale.timeToCoordinate(time as Time);
+        if (x !== null && x - (lastX[kind] ?? -Infinity) < MARK_SPACING) continue;
+        const y = series.priceToCoordinate(price);
+        if (x === null || y === null || x < 0 || x > mediaSize.width) continue;
+        lastX[kind] = x;
+        context.fillStyle = MARK_COLORS[kind];
+        context.beginPath();
+        if (kind === 'up') {
+          // Below the rating, pointing up.
+          context.moveTo(x, y + 8);
+          context.lineTo(x - 5, y + 17);
+          context.lineTo(x + 5, y + 17);
+        } else if (kind === 'down') {
+          // Above the rating, pointing down.
+          context.moveTo(x, y - 8);
+          context.lineTo(x - 5, y - 17);
+          context.lineTo(x + 5, y - 17);
+        } else {
+          // A diamond above the rating.
+          context.moveTo(x, y - 20);
+          context.lineTo(x + 5, y - 14);
+          context.lineTo(x, y - 8);
+          context.lineTo(x - 5, y - 14);
+        }
+        context.closePath();
+        context.stroke();
+        context.fill();
+      }
+      context.restore();
+    });
+  }
+}
+
+const RIBBON_HEIGHT = 6;
+const RIBBON_MARGIN = 5;
+
+/** A thin band along the bottom of the plot, coloured by tier family over time. */
+export class JourneyRibbon extends Plugin {
+  protected override readonly order = 'normal';
+  private readonly items: readonly RibbonItem[];
+
+  constructor(items: readonly RibbonItem[]) {
+    super();
+    this.items = items;
+  }
+
+  protected paint(target: Target, { chart }: Attached): void {
+    target.useMediaCoordinateSpace(({ context, mediaSize }) => {
+      const scale = chart.timeScale();
+      const xs = this.items.map((item) => scale.timeToCoordinate(item.time as Time));
+      const top = mediaSize.height - RIBBON_MARGIN - RIBBON_HEIGHT;
+      context.save();
+      for (const run of ribbonRuns(this.items)) {
+        const first = xs[run.from];
+        const last = xs[run.to];
+        if (first == null || last == null) continue;
+        const before = xs[run.from - 1];
+        const after = xs[run.to + 1];
+        // Each run reaches halfway to its neighbours; the ends reach a half step past the data.
+        const left =
+          before == null
+            ? first - ((xs[run.from + 1] ?? first + 2) - first) / 2
+            : (before + first) / 2;
+        const right =
+          after == null ? last + (last - (xs[run.to - 1] ?? last - 2)) / 2 : (last + after) / 2;
+        const from = Math.max(0, left) + 0.75;
+        const to = Math.min(mediaSize.width, right) - 0.75;
+        if (to <= from) continue;
+        context.fillStyle = TIER_COLORS[run.family];
+        context.globalAlpha = 0.9;
+        context.fillRect(from, top, to - from, RIBBON_HEIGHT);
       }
       context.restore();
     });

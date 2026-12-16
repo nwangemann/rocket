@@ -6,6 +6,7 @@ import { drawdown } from './drawdown.ts';
 import { ema } from './ema.ts';
 import { series, WORKED } from './fixture.ts';
 import { periodDelta } from './periodDelta.ts';
+import { rankEvents } from './rankEvents.ts';
 import { sma } from './sma.ts';
 import { tierFloors } from './tierFloors.ts';
 import { tierProgress } from './tierProgress.ts';
@@ -256,5 +257,35 @@ describe('tierProgress (worked example floors: tier 14 at 991, tier 15 at 1000)'
     expect(tierProgress(1010, 15, floors)).toBeNull();
     expect(tierProgress(1010, 13, floors)).toBeNull();
     expect(tierProgress(1010, 15, [])).toBeNull();
+  });
+});
+
+describe('rankEvents (worked example, design section 13)', () => {
+  it('finds the highs, the rank drop and the two promotions', () => {
+    expect(rankEvents(WORKED)).toEqual([
+      { date: '2026-01-06', kind: 'high', tierId: 15, divisionId: 0 },
+      { date: '2026-01-08', kind: 'down', tierId: 14, divisionId: 3 },
+      { date: '2026-01-12', kind: 'up', tierId: 15, divisionId: 0 },
+      { date: '2026-01-14', kind: 'up', tierId: 15, divisionId: 1 },
+      { date: '2026-01-14', kind: 'high', tierId: 15, divisionId: 1 },
+    ]);
+  });
+
+  it('emits nothing for the first point alone, an empty series or points without a rank', () => {
+    expect(rankEvents(WORKED.slice(0, 1))).toEqual([]);
+    expect(rankEvents([])).toEqual([]);
+    expect(
+      rankEvents(
+        series([
+          ['2026-01-05', 1000],
+          ['2026-01-06', 1010],
+        ]),
+      ),
+    ).toEqual([{ date: '2026-01-06', kind: 'high', tierId: null, divisionId: null }]);
+  });
+
+  it('does not call an equal rating a new high', () => {
+    const flat = WORKED.map((p, i) => ({ ...p, rating: i === 1 ? 1000 : p.rating }));
+    expect(rankEvents(flat.slice(0, 2))).toEqual([]);
   });
 });

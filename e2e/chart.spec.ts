@@ -27,12 +27,17 @@ test('the rating chart draws, keeps its attribution link and has range and overl
     );
   }
 
-  for (const name of ['MA 7', 'MA 30', 'Tier floors']) {
+  await expect(page.getByRole('checkbox', { name: 'Events' })).toBeChecked();
+  for (const name of ['MA 7', 'MA 30', 'Tier floors', 'Events']) {
     const box = page.getByRole('checkbox', { name });
     await box.click();
     await box.click();
   }
   await expect(page.getByRole('checkbox', { name: 'Tier floors' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Events' })).toBeChecked();
+  await expect(
+    page.getByText('The band along the bottom shows your tier over time.'),
+  ).toBeVisible();
 
   await page.getByRole('tab', { name: '1v1' }).click();
   await expect(page.getByRole('img', { name: /1v1 rating chart/ })).toBeVisible();
