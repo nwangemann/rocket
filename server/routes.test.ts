@@ -1,0 +1,350 @@
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { FastifyInstance } from 'fastify';
+import { readConfig, type Config } from './config.ts';
+import { openDb, type Db } from './db.ts';
+import { rebuildDatabase } from './rebuild.ts';
+import { TRACKER_ORIGIN, buildApp } from './routes.ts';
+
+const FIXTURES = new URL('../fixtures/tracker/', import.meta.url);
+const fixture = (name: string): any => JSON.parse(readFileSync(new URL(name, FIXTURES), 'utf8'));
+
+function payload(extra: Record<string, unknown> = {}) {
+  return {
+    collectorVersion: 1,
+    collectedAt: '2026-12-16T18:40:00.000Z',
+    profilePath: '/rocket-league/profile/epic/DemoPlayer/overview',
+    payloads: {
+      profile: fixture('profile.json'),
+      history: fixture('history.json'),
+      sessions: fixture('sessions.json'),
+      seasons: { '38': fixture('season-38.json'), '37': fixture('season-empty.json') },
+    },
+    ...extra,
+  };
+}
+
+let db: Db;
+let rawRoot: string;
+let opened: string[];
+let clock: Date;
+let app: FastifyInstance;
+
+function make(env: Record<string, string | undefined> = { ROCKET_PLAYER: 'DemoPlayer' }) {
+  const config: Config = { ...readConfig(env, '/nowhere'), rawRoot };
+  return buildApp({
+    db,
+    config,
+    open: (url) => opened.push(url),
+    now: () => clock,
+    timeZone: 'UTC',
+  });
+}
+
+beforeEach(() => {
+  db = openDb(':memory:');
+  rawRoot = mkdtempSync(join(tmpdir(), 'rocket-routes-'));
+  opened = [];
+  clock = new Date('2026-12-16T19:00:00.000Z');
+  app = make();
+});
+
+afterEach(async () => {
+  await app.close();
+  db.close();
+  rmSync(rawRoot, { recursive: true, force: true });
+});
+
+const post = (url: string, body: unknown) =>
+  app.inject({ method: 'POST', url, payload: body as object });
+
+describe('config', () => {
+  it('reads demo, player and port', () => {
+    const demo = readConfig({ ROCKET_DEMO: '1' }, '/r');
+    expect(demo).toMatchObject({ demo: true, player: 'DemoPlayer', port: 3100 });
+    expect(demo.dbPath).toBe('/r/data/demo.db');
+    expect(readConfig({ ROCKET_PLAYER: ' Me ', ROCKET_API_PORT: '3190' }, '/r')).toMatchObject({
+      demo: false,
+      player: 'Me',
+      platform: 'epic',
+      port: 3190,
+      dbPath: '/r/data/rocket.db',
+    });
+    expect(readConfig({}, '/r').player).toBeNull();
+    expect(() => readConfig({ ROCKET_API_PORT: 'x' }, '/r')).toThrow();
+  });
+});
+
+describe('GET /api/status', () => {
+  it('is stale with no sync, then fresh after one, then stale after 24 hours', async () => {
+    let status = (await app.inject('/api/status')).json();
+    expect(status).toEqual({
+      demo: false,
+      configured: true,
+      player: 'DemoPlayer',
+      lastSync: null,
+      stale: true,
+      pending: false,
+    });
+    expect((await post('/api/ingest', payload())).statusCode).toBe(200);
+    status = (await app.inject('/api/status')).json();
+    expect(status.lastSync).toEqual({ receivedAt: '2026-12-16T19:00:00.000Z', via: 'bookmarklet' });
+    expect(status.stale).toBe(false);
+    clock = new Date('2026-12-17T19:00:01.000Z');
+    expect((await app.inject('/api/status')).json().stale).toBe(true);
+  });
+
+  it('reports not configured without a player, and demo as configured', async () => {
+    await app.close();
+    app = make({});
+    expect((await app.inject('/api/status')).json()).toMatchObject({
+      configured: false,
+      player: null,
+    });
+    await app.close();
+    app = make({ ROCKET_DEMO: '1' });
+    expect((await app.inject('/api/status')).json()).toMatchObject({
+      demo: true,
+      configured: true,
+      player: 'DemoPlayer',
+    });
+  });
+});
+
+describe('POST /api/sync/start', () => {
+  it('opens the profile URL, marks pending, and clears it when a sync arrives', async () => {
+    const res = await post('/api/sync/start', {});
+    expect(res.statusCode).toBe(200);
+    const url =
+      'https://rocketleague.tracker.network/rocket-league/profile/epic/DemoPlayer/overview';
+    expect(res.json()).toEqual({ url });
+    expect(opened).toEqual([url]);
+    expect((await app.inject('/api/status')).json().pending).toBe(true);
+
+    clock = new Date('2026-12-16T19:04:59.000Z');
+    expect((await app.inject('/api/status')).json().pending).toBe(true);
+    clock = new Date('2026-12-16T19:05:01.000Z');
+    expect((await app.inject('/api/status')).json().pending).toBe(false);
+
+    clock = new Date('2026-12-16T19:06:00.000Z');
+    await post('/api/sync/start', {});
+    clock = new Date('2026-12-16T19:07:00.000Z');
+    await post('/api/ingest', payload());
+    expect((await app.inject('/api/status')).json().pending).toBe(false);
+  });
+
+  it('encodes the player name', async () => {
+    await app.close();
+    app = make({ ROCKET_PLAYER: 'A B/c', ROCKET_PLATFORM: 'steam' });
+    const res = await post('/api/sync/start', {});
+    expect(res.json().url).toContain('/profile/steam/A%20B%2Fc/overview');
+  });
+
+  it('answers 409 in demo mode and never opens anything', async () => {
+    await app.close();
+    app = make({ ROCKET_DEMO: '1' });
+    expect((await post('/api/sync/start', {})).statusCode).toBe(409);
+    expect(opened).toEqual([]);
+  });
+
+  it('answers 409 when no player is configured', async () => {
+    await app.close();
+    app = make({});
+    expect((await post('/api/sync/start', {})).statusCode).toBe(409);
+    expect(opened).toEqual([]);
+  });
+});
+
+describe('GET /api/sync/plan', () => {
+  it('asks for every past season at first, none after they are stored', async () => {
+    let res = await app.inject('/api/sync/plan?currentSeason=4');
+    expect(res.json()).toEqual({ seasons: [1, 2, 3], minCollectorVersion: 1 });
+    const body = payload();
+    (body.payloads as { seasons: Record<string, unknown> }).seasons = {
+      '1': fixture('season-empty.json'),
+      '38': fixture('season-38.json'),
+    };
+    await post('/api/ingest', body);
+    res = await app.inject('/api/sync/plan?currentSeason=40');
+    const seasons: number[] = res.json().seasons;
+    expect(seasons).toContain(2);
+    expect(seasons).toContain(36);
+    expect(seasons).not.toContain(1);
+    expect(seasons).not.toContain(38);
+    expect(seasons).not.toContain(39);
+  });
+
+  it('rejects a missing or bad currentSeason', async () => {
+    for (const q of ['', '?currentSeason=x', '?currentSeason=0', '?currentSeason=1.5'])
+      expect((await app.inject(`/api/sync/plan${q}`)).statusCode).toBe(400);
+  });
+});
+
+describe('CORS', () => {
+  it('answers the preflight and sets the origin on the two bookmarklet routes only', async () => {
+    for (const url of ['/api/ingest', '/api/sync/plan']) {
+      const res = await app.inject({
+        method: 'OPTIONS',
+        url,
+        headers: { origin: TRACKER_ORIGIN, 'access-control-request-method': 'POST' },
+      });
+      expect(res.statusCode).toBe(204);
+      expect(res.headers['access-control-allow-origin']).toBe(TRACKER_ORIGIN);
+      expect(res.headers['access-control-allow-headers']).toBe('Content-Type');
+    }
+    const plan = await app.inject('/api/sync/plan?currentSeason=2');
+    expect(plan.headers['access-control-allow-origin']).toBe(TRACKER_ORIGIN);
+    const ingested = await post('/api/ingest', { nope: true });
+    expect(ingested.statusCode).toBe(400);
+    expect(ingested.headers['access-control-allow-origin']).toBe(TRACKER_ORIGIN);
+    for (const url of ['/api/status', '/api/overview', '/api/series?playlist=13']) {
+      const res = await app.inject({ url, headers: { origin: TRACKER_ORIGIN } });
+      expect(res.headers['access-control-allow-origin']).toBeUndefined();
+    }
+    const imported = await post('/api/import', { nope: true });
+    expect(imported.headers['access-control-allow-origin']).toBeUndefined();
+    const preflight = await app.inject({ method: 'OPTIONS', url: '/api/status' });
+    expect(preflight.headers['access-control-allow-origin']).toBeUndefined();
+  });
+});
+
+describe('POST /api/ingest and /api/import', () => {
+  it('stores a sync and reports counts', async () => {
+    const res = await post('/api/ingest', payload());
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ ok: true, syncId: 1, seasons: 2 });
+    expect(res.json().points).toBeGreaterThan(0);
+  });
+
+  it('records the file import with via file', async () => {
+    expect((await post('/api/import', payload())).statusCode).toBe(200);
+    expect((await app.inject('/api/status')).json().lastSync.via).toBe('file');
+  });
+
+  it('answers 400 for a malformed body', async () => {
+    expect((await post('/api/ingest', { collectorVersion: 1 })).statusCode).toBe(400);
+    const bad = await app.inject({
+      method: 'POST',
+      url: '/api/ingest',
+      headers: { 'content-type': 'application/json' },
+      payload: '{not json',
+    });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().error).toBeTypeOf('string');
+  });
+
+  it('answers 422 for the wrong player and stores nothing', async () => {
+    await app.close();
+    app = make({ ROCKET_PLAYER: 'SomeoneElse' });
+    const res = await post('/api/ingest', payload());
+    expect(res.statusCode).toBe(422);
+    expect((await app.inject('/api/status')).json().lastSync).toBeNull();
+  });
+
+  it('answers 426 for an old collector', async () => {
+    const res = await post('/api/ingest', payload({ collectorVersion: 0 }));
+    expect(res.statusCode).toBe(426);
+    expect(res.json().error).toContain('Update the Rocket Sync bookmark');
+    expect((await app.inject('/api/status')).json().lastSync).toBeNull();
+  });
+
+  it('answers 409 when no player is configured', async () => {
+    await app.close();
+    app = make({});
+    expect((await post('/api/ingest', payload())).statusCode).toBe(409);
+  });
+
+  it('answers 413 above the 10 MB limit', async () => {
+    const big = payload();
+    (big.payloads as any).sessions = { pad: 'x'.repeat(10 * 1024 * 1024) };
+    expect((await post('/api/ingest', big)).statusCode).toBe(413);
+  });
+});
+
+describe('GET /api/series', () => {
+  it('returns the points and season markers', async () => {
+    await post('/api/ingest', payload());
+    const res = await app.inject('/api/series?playlist=13');
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.playlistId).toBe(13);
+    expect(body.points.at(-1)).toMatchObject({ date: '2026-12-16', source: 'sync' });
+    expect(body.seasonMarkers).toEqual([{ season: expect.any(Number), date: '2026-12-16' }]);
+  });
+
+  it('returns an empty series for an unknown playlist', async () => {
+    expect((await app.inject('/api/series?playlist=99')).json().points).toEqual([]);
+  });
+
+  it('answers 400 without a valid playlist', async () => {
+    for (const q of ['', '?playlist=', '?playlist=abc', '?playlist=-1', '?playlist=1.5'])
+      expect((await app.inject(`/api/series${q}`)).statusCode).toBe(400);
+  });
+});
+
+describe('GET /api/overview', () => {
+  it('is empty before any sync', async () => {
+    expect((await app.inject('/api/overview')).json()).toEqual({
+      playlists: [],
+      lifetime: null,
+      allTimePeaks: [],
+      seasonResults: [],
+    });
+  });
+
+  it('returns the latest snapshots, lifetime, peaks and season results without markers', async () => {
+    await post('/api/ingest', payload());
+    clock = new Date('2026-12-17T10:00:00.000Z');
+    const second = payload();
+    const seg = second.payloads.profile.data.segments.find(
+      (s: any) => s.type === 'playlist' && s.attributes.playlistId === 13,
+    );
+    seg.stats.rating.value = 1234;
+    await post('/api/ingest', second);
+
+    const body = (await app.inject('/api/overview')).json();
+    const three = body.playlists.find((p: any) => p.playlistId === 13);
+    expect(three).toMatchObject({ rating: 1234, localDate: '2026-12-17' });
+    expect(new Set(body.playlists.map((p: any) => p.playlistId)).size).toBe(body.playlists.length);
+    expect(body.lifetime).toMatchObject({ localDate: '2026-12-17' });
+    expect(body.lifetime.goals).toBeTypeOf('number');
+    expect(body.allTimePeaks.length).toBeGreaterThan(0);
+    expect(body.seasonResults.length).toBeGreaterThan(0);
+    expect(body.seasonResults.every((r: any) => r.playlistId >= 0)).toBe(true);
+    const seasons = body.seasonResults.map((r: any) => r.season);
+    expect(seasons).toEqual(seasons.toSorted((a: number, b: number) => b - a));
+  });
+});
+
+describe('rebuild', () => {
+  it('replays the raw folders into a fresh database', async () => {
+    await post('/api/ingest', payload());
+    clock = new Date('2026-12-17T10:00:00.000Z');
+    await post('/api/ingest', payload());
+    const before = (await app.inject('/api/overview')).json();
+    const dbPath = join(rawRoot, '..', `rebuilt-${Date.now()}.db`);
+    try {
+      expect(rebuildDatabase(dbPath, rawRoot, 'DemoPlayer')).toBe(2);
+      const rebuilt = openDb(dbPath);
+      try {
+        const copy = buildApp({
+          db: rebuilt,
+          config: { ...readConfig({ ROCKET_PLAYER: 'DemoPlayer' }, '/x'), rawRoot },
+          open: () => {},
+          now: () => clock,
+        });
+        const after = (await copy.inject('/api/overview')).json();
+        expect(after).toEqual(before);
+        const status = (await copy.inject('/api/status')).json();
+        expect(status.lastSync).toEqual({ receivedAt: '2026-12-17T10:00:00.000Z', via: 'rebuild' });
+        await copy.close();
+      } finally {
+        rebuilt.close();
+      }
+    } finally {
+      for (const s of ['', '-wal', '-shm']) rmSync(`${dbPath}${s}`, { force: true });
+    }
+  });
+});

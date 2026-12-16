@@ -5,6 +5,8 @@
 | `react`                           | Interface                                 |
 | `react-dom`                       | Renders the interface in the browser      |
 | `@vitejs/plugin-react`            | React support in Vite                     |
+| `fastify`                         | Local API server                          |
+| `concurrently`                    | Runs the API and Vite together            |
 | `vite`                            | Dev server and production build           |
 | `typescript`                      | Type checking                             |
 | `@types/node`                     | Node types for the server and scripts     |

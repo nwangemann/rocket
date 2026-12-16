@@ -1,0 +1,109 @@
+import type { Overview, OverviewSnapshot, Status, SyncVia } from '../src/core/api/types.ts';
+import type { AllTimePeakRow, LifetimeRow, SeasonResultRow } from '../src/core/tracker/types.ts';
+import type { Db } from './db.ts';
+
+type Row = Record<string, string | number | null>;
+
+/** The newest snapshot of each playlist (from the latest sync that carries it). */
+function latestSnapshots(db: Db): OverviewSnapshot[] {
+  const rows = db
+    .prepare(
+      `SELECT s.*, sync.local_date AS local_date FROM snapshot s
+       JOIN sync ON sync.id = s.sync_id
+       WHERE s.sync_id = (SELECT max(n.sync_id) FROM snapshot n WHERE n.playlist_id = s.playlist_id)
+       ORDER BY s.playlist_id`,
+    )
+    .all() as Row[];
+  return rows.map((r) => ({
+    playlistId: r.playlist_id as number,
+    season: r.season as number | null,
+    rating: r.rating as number | null,
+    tierId: r.tier_id as number | null,
+    divisionId: r.division_id as number | null,
+    matchesPlayed: r.matches_played as number | null,
+    winStreak: r.win_streak as number | null,
+    percentile: r.percentile as number | null,
+    seasonPeak: r.season_peak as number | null,
+    localDate: r.local_date as string,
+  }));
+}
+
+function latestLifetime(db: Db): Overview['lifetime'] {
+  const r = db
+    .prepare(
+      `SELECT l.*, sync.local_date AS local_date FROM lifetime l
+       JOIN sync ON sync.id = l.sync_id ORDER BY l.sync_id DESC LIMIT 1`,
+    )
+    .get() as Row | undefined;
+  if (!r) return null;
+  const lifetime: LifetimeRow = {
+    wins: r.wins as number | null,
+    goals: r.goals as number | null,
+    mvps: r.mvps as number | null,
+    saves: r.saves as number | null,
+    assists: r.assists as number | null,
+    shots: r.shots as number | null,
+    score: r.score as number | null,
+    rewardLevel: r.reward_level as number | null,
+    rewardWins: r.reward_wins as number | null,
+  };
+  return { ...lifetime, localDate: r.local_date as string };
+}
+
+function allTimePeaks(db: Db): AllTimePeakRow[] {
+  return (db.prepare('SELECT * FROM all_time_peak ORDER BY playlist_id').all() as Row[]).map(
+    (r) => ({
+      playlistId: r.playlist_id as number,
+      rating: r.rating as number | null,
+      tierId: r.tier_id as number | null,
+      divisionId: r.division_id as number | null,
+      season: r.season as number | null,
+    }),
+  );
+}
+
+/** Season results, newest first. The empty-season markers (playlist id below 0) are left out. */
+function seasonResults(db: Db): SeasonResultRow[] {
+  return (
+    db
+      .prepare(
+        'SELECT * FROM season_result WHERE playlist_id >= 0 ORDER BY season DESC, playlist_id',
+      )
+      .all() as Row[]
+  ).map((r) => ({
+    season: r.season as number,
+    playlistId: r.playlist_id as number,
+    rating: r.rating as number | null,
+    tierId: r.tier_id as number | null,
+    divisionId: r.division_id as number | null,
+    matchesPlayed: r.matches_played as number | null,
+    seasonPeak: r.season_peak as number | null,
+  }));
+}
+
+export function overview(db: Db): Overview {
+  return {
+    playlists: latestSnapshots(db),
+    lifetime: latestLifetime(db),
+    allTimePeaks: allTimePeaks(db),
+    seasonResults: seasonResults(db),
+  };
+}
+
+export function lastSync(db: Db): Status['lastSync'] {
+  const r = db.prepare('SELECT received_at, via FROM sync ORDER BY id DESC LIMIT 1').get() as
+    { received_at: string; via: SyncVia } | undefined;
+  return r ? { receivedAt: r.received_at, via: r.via } : null;
+}
+
+/** Every season from 1 to `currentSeason - 1` with no `season_result` row (markers count). */
+export function missingSeasons(db: Db, currentSeason: number): number[] {
+  const have = new Set(
+    (db.prepare('SELECT DISTINCT season FROM season_result').all() as { season: number }[]).map(
+      (r) => r.season,
+    ),
+  );
+  const missing: number[] = [];
+  for (let n = 1; n < currentSeason; n += 1) if (!have.has(n)) missing.push(n);
+  return missing;
+}

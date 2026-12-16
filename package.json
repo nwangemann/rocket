@@ -5,6 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "api": "node server/index.ts",
+    "start": "concurrently -k -n api,web \"node server/index.ts\" \"vite --port 5180 --strictPort\"",
+    "demo": "ROCKET_DEMO=1 concurrently -k -n api,web \"node server/index.ts\" \"vite --port 5180 --strictPort\"",
+    "rebuild": "node scripts/rebuild-db.ts",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b",
@@ -19,6 +23,7 @@
     "prepare": "husky || true"
   },
   "dependencies": {
+    "fastify": "^5.12.10",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -30,6 +35,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
     "husky": "^9.1.7",
     "oxlint": "^1.97.0",
     "prettier": "^3.10.3",
