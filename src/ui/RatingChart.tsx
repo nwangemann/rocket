@@ -11,6 +11,7 @@ import {
   type SeriesType,
 } from 'lightweight-charts';
 import { useEffect, useRef } from 'react';
+import { tierName } from '../core/tracker/constants.ts';
 import { tierFloors } from '../core/analytics/tierFloors.ts';
 import type { DailyPoint } from '../core/analytics/types.ts';
 import type { SeasonMarker } from '../core/api/types.ts';
@@ -18,7 +19,6 @@ import {
   bandLines,
   candleData,
   chartSummary,
-  floorLabel,
   maLine,
   ratingLine,
   seasonCandleMarkers,
@@ -29,7 +29,8 @@ import {
   type LinePoint,
   type Range,
 } from './chartData.ts';
-import { CHART_COLORS, PRICE_SCALE_WIDTH } from './chartTheme.ts';
+import { FloorLabels } from './chartPrimitives.ts';
+import { CHART_COLORS, PRICE_SCALE_WIDTH, tierColor } from './chartTheme.ts';
 
 type Props = {
   playlistName: string;
@@ -116,7 +117,6 @@ export function RatingChart({
         lineWidth: 2,
         priceLineVisible: false,
         priceFormat: WHOLE,
-        title: 'Rating',
       });
       main.setData(ratingLine(points));
       markers = seasonChartMarkers(seasonMarkers, points);
@@ -132,7 +132,6 @@ export function RatingChart({
         wickDownColor: CHART_COLORS.down,
         priceLineVisible: false,
         priceFormat: WHOLE,
-        title: 'Rating',
       });
       main.setData(bars);
       markers = seasonCandleMarkers(seasonMarkers, bars);
@@ -161,18 +160,27 @@ export function RatingChart({
       created.push(overlay(chart, bands.lower, CHART_COLORS.band, 'Lower band', true));
     }
 
-    if (showFloors)
-      for (const floor of tierFloors(points))
+    if (showFloors) {
+      const floors = tierFloors(points);
+      for (const floor of floors)
         main.createPriceLine({
           price: floor.rating,
-          color: CHART_COLORS.floor,
+          color: tierColor(floor.tierId),
           lineWidth: 1,
           lineStyle: LineStyle.Dashed,
-          axisLabelVisible: true,
-          axisLabelColor: CHART_COLORS.floor,
-          axisLabelTextColor: '#0b1020',
-          title: floorLabel(floor),
+          // Off the price axis, where it collided with the ticks.
+          axisLabelVisible: false,
         });
+      main.attachPrimitive(
+        new FloorLabels(
+          floors.map((floor) => ({
+            price: floor.rating,
+            text: tierName(floor.tierId),
+            color: tierColor(floor.tierId),
+          })),
+        ),
+      );
+    }
 
     createSeriesMarkers(
       main,

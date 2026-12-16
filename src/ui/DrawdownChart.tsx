@@ -63,7 +63,7 @@ export function DrawdownChart({ points, range, onChart }: Props) {
       lineWidth: 1,
       priceLineVisible: false,
       priceFormat: { type: 'price', precision: 0, minMove: 1 },
-      title: 'Drawdown',
+      lastValueVisible: false,
     });
     series.setData(drawdownLine(points));
     return () => {

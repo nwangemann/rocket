@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CHART_COLORS, CHART_TOKENS } from '../src/ui/chartTheme.ts';
+import { CHART_COLORS, CHART_TOKENS, TIER_COLORS } from '../src/ui/chartTheme.ts';
 
 const css = readFileSync('src/ui/theme/tokens.css', 'utf8');
 
@@ -62,6 +62,11 @@ describe('colour tokens', () => {
   ])('%s is visible on the panel background', (name) => {
     const minimum = name === '--line' ? 1.3 : 3;
     expect(contrast(token(name), token('--bg-1'))).toBeGreaterThanOrEqual(minimum);
+  });
+
+  it('tier colours repeat the tier tokens', () => {
+    for (const [family, value] of Object.entries(TIER_COLORS))
+      expect(value.toLowerCase()).toBe(token(`--tier-${family}`));
   });
 
   it('chart colours repeat the tokens', () => {
