@@ -9,6 +9,9 @@ import type { Opener } from './dayLogic.ts';
 import { snapPoint, trendBy, type Hover } from './crosshair.ts';
 import { DrawdownChart } from './DrawdownChart.tsx';
 import { linkCharts } from './linkCharts.ts';
+import { CompareChart } from './CompareChart.tsx';
+import { compareColor, comparable, type CompareSeries } from './compareData.ts';
+import { keyOf, shortcutFor } from './shortcuts.ts';
 import { Navigator } from './Navigator.tsx';
 import { Choice } from './theme/Choice.tsx';
 import { Button } from './theme/Button.tsx';
@@ -19,11 +22,19 @@ type Props = {
   playlistName: string;
   points: readonly DailyPoint[];
   seasonMarkers: readonly SeasonMarker[];
+  /** The main playlists, for compare mode. */
+  compareSeries: readonly CompareSeries[];
   /** A click on the charts: the day to open, and the element to give focus back to. */
   onPickDay: (date: string, opener: Opener | null) => void;
 };
 
-export function ChartPanel({ playlistName, points, seasonMarkers, onPickDay }: Props) {
+export function ChartPanel({
+  playlistName,
+  points,
+  seasonMarkers,
+  compareSeries,
+  onPickDay,
+}: Props) {
   const [range, setRange] = useState<Range | null>(DEFAULT_RANGE);
   const [mode, setMode] = useState<ChartMode>('line');
   const [showBands, setShowBands] = useState(false);
@@ -35,6 +46,10 @@ export function ChartPanel({ playlistName, points, seasonMarkers, onPickDay }: P
   const [showEvents, setShowEvents] = useState(true);
   const events = useMemo(() => rankEvents(points), [points]);
   const [hover, setHover] = useState<Hover | null>(null);
+  const [compare, setCompare] = useState(false);
+  const overlayed = useMemo(() => comparable(compareSeries), [compareSeries]);
+  const canCompare = overlayed.length >= 2;
+  const comparing = compare && canCompare;
   // Both charts report the mouse; one day is shared and one tooltip shows it.
   const stack = useRef<HTMLDivElement>(null);
   const pick = useCallback(
@@ -63,7 +78,20 @@ export function ChartPanel({ playlistName, points, seasonMarkers, onPickDay }: P
     [points],
   );
 
-  useEffect(() => (main && drawdown ? linkCharts(main, drawdown) : undefined), [main, drawdown]);
+  // The C key turns compare mode on and off.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
+      if (shortcutFor(keyOf(event)) === 'compare' && canCompare) setCompare((on) => !on);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [canCompare]);
+
+  useEffect(
+    () => (main && drawdown && !comparing ? linkCharts(main, drawdown) : undefined),
+    [main, drawdown, comparing],
+  );
 
   if (points.length < 2)
     return (
@@ -82,83 +110,119 @@ export function ChartPanel({ playlistName, points, seasonMarkers, onPickDay }: P
             </Button>
           ))}
         </div>
-        <div className="button-group" role="radiogroup" aria-label="Chart type">
-          {MODES.map((m) => (
-            <Choice
-              key={m.id}
-              type="radio"
-              name="chart-mode"
-              checked={m.id === mode}
-              onChange={() => setMode(m.id)}
-            >
-              {m.label}
-            </Choice>
-          ))}
-        </div>
-        <div className="toggles" role="group" aria-label="Overlays">
-          <Choice type="checkbox" checked={showMa7} onChange={setShowMa7}>
-            MA 7
+        {comparing ? (
+          <ul className="compare-legend" aria-label="Lines">
+            {overlayed.map((line) => (
+              <li key={line.id}>
+                <span className="swatch" style={{ background: compareColor(line.id) }} />
+                {line.name}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <>
+            <div className="button-group" role="radiogroup" aria-label="Chart type">
+              {MODES.map((m) => (
+                <Choice
+                  key={m.id}
+                  type="radio"
+                  name="chart-mode"
+                  checked={m.id === mode}
+                  onChange={() => setMode(m.id)}
+                >
+                  {m.label}
+                </Choice>
+              ))}
+            </div>
+            <div className="toggles" role="group" aria-label="Overlays">
+              <Choice type="checkbox" checked={showMa7} onChange={setShowMa7}>
+                MA 7
+              </Choice>
+              <Choice type="checkbox" checked={showMa30} onChange={setShowMa30}>
+                MA 30
+              </Choice>
+              <Choice type="checkbox" checked={showBands} onChange={setShowBands}>
+                Bands
+              </Choice>
+              <Choice type="checkbox" checked={showFloors} onChange={setShowFloors}>
+                Tier floors
+              </Choice>
+              <Choice type="checkbox" checked={showEvents} onChange={setShowEvents}>
+                Events
+              </Choice>
+            </div>
+          </>
+        )}
+        {canCompare ? (
+          <Choice type="checkbox" checked={compare} onChange={setCompare}>
+            Compare
           </Choice>
-          <Choice type="checkbox" checked={showMa30} onChange={setShowMa30}>
-            MA 30
-          </Choice>
-          <Choice type="checkbox" checked={showBands} onChange={setShowBands}>
-            Bands
-          </Choice>
-          <Choice type="checkbox" checked={showFloors} onChange={setShowFloors}>
-            Tier floors
-          </Choice>
-          <Choice type="checkbox" checked={showEvents} onChange={setShowEvents}>
-            Events
-          </Choice>
-        </div>
+        ) : null}
       </div>
       <div ref={stack} className="chart-stack" tabIndex={-1}>
-        <RatingChart
-          playlistName={playlistName}
-          points={points}
-          seasonMarkers={seasonMarkers}
-          range={range}
-          mode={mode}
-          onChart={setMain}
-          showBands={showBands}
-          showMa7={showMa7}
-          showMa30={showMa30}
-          showFloors={showFloors}
-          showEvents={showEvents}
-          events={events}
-          handle={mainHandle}
-          hover={hover}
-          onHover={onHover}
-          onPick={pick}
-        />
+        {comparing ? (
+          <CompareChart series={overlayed} reference={points} range={range} onChart={setMain} />
+        ) : (
+          <RatingChart
+            playlistName={playlistName}
+            points={points}
+            seasonMarkers={seasonMarkers}
+            range={range}
+            mode={mode}
+            onChart={setMain}
+            showBands={showBands}
+            showMa7={showMa7}
+            showMa30={showMa30}
+            showFloors={showFloors}
+            showEvents={showEvents}
+            events={events}
+            handle={mainHandle}
+            hover={hover}
+            onHover={onHover}
+            onPick={pick}
+          />
+        )}
         <Navigator chart={main} points={points} onChange={() => setRange(null)} />
-        <h3 className="chart-heading">Drawdown from peak</h3>
-        <DrawdownChart
-          points={points}
-          range={range}
-          onChart={setDrawdown}
-          hover={hover}
-          onHover={onHover}
-          onPick={pick}
-        />
-        <ChartTooltip hover={hover} points={points} mode={mode} events={events} />
-      </div>
-      <p className="chart-legend">
-        {showEvents ? (
+        {comparing ? null : (
           <>
-            <span className="legend-up">{'\u25B2'} Rank up</span>
-            <span className="legend-down">{'\u25BC'} Rank down</span>
-            <span className="legend-high">{'\u25C6'} New high</span>
+            <h3 className="chart-heading">Drawdown from peak</h3>
+            <DrawdownChart
+              points={points}
+              range={range}
+              onChart={setDrawdown}
+              hover={hover}
+              onHover={onHover}
+              onPick={pick}
+            />
+            <ChartTooltip hover={hover} points={points} mode={mode} events={events} />
           </>
-        ) : null}
-        <span>The band along the bottom shows your tier over time.</span>
-      </p>
-      <p className="chart-note">
-        Moving averages count active days, not calendar days. Bands are 20 active days, two standard
-        deviations. Tier floors are estimated from your own history. Rank markers show changes of
-        tier only; the tooltip and the day panel list moves between divisions as well.
-      </p>
+        )}
+      </div>
+      {comparing ? (
+        <p className="chart-note">
+          Each line is the change in rating since the left edge of the view, so every line starts at
+          zero. Move the view with the range buttons or the strip below the chart and the lines
+          start again from the new edge.
+        </p>
+      ) : (
+        <p className="chart-legend">
+          {showEvents ? (
+            <>
+              <span className="legend-up">{'\u25B2'} Rank up</span>
+              <span className="legend-down">{'\u25BC'} Rank down</span>
+              <span className="legend-high">{'\u25C6'} New high</span>
+            </>
+          ) : null}
+          <span>The band along the bottom shows your tier over time.</span>
+        </p>
+      )}
+      {comparing ? null : (
+        <p className="chart-note">
+          Moving averages count active days, not calendar days. Bands are 20 active days, two
+          standard deviations. Tier floors are estimated from your own history. Rank markers show
+          changes of tier only; the tooltip and the day panel list moves between divisions as well.
+        </p>
+      )}
     </Panel>
   );
 }

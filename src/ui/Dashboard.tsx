@@ -11,6 +11,7 @@ import { LifetimeTiles } from './LifetimeTiles.tsx';
 import { SeasonsTable } from './SeasonsTable.tsx';
 import { ChartPanel } from './ChartPanel.tsx';
 import { PlaylistTabs } from './PlaylistTabs.tsx';
+import { COMPARE_IDS, type CompareSeries } from './compareData.ts';
 import { Hero } from './Hero.tsx';
 import { Tiles } from './Tiles.tsx';
 import { morePlaylists, playlistFromSearch, searchFor } from './playlistLogic.ts';
@@ -64,6 +65,7 @@ function DrawerFor({
   ) : null;
 }
 
+const NO_SERIES: readonly CompareSeries[] = [];
 const PANEL_ID = 'playlist-panel';
 
 type Props = {
@@ -92,6 +94,15 @@ export function Dashboard({ syncKey }: Props) {
   const overview = useLoad(syncKey, getOverview);
   const lifetime = useLoad(syncKey, getLifetime);
   const series = useLoad(`${syncKey}:${playlistId}`, () => getSeries(playlistId));
+  // Compare mode overlays the three main playlists, whichever one is selected.
+  const compare = useLoad(`${syncKey}:compare`, () =>
+    Promise.all(
+      COMPARE_IDS.map(async (id): Promise<CompareSeries> => {
+        const loaded = await getSeries(id);
+        return { id, name: playlistName(id), points: loaded.points };
+      }),
+    ),
+  );
 
   const withData =
     overview.state === 'ready' ? overview.data.playlists.map((p) => p.playlistId) : [];
@@ -124,6 +135,7 @@ export function Dashboard({ syncKey }: Props) {
               playlistName={playlistName(playlistId)}
               points={series.data.points}
               seasonMarkers={series.data.seasonMarkers}
+              compareSeries={compare.state === 'ready' ? compare.data : NO_SERIES}
               onPickDay={(date, opener) => setDay({ date, opener })}
             />
             <Heatmap

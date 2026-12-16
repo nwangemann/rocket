@@ -8,6 +8,7 @@ import { ema } from './ema.ts';
 import { series, WORKED } from './fixture.ts';
 import { periodDelta } from './periodDelta.ts';
 import { rankEvents } from './rankEvents.ts';
+import { relative } from './relative.ts';
 import { sma } from './sma.ts';
 import { tierFloors } from './tierFloors.ts';
 import { tierProgress } from './tierProgress.ts';
@@ -305,5 +306,34 @@ describe('dailyChanges (worked example)', () => {
   it('is empty for fewer than two points', () => {
     expect(dailyChanges([])).toEqual([]);
     expect(dailyChanges(WORKED.slice(0, 1))).toEqual([]);
+  });
+});
+
+describe('relative (worked example)', () => {
+  it('measures from the first point on the start day', () => {
+    expect(relative(WORKED, '2026-01-05')).toEqual([
+      { date: '2026-01-05', value: 0 },
+      { date: '2026-01-06', value: 9 },
+      { date: '2026-01-08', value: -9 },
+      { date: '2026-01-12', value: 0 },
+      { date: '2026-01-14', value: 18 },
+      { date: '2026-01-20', value: 10 },
+    ]);
+  });
+
+  it('starts at the first point at or after a day with no point', () => {
+    // 2026-01-07 has no point: the base is 2026-01-08 (991).
+    expect(relative(WORKED, '2026-01-07')).toEqual([
+      { date: '2026-01-08', value: 0 },
+      { date: '2026-01-12', value: 9 },
+      { date: '2026-01-14', value: 27 },
+      { date: '2026-01-20', value: 19 },
+    ]);
+  });
+
+  it('starts at the first point when the day is before the series, and is empty after it', () => {
+    expect(relative(WORKED, '2025-12-01')).toEqual(relative(WORKED, '2026-01-05'));
+    expect(relative(WORKED, '2026-02-01')).toEqual([]);
+    expect(relative([], '2026-01-05')).toEqual([]);
   });
 });

@@ -1442,3 +1442,63 @@ path.heat-none {
 .heatmap-cap {
   margin-left: 0.75rem;
 }
+
+/* Compare mode. */
+.compare-stack {
+  position: relative;
+}
+
+.compare-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.compare-legend li,
+.compare-rows li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.swatch {
+  display: inline-block;
+  flex: none;
+  width: 1.1rem;
+  height: 0.28rem;
+  border-radius: 2px;
+}
+
+.compare-rows {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.compare-name {
+  flex: 1;
+  min-width: 7.5rem;
+  color: var(--text-dim);
+}
+
+.compare-change {
+  min-width: 2.5rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.compare-rating {
+  min-width: 2.5rem;
+  color: var(--text-dim);
+  text-align: right;
+}
