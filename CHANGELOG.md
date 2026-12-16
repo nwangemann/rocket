@@ -29,3 +29,4 @@
 - An imported file counts for the day it was collected, a file imported twice is recognised, and an older file never replaces newer data.
 - A sync that came back thin or partly failed says so in a banner: no ratings, a shortened history, missing lifetime totals or failed requests. New `GET /syncs` route.
 - A sync file the bookmark saved to `~/Downloads` (or `ROCKET_DOWNLOADS`) is imported at start and while a sync is pending, then moved to `data/imported/`. A file that cannot be imported stays, and a banner says why.
+- When Rocket refuses a sync, the bookmark shows the reason and saves no file.

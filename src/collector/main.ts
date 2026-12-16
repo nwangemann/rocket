@@ -43,7 +43,8 @@ async function run(): Promise<void> {
   try {
     const result = await collect(env);
     show(result.message);
-    if (result.status === 'failed') alert(`Rocket Sync: ${result.message}`);
+    if (result.status === 'failed' || result.status === 'refused')
+      alert(`Rocket Sync: ${result.message}`);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     show(`stopped (${message}).`);

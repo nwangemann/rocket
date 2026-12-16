@@ -163,7 +163,7 @@ describe('collect', () => {
   });
 
   it('downloads the same payload when the POST fails', async () => {
-    for (const reply of [{ throws: 'blocked by CSP' }, { status: 422 }, { status: 500 }]) {
+    for (const reply of [{ throws: 'blocked by CSP' }, { status: 409 }, { status: 500 }]) {
       const { env, calls, downloads } = setup(happy({ [`${API}/ingest`]: reply }));
       const result = await collect(env);
       expect(result.status).toBe('downloaded');
@@ -171,7 +171,23 @@ describe('collect', () => {
       expect(downloads[0]?.filename).toBe('rocket-sync-2026-12-16T18-40-05.123Z.json');
       expect(downloads[0]?.text).toBe(calls.find((c) => c.url === `${API}/ingest`)?.init?.body);
       expect(JSON.parse(downloads[0]?.text ?? '').payloads.profile).toEqual(profileBody);
-      expect(result.message).toContain('Import file');
+      expect(result.message).toContain('to your downloads');
+    }
+  });
+
+  it("shows Rocket's reason on a 400 or 422 and saves nothing", async () => {
+    const error = 'This profile is not the configured player';
+    const replies = [
+      { reply: { status: 422, body: { error } }, says: error },
+      { reply: { status: 400 }, says: 'error 400' },
+    ];
+    for (const { reply, says } of replies) {
+      const { env, downloads } = setup(happy({ [`${API}/ingest`]: reply }));
+      expect(await collect(env)).toEqual({
+        status: 'refused',
+        message: `Rocket did not take this sync: ${says}. Nothing was saved.`,
+      });
+      expect(downloads).toEqual([]);
     }
   });
 

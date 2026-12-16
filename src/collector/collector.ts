@@ -48,6 +48,7 @@ export type CollectResult =
   | { status: 'sent'; message: string; seasonErrors: string[] }
   | { status: 'downloaded'; message: string; filename: string; reason: string }
   | { status: 'update'; message: string }
+  | { status: 'refused'; message: string }
   | { status: 'failed'; message: string };
 
 export const UPDATE_MESSAGE = 'Update the Rocket Sync bookmark from the app.';
@@ -111,6 +112,17 @@ async function askPlan(
 
 function filenameFor(now: Date): string {
   return `rocket-sync-${now.toISOString().replaceAll(':', '-')}.json`;
+}
+
+/** The server's own words for an error answer, or its status when it gives none. */
+async function reasonIn(response: FetchResponse): Promise<string> {
+  try {
+    const error = pick(await response.json(), 'error');
+    if (typeof error === 'string' && error) return error;
+  } catch {
+    // Not JSON.
+  }
+  return `error ${response.status}`;
 }
 
 /** Collects the player's data from the Tracker page and sends it to the local server. */
@@ -185,6 +197,12 @@ export async function collect(env: CollectEnv): Promise<CollectResult> {
       };
     }
     if (response.status === 426) return { status: 'update', message: UPDATE_MESSAGE };
+    // The same data would be refused again from a file, so none is saved.
+    if (response.status === 400 || response.status === 422)
+      return {
+        status: 'refused',
+        message: `Rocket did not take this sync: ${await reasonIn(response)}. Nothing was saved.`,
+      };
     reason = `Rocket answered ${response.status}`;
   } catch (error) {
     reason = error instanceof Error ? error.message : String(error);
@@ -196,6 +214,6 @@ export async function collect(env: CollectEnv): Promise<CollectResult> {
     status: 'downloaded',
     filename,
     reason,
-    message: `Could not send to Rocket (${reason}). Saved ${filename}: open Rocket and use Import file.`,
+    message: `Could not send to Rocket (${reason}). Saved ${filename} to your downloads. Rocket imports it when it starts or when you click Sync there.`,
   };
 }
