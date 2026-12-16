@@ -48,3 +48,7 @@ The demo generator is in `src/core/demo/generate.ts` (pure); `server/seed.ts` wr
 ## Interface shell
 
 `src/api.ts` holds the typed fetch helpers. `src/ui/App.tsx` reads `/status` through `useStatus` (on load, every 10 minutes, and every 3 seconds while a sync is pending) and renders the header, the banner and the setup panel. What the banner says, the "last synced" text and the once-per-page automatic sync prompt are pure functions in `src/ui/statusLogic.ts`. Demo mode shows a "Demo data" badge in place of the sync controls. Without `ROCKET_PLAYER` the page tells the user to create `.env`. The bookmark link is set on the element directly, because React refuses `javascript:` URLs as a prop.
+
+## Dashboard
+
+`src/ui/Dashboard.tsx` reads `/overview` and `/series?playlist=<id>` through `useLoad` (which drops an answer that belongs to an older request) and shows the playlist tabs and the summary tiles. `PlaylistTabs` is a tablist for 1v1, 2v2 and 3v3 with arrow-key movement, plus a "More" select for other playlists that have data; the choice is kept in the address as `?p=<id>` (3v3, the default, leaves it out). What each tile says is a pure function, `buildTiles` in `src/ui/tilesLogic.ts`: periods count back from the date of the last point, a period the history does not cover is marked with a dagger, and fewer than two points show dashes for the changes.

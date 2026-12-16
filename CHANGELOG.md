@@ -10,3 +10,4 @@
 - Seeded demo data for a synthetic player.
 - The Rocket Sync bookmarklet and its build.
 - App shell: header with sync controls and last-sync time, banner for pending, stale and failed syncs, setup panel with the bookmark link and file import, automatic prompt when the last sync is over 24 hours old.
+- Playlist tabs (1v1, 2v2, 3v3 and a select for the others) and summary tiles: current rating, 7-day, 30-day, 90-day and 1-year change, drawdown from peak and all-time peak.

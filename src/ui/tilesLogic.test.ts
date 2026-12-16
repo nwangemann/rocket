@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import type { OverviewSnapshot } from '../core/api/types.ts';
+import { WORKED } from '../core/analytics/fixture.ts';
+import { buildTiles, rankText, signed } from './tilesLogic.ts';
+
+const snapshot: OverviewSnapshot = {
+  playlistId: 13,
+  season: 39,
+  rating: 1010,
+  tierId: 15,
+  divisionId: 2,
+  matchesPlayed: 40,
+  winStreak: 1,
+  percentile: 50,
+  seasonPeak: 1018,
+  localDate: '2026-01-20',
+};
+
+const byId = (tiles: ReturnType<typeof buildTiles>, id: string) => {
+  const tile = tiles.find((t) => t.id === id);
+  if (!tile) throw new Error(`no tile ${id}`);
+  return tile;
+};
+
+describe('signed', () => {
+  it('uses a plus, a real minus and a bare zero', () => {
+    expect(signed(10)).toBe('+10');
+    expect(signed(-8)).toBe('−8');
+    expect(signed(0)).toBe('0');
+  });
+});
+
+describe('rankText', () => {
+  it('names the tier and the division', () => {
+    expect(rankText(15, 2)).toBe('Diamond III, Division III');
+  });
+  it('leaves the division off the unranked tier and handles unknowns', () => {
+    expect(rankText(0, 1)).toBe('Unranked');
+    expect(rankText(null, null)).toBe('Rank unknown');
+  });
+});
+
+describe('buildTiles on the worked example', () => {
+  const tiles = buildTiles({
+    points: WORKED,
+    snapshot,
+    peak: { playlistId: 13, rating: 1018, tierId: 15, divisionId: 1, season: 20 },
+  });
+
+  it('shows the current rating with its rank', () => {
+    expect(byId(tiles, 'current')).toMatchObject({
+      value: '1010',
+      detail: 'Diamond III, Division III',
+    });
+  });
+
+  it('counts periods back from the last point (design section 7 numbers)', () => {
+    expect(byId(tiles, 'change-7')).toMatchObject({ value: '+10', tone: 'up', partial: false });
+    expect(byId(tiles, 'change-30')).toMatchObject({ value: '+10', partial: true });
+    expect(byId(tiles, 'change-365').partial).toBe(true);
+  });
+
+  it('shows the drawdown and the peak', () => {
+    expect(byId(tiles, 'drawdown')).toMatchObject({
+      value: '−8',
+      tone: 'down',
+      detail: 'Peak 1018, 6 days ago',
+    });
+    expect(byId(tiles, 'peak')).toMatchObject({
+      value: '1018',
+      detail: expect.stringContaining('Season 6'),
+    });
+  });
+});
+
+describe('buildTiles without enough data', () => {
+  it('shows dashes for the changes of a one-point series but keeps the rating', () => {
+    const tiles = buildTiles({ points: WORKED.slice(0, 1), snapshot: null, peak: null });
+    expect(byId(tiles, 'current').value).toBe('1000');
+    expect(byId(tiles, 'change-7')).toMatchObject({ value: '—', partial: false });
+    expect(byId(tiles, 'peak').value).toBe('—');
+  });
+
+  it('shows dashes everywhere for an empty series', () => {
+    const tiles = buildTiles({ points: [], snapshot: null, peak: null });
+    expect(tiles.map((t) => t.value)).toEqual(Array(7).fill('—'));
+  });
+});

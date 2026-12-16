@@ -1,6 +1,6 @@
 // Typed fetch helpers for the local API (design section 8).
 
-import type { Status } from './core/api/types.ts';
+import type { Overview, SeriesResponse, Status } from './core/api/types.ts';
 
 export class ApiError extends Error {
   status: number;
@@ -30,6 +30,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const getStatus = () => request<Status>('/status');
+
+export const getOverview = () => request<Overview>('/overview');
+
+export const getSeries = (playlistId: number) =>
+  request<SeriesResponse>(`/series?playlist=${playlistId}`);
 
 export const startSync = () => request<{ url: string }>('/sync/start', { method: 'POST' });
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, importPayload, startSync } from '../api.ts';
 import { Banner } from './Banner.tsx';
+import { Dashboard } from './Dashboard.tsx';
 import { Header } from './Header.tsx';
 import { NotConfigured, SetupPanel } from './SetupPanel.tsx';
 import { bannerFor, shouldAutoSync, showSetupByDefault } from './statusLogic.ts';
@@ -86,6 +87,7 @@ export function App() {
       <main>
         {banner ? <Banner banner={banner} /> : null}
         {setupOpen ? <SetupPanel onImport={importFile} /> : null}
+        {status.lastSync ? <Dashboard syncKey={status.lastSync.receivedAt} /> : null}
       </main>
     </>
   );

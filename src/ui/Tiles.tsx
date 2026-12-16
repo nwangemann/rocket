@@ -1,0 +1,25 @@
+import { PARTIAL_NOTE, type Tile } from './tilesLogic.ts';
+
+export function Tiles({ tiles }: { tiles: readonly Tile[] }) {
+  return (
+    <div className="tiles">
+      {tiles.map((tile) => (
+        <section key={tile.id} className={`tile tile-${tile.tone}`} aria-label={tile.label}>
+          <h3 className="tile-label" aria-hidden="true">
+            {tile.label}
+          </h3>
+          <p className="tile-value">
+            {tile.value}
+            {tile.partial ? (
+              <span className="dagger" title={PARTIAL_NOTE}>
+                {'†'}
+                <span className="sr-only"> ({PARTIAL_NOTE})</span>
+              </span>
+            ) : null}
+          </p>
+          {tile.detail ? <p className="tile-detail">{tile.detail}</p> : null}
+        </section>
+      ))}
+    </div>
+  );
+}
