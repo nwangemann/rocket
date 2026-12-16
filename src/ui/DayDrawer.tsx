@@ -8,8 +8,6 @@ import { Button } from './theme/Button.tsx';
 type Props = {
   details: DayDetails;
   playlistName: string;
-  /** Whether the lifetime counts have loaded; they are not needed to show the day. */
-  lifetimeReady: boolean;
   /** Where focus goes when the drawer closes: the chart or the heatmap cell that opened it. */
   returnTo: Opener | null;
   onClose: () => void;
@@ -21,14 +19,7 @@ type Props = {
  * the page behind it is inert, Escape or a click on the backdrop closes it, and focus goes back to
  * whatever opened it. Previous and next move between the points of the series.
  */
-export function DayDrawer({
-  details,
-  playlistName,
-  lifetimeReady,
-  returnTo,
-  onClose,
-  onSelect,
-}: Props) {
+export function DayDrawer({ details, playlistName, returnTo, onClose, onSelect }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const titleId = useId();
@@ -162,11 +153,7 @@ export function DayDrawer({
               ))}
             </ul>
           ) : (
-            <p className="drawer-dim">
-              {lifetimeReady
-                ? 'Needs a sync on this day and on an earlier one.'
-                : 'Loading the lifetime counts.'}
-            </p>
+            <p className="drawer-dim">Needs a sync on this day and on an earlier one.</p>
           )}
         </section>
 

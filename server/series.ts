@@ -1,4 +1,6 @@
 import type { DailyPoint } from '../src/core/analytics/types.ts';
+import type { SeriesResponse } from '../src/core/api/types.ts';
+import { MAIN_PLAYLIST_IDS } from '../src/core/tracker/constants.ts';
 import type { Db } from './db.ts';
 
 type HistoryRow = {
@@ -71,4 +73,21 @@ export function seasonMarkers(db: Db): SeasonMarker[] {
        WHERE season IS NOT NULL GROUP BY season ORDER BY season`,
     )
     .all() as unknown as SeasonMarker[];
+}
+
+/** The series of the three main playlists, then of every other one with data, by id. */
+export function allSeries(db: Db): SeriesResponse[] {
+  const stored = db
+    .prepare('SELECT playlist_id FROM snapshot UNION SELECT playlist_id FROM history_point')
+    .all() as { playlist_id: number }[];
+  const others = stored
+    .map((row) => row.playlist_id)
+    .filter((id) => !MAIN_PLAYLIST_IDS.includes(id))
+    .toSorted((a, b) => a - b);
+  const markers = seasonMarkers(db);
+  return [...MAIN_PLAYLIST_IDS, ...others].map((playlistId) => ({
+    playlistId,
+    points: dailySeries(db, playlistId),
+    seasonMarkers: markers,
+  }));
 }

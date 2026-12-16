@@ -268,7 +268,7 @@ describe('CORS', () => {
     const ingested = await post('/api/ingest', { nope: true });
     expect(ingested.statusCode).toBe(400);
     expect(ingested.headers['access-control-allow-origin']).toBe(TRACKER_ORIGIN);
-    for (const url of ['/api/status', '/api/overview', '/api/series?playlist=13']) {
+    for (const url of ['/api/status', '/api/dashboard', '/api/syncs']) {
       const res = await app.inject({ url, headers: { origin: TRACKER_ORIGIN } });
       expect(res.headers['access-control-allow-origin']).toBeUndefined();
     }
@@ -343,30 +343,29 @@ describe('POST /api/ingest and /api/import', () => {
   });
 });
 
-describe('GET /api/series', () => {
-  it('returns the points and season markers', async () => {
+const playlistIds = async () =>
+  (await app.inject('/api/dashboard')).json().series.map((s: any) => s.playlistId);
+
+describe('GET /api/dashboard, series', () => {
+  it('holds the main playlists first, then every other one with data', async () => {
+    expect(await playlistIds()).toEqual([10, 11, 13]);
     await post('/api/ingest', payload());
-    const res = await app.inject('/api/series?playlist=13');
+    expect(await playlistIds()).toEqual([10, 11, 13, 0]);
+  });
+
+  it('has the points and season markers of each', async () => {
+    await post('/api/ingest', payload());
+    const res = await app.inject('/api/dashboard');
     expect(res.statusCode).toBe(200);
-    const body = res.json();
-    expect(body.playlistId).toBe(13);
-    expect(body.points.at(-1)).toMatchObject({ date: '2026-12-16', source: 'sync' });
-    expect(body.seasonMarkers).toEqual([{ season: expect.any(Number), date: '2026-12-16' }]);
-  });
-
-  it('returns an empty series for an unknown playlist', async () => {
-    expect((await app.inject('/api/series?playlist=99')).json().points).toEqual([]);
-  });
-
-  it('answers 400 without a valid playlist', async () => {
-    for (const q of ['', '?playlist=', '?playlist=abc', '?playlist=-1', '?playlist=1.5'])
-      expect((await app.inject(`/api/series${q}`)).statusCode).toBe(400);
+    const three = res.json().series.find((s: any) => s.playlistId === 13);
+    expect(three.points.at(-1)).toMatchObject({ date: '2026-12-16', source: 'sync' });
+    expect(three.seasonMarkers).toEqual([{ season: expect.any(Number), date: '2026-12-16' }]);
   });
 });
 
-describe('GET /api/overview', () => {
+describe('GET /api/dashboard, overview', () => {
   it('is empty before any sync', async () => {
-    expect((await app.inject('/api/overview')).json()).toEqual({
+    expect((await app.inject('/api/dashboard')).json().overview).toEqual({
       playlists: [],
       lifetime: null,
       allTimePeaks: [],
@@ -384,7 +383,7 @@ describe('GET /api/overview', () => {
     seg.stats.rating.value = 1234;
     await post('/api/ingest', second);
 
-    const body = (await app.inject('/api/overview')).json();
+    const body = (await app.inject('/api/dashboard')).json().overview;
     const three = body.playlists.find((p: any) => p.playlistId === 13);
     expect(three).toMatchObject({ rating: 1234, localDate: '2026-12-17' });
     expect(new Set(body.playlists.map((p: any) => p.playlistId)).size).toBe(body.playlists.length);
@@ -398,29 +397,22 @@ describe('GET /api/overview', () => {
   });
 });
 
-describe('GET /api/lifetime', () => {
+describe('GET /api/dashboard, lifetime', () => {
   it('is empty before any sync', async () => {
-    const res = await app.inject('/api/lifetime');
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual([]);
+    expect((await app.inject('/api/dashboard')).json().lifetime).toEqual([]);
   });
 
   it('returns one row per sync, ascending, with the lifetime counts', async () => {
     await post('/api/ingest', payload());
     clock = new Date('2026-12-17T10:00:00.000Z');
     await post('/api/ingest', payload());
-    const rows = (await app.inject('/api/lifetime')).json();
+    const rows = (await app.inject('/api/dashboard')).json().lifetime;
     expect(rows).toHaveLength(2);
     expect(rows.map((r: any) => r.localDate)).toEqual(['2026-12-16', '2026-12-17']);
     expect(Object.keys(rows[0]).toSorted()).toEqual(
       ['assists', 'goals', 'localDate', 'mvps', 'saves', 'shots', 'wins'].toSorted(),
     );
     expect(rows[0].goals).toBeTypeOf('number');
-  });
-
-  it('has no CORS header: it is for the app only', async () => {
-    const res = await app.inject({ url: '/api/lifetime', headers: { origin: TRACKER_ORIGIN } });
-    expect(res.headers['access-control-allow-origin']).toBeUndefined();
   });
 });
 
@@ -429,7 +421,7 @@ describe('rebuild', () => {
     await post('/api/ingest', payload());
     clock = new Date('2026-12-17T10:00:00.000Z');
     await post('/api/ingest', payload());
-    const before = (await app.inject('/api/overview')).json();
+    const before = (await app.inject('/api/dashboard')).json();
     const dbPath = join(rawRoot, '..', `rebuilt-${Date.now()}.db`);
     try {
       expect(rebuildDatabase(dbPath, rawRoot, 'DemoPlayer', 'UTC')).toBe(2);
@@ -441,7 +433,7 @@ describe('rebuild', () => {
           open: () => {},
           now: () => clock,
         });
-        const after = (await copy.inject('/api/overview')).json();
+        const after = (await copy.inject('/api/dashboard')).json();
         expect(after).toEqual(before);
         const status = (await copy.inject('/api/status')).json();
         expect(status.lastSync).toEqual({ receivedAt: '2026-12-17T10:00:00.000Z', via: 'rebuild' });

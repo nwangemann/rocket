@@ -41,11 +41,3 @@ test('a click on the chart opens the day drawer; it steps between days, closes w
   await page.mouse.click(20, 400);
   await expect(drawer).toHaveCount(0);
 });
-
-test('the lifetime route answers one row per sync', async ({ request }) => {
-  const response = await request.get('/api/lifetime');
-  expect(response.ok()).toBe(true);
-  const rows = await response.json();
-  expect(Array.isArray(rows)).toBe(true);
-  expect(rows.length).toBeGreaterThan(30);
-});

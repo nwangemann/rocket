@@ -61,7 +61,7 @@ export type Overview = {
   seasonResults: SeasonResultRow[];
 };
 
-/** The lifetime counts of one sync, for the day drawer (`GET /api/lifetime`, one row per sync). */
+/** The lifetime counts of one sync, for the day drawer (one row per sync). */
 export type LifetimeDay = {
   localDate: string;
   wins: number | null;
@@ -70,4 +70,13 @@ export type LifetimeDay = {
   saves: number | null;
   assists: number | null;
   shots: number | null;
+};
+
+/** Everything the dashboard draws (`GET /api/dashboard`), in one answer. */
+export type DashboardData = {
+  overview: Overview;
+  /** Oldest first. */
+  lifetime: LifetimeDay[];
+  /** The three main playlists, with or without points, then every other one with data, by id. */
+  series: SeriesResponse[];
 };

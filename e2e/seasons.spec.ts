@@ -40,6 +40,9 @@ test('tabs, ranges, modes and toggles work from the keyboard', async ({ page }) 
   await page.goto('/');
   await expect(page.getByRole('tab', { name: '3v3' })).toHaveAttribute('aria-selected', 'true');
 
+  // The menu arrives with the data.
+  await expect(page.getByRole('combobox', { name: 'More playlists' })).toBeVisible();
+
   // Only the selected tab is a tab stop; the others are reached with the arrow keys.
   await page.getByRole('tab', { name: '3v3' }).focus();
   await page.keyboard.press('Tab');

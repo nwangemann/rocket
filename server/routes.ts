@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
-import type { LifetimeDay, Status, SyncPlan, SyncRecord } from '../src/core/api/types.ts';
+import type { DashboardData, Status, SyncPlan, SyncRecord } from '../src/core/api/types.ts';
 import { MIN_COLLECTOR_VERSION, profileUrl, type Config } from './config.ts';
 import type { Db } from './db.ts';
 import { IngestError, ingest, type IngestVia } from './ingest.ts';
@@ -12,7 +12,7 @@ import {
   recentSyncs,
   revision,
 } from './overview.ts';
-import { dailySeries, seasonMarkers } from './series.ts';
+import { allSeries } from './series.ts';
 import type { Waiting } from './waiting.ts';
 
 /** The one page allowed to call `/sync/plan` and `/ingest` from a browser (design section 8). */
@@ -80,8 +80,6 @@ export function registerRoutes(app: FastifyInstance, deps: Deps): void {
       return reply.code(status).send({ error: (error as Error).message });
     return reply.code(500).send({ error: 'Internal error' });
   });
-
-  app.get('/api/lifetime', async (): Promise<LifetimeDay[]> => lifetimeRows(db));
 
   /** Sync was started in the last 5 minutes and nothing collected since has arrived. */
   function isPending(): boolean {
@@ -172,13 +170,9 @@ export function registerRoutes(app: FastifyInstance, deps: Deps): void {
   });
   app.post('/api/import', handleIngest('file'));
 
-  app.get('/api/series', async (request, reply) => {
-    const raw = (request.query as Record<string, string | undefined>).playlist;
-    const playlistId = Number(raw);
-    if (raw === undefined || raw === '' || !Number.isInteger(playlistId) || playlistId < 0)
-      return reply.code(400).send({ error: 'playlist must be a playlist id' });
-    return { playlistId, points: dailySeries(db, playlistId), seasonMarkers: seasonMarkers(db) };
-  });
-
-  app.get('/api/overview', async () => overview(db));
+  app.get('/api/dashboard', async (): Promise<DashboardData> => ({
+    overview: overview(db),
+    lifetime: lifetimeRows(db),
+    series: allSeries(db),
+  }));
 }

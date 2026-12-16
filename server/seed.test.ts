@@ -23,13 +23,14 @@ describe('demo seed', () => {
       now: () => new Date('2026-12-16T09:00:00.000Z'),
       timeZone: 'UTC',
     });
-    const series = (await app.inject('/api/series?playlist=13')).json();
+    const dashboard = (await app.inject('/api/dashboard')).json();
+    const series = dashboard.series.find((s: { playlistId: number }) => s.playlistId === 13);
     expect(series.points.length).toBeGreaterThan(200);
     expect(series.points.length).toBeLessThan(280);
     expect(series.points.some((p: { source: string }) => p.source === 'sync')).toBe(true);
     expect(series.points.some((p: { source: string }) => p.source === 'tracker')).toBe(true);
     expect(series.seasonMarkers).toHaveLength(2);
-    const overview = (await app.inject('/api/overview')).json();
+    const { overview } = dashboard;
     expect(overview.playlists.map((p: { playlistId: number }) => p.playlistId)).toEqual([
       0, 10, 11, 13,
     ]);

@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { getLifetime, getOverview, getSeries } from '../api.ts';
+import { getDashboard } from '../api.ts';
 import type { DailyPoint } from '../core/analytics/types.ts';
-import type { LifetimeDay } from '../core/api/types.ts';
+import type { LifetimeDay, SeasonMarker } from '../core/api/types.ts';
 import { playlistName } from '../core/tracker/constants.ts';
 import { rankEvents } from '../core/analytics/rankEvents.ts';
 import { DayDrawer } from './DayDrawer.tsx';
@@ -45,28 +45,17 @@ type DrawerProps = {
   playlist: string;
   points: readonly DailyPoint[];
   lifetime: readonly LifetimeDay[];
-  lifetimeReady: boolean;
   onClose: () => void;
   onSelect: (date: string) => void;
 };
 
 /** The day drawer for a date of the series; nothing when the date is not a point. */
-function DrawerFor({
-  date,
-  opener,
-  playlist,
-  points,
-  lifetime,
-  lifetimeReady,
-  onClose,
-  onSelect,
-}: DrawerProps) {
+function DrawerFor({ date, opener, playlist, points, lifetime, onClose, onSelect }: DrawerProps) {
   const details = dayDetails(points, lifetime, rankEvents(points), date);
   return details ? (
     <DayDrawer
       details={details}
       playlistName={playlist}
-      lifetimeReady={lifetimeReady}
       returnTo={opener}
       onClose={onClose}
       onSelect={onSelect}
@@ -84,7 +73,8 @@ function orderOf(id: number): number {
   return at === -1 ? 100 + id : at;
 }
 
-const NO_SERIES: readonly CompareSeries[] = [];
+const NO_POINTS: readonly DailyPoint[] = [];
+const NO_MARKERS: readonly SeasonMarker[] = [];
 const PANEL_ID = 'playlist-panel';
 
 type Props = {
@@ -102,8 +92,6 @@ export function Dashboard({ syncKey }: Props) {
   const [sheet, setSheet] = useState(false);
   const [day, setDay] = useState<{ date: string; opener: Opener | null } | null>(null);
 
-  // Ends the wait of a view transition once the new playlist is on the page.
-  const finishTransition = useRef<(() => void) | null>(null);
   const select = useCallback((id: number) => {
     const apply = () => {
       setDay(null);
@@ -112,13 +100,7 @@ export function Dashboard({ syncKey }: Props) {
       setPlaylistId(id);
     };
     // The change cross-fades where the browser can; flushSync puts it on the page at once.
-    if (canTransition())
-      transition(
-        () => flushSync(apply),
-        (finish) => {
-          finishTransition.current = finish;
-        },
-      );
+    if (canTransition()) transition(() => flushSync(apply));
     else apply();
   }, []);
 
@@ -146,37 +128,30 @@ export function Dashboard({ syncKey }: Props) {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  const overview = useLoad(syncKey, getOverview);
-  const lifetime = useLoad(syncKey, getLifetime);
-  const series = useLoad(`${syncKey}:${playlistId}`, () => getSeries(playlistId));
-  useEffect(() => {
-    if (series.state !== 'loading' && overview.state === 'ready') {
-      finishTransition.current?.();
-      finishTransition.current = null;
-    }
-  }, [series.state, overview.state]);
-
-  const withData =
-    overview.state === 'ready' ? overview.data.playlists.map((p) => p.playlistId) : [];
-  // The ticker shows every playlist with data and compare mode overlays the three main ones:
-  // both read the same series.
-  const wanted = [...new Set([...COMPARE_IDS, ...withData])];
-  const everything = useLoad(`${syncKey}:all:${wanted.join(',')}`, () =>
-    Promise.all(
-      wanted.map(async (id): Promise<CompareSeries> => {
-        const loaded = await getSeries(id);
-        return { id, name: playlistName(id), points: loaded.points };
-      }),
-    ),
+  const loaded = useLoad(syncKey, getDashboard);
+  const data = loaded.state === 'ready' ? loaded.data : null;
+  const series = data?.series.find((s) => s.playlistId === playlistId);
+  const points = series?.points ?? NO_POINTS;
+  // The ticker shows every playlist with data; compare mode overlays the three main ones.
+  const named = useMemo(
+    () =>
+      (data?.series ?? []).map((s): CompareSeries => ({
+        id: s.playlistId,
+        name: playlistName(s.playlistId),
+        points: s.points,
+      })),
+    [data],
   );
-  const allSeries = everything.state === 'ready' ? everything.data : NO_SERIES;
-  const compareSeries = allSeries.filter((s) => (COMPARE_IDS as readonly number[]).includes(s.id));
-  const more = morePlaylists(withData);
+  const compareSeries = useMemo(
+    () => named.filter((s) => (COMPARE_IDS as readonly number[]).includes(s.id)),
+    [named],
+  );
+  const more = morePlaylists(named.map((s) => s.id));
 
   return (
     <>
       <Ticker
-        items={tickerItems(allSeries.toSorted(byOrder))}
+        items={tickerItems(named.toSorted(byOrder))}
         selected={playlistId}
         onSelect={select}
       />
@@ -191,26 +166,26 @@ export function Dashboard({ syncKey }: Props) {
         id={PANEL_ID}
         role="tabpanel"
         aria-labelledby={`tab-${playlistId}`}
-        aria-busy={overview.state === 'loading' || series.state === 'loading'}
+        aria-busy={loaded.state === 'loading'}
         tabIndex={-1}
       >
-        {overview.state === 'error' ? <p role="alert">{overview.message}</p> : null}
-        {series.state === 'error' ? <p role="alert">{series.message}</p> : null}
-        {overview.state === 'ready' && series.state === 'ready' ? (
-          <>
+        {loaded.state === 'error' ? <p role="alert">{loaded.message}</p> : null}
+        {data ? (
+          // A new playlist gets new panels: the charts and their ranges belong to one series.
+          <Fragment key={playlistId}>
             <h2 className="sr-only">Summary</h2>
             <Overview
               tiles={buildTiles({
-                points: series.data.points,
-                snapshot: overview.data.playlists.find((p) => p.playlistId === playlistId) ?? null,
-                peak: overview.data.allTimePeaks.find((p) => p.playlistId === playlistId) ?? null,
+                points: points,
+                snapshot: data.overview.playlists.find((p) => p.playlistId === playlistId) ?? null,
+                peak: data.overview.allTimePeaks.find((p) => p.playlistId === playlistId) ?? null,
               })}
             />
             <h2 className="sr-only">Charts</h2>
             <ChartPanel
               playlistName={playlistName(playlistId)}
-              points={series.data.points}
-              seasonMarkers={series.data.seasonMarkers}
+              points={points}
+              seasonMarkers={series?.seasonMarkers ?? NO_MARKERS}
               compareSeries={compareSeries}
               goTo={goTo}
               mode={mode}
@@ -221,38 +196,37 @@ export function Dashboard({ syncKey }: Props) {
             />
             <RecordsPanel
               playlistName={playlistName(playlistId)}
-              points={series.data.points}
+              points={points}
               onGo={(date) => setGoTo((prev) => ({ date, n: (prev?.n ?? 0) + 1 }))}
             />
             <Heatmap
               playlistName={playlistName(playlistId)}
-              points={series.data.points}
+              points={points}
               onPickDay={(date, opener) => setDay({ date, opener })}
             />
             <SeasonsPanel
               table={seasonTable}
               onTable={setSeasonTable}
               playlistName={playlistName(playlistId)}
-              rows={seasonRows(overview.data.seasonResults, playlistId)}
+              rows={seasonRows(data.overview.seasonResults, playlistId)}
             />
             {day ? (
               <DrawerFor
                 date={day.date}
                 opener={day.opener}
                 playlist={playlistName(playlistId)}
-                points={series.data.points}
-                lifetime={lifetime.state === 'ready' ? lifetime.data : []}
-                lifetimeReady={lifetime.state !== 'loading'}
+                points={points}
+                lifetime={data.lifetime}
                 onClose={() => setDay(null)}
                 onSelect={(date) => setDay({ date, opener: day.opener })}
               />
             ) : null}
-          </>
+          </Fragment>
         ) : null}
       </div>
       {sheet ? <ShortcutsSheet onClose={() => setSheet(false)} /> : null}
-      {overview.state === 'ready' && overview.data.lifetime ? (
-        <LifetimeTiles tiles={lifetimeTiles(overview.data.lifetime)} />
+      {data?.overview.lifetime ? (
+        <LifetimeTiles tiles={lifetimeTiles(data.overview.lifetime)} />
       ) : null}
     </>
   );

@@ -31,3 +31,4 @@
 - A sync file the bookmark saved to `~/Downloads` (or `ROCKET_DOWNLOADS`) is imported at start and while a sync is pending, then moved to `data/imported/`. A file that cannot be imported stays, and a banner says why.
 - When Rocket refuses a sync, the bookmark shows the reason and saves no file.
 - The setup panel lists past syncs: when, what each brought, what was missing, and gaps of more than a day.
+- The page reads its data in one request, `GET /dashboard` (in place of `/series`, `/overview` and `/lifetime`), and changes playlist without another. Changing playlist quickly no longer reports an error.

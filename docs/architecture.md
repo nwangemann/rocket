@@ -44,7 +44,7 @@ Vitest for unit tests next to the code, Playwright for browser tests against the
 
 ## Server
 
-`server/config.ts` reads `.env` and the demo flag. `server/routes.ts` builds the Fastify app (`buildApp`) from injected dependencies: the database, the config, a clock and the function that opens a browser. `server/overview.ts` holds the read queries for `/status`, `/syncs`, `/overview` and `/lifetime` and the missing-season query for `/sync/plan`; `server/series.ts` builds the daily series. `server/rebuild.ts` replays the raw folders into a fresh database. The response types are in `src/core/api/types.ts`, shared with the UI.
+`server/config.ts` reads `.env` and the demo flag. `server/routes.ts` builds the Fastify app (`buildApp`) from injected dependencies: the database, the config, a clock and the function that opens a browser. `server/overview.ts` holds the read queries for `/status`, `/syncs` and `/dashboard` and the missing-season query for `/sync/plan`; `server/series.ts` builds the daily series. `server/rebuild.ts` replays the raw folders into a fresh database. The response types are in `src/core/api/types.ts`, shared with the UI.
 
 The demo generator is in `src/core/demo/generate.ts` (pure); `server/seed.ts` writes its rows into the database.
 
@@ -60,7 +60,7 @@ The demo generator is in `src/core/demo/generate.ts` (pure); `server/seed.ts` wr
 
 ## Dashboard
 
-`src/ui/Dashboard.tsx` reads `/overview` and `/series?playlist=<id>` through `useLoad` (which drops an answer that belongs to an older request) and shows the playlist tabs and the summary tiles. `PlaylistTabs` is a tablist for 1v1, 2v2 and 3v3 with arrow-key movement, plus a "More" select for other playlists that have data; the choice is kept in the address as `?p=<id>` (3v3, the default, leaves it out). What each tile says is a pure function, `buildTiles` in `src/ui/tilesLogic.ts`: periods count back from the date of the last point, a period the history does not cover is marked with a dagger, and fewer than two points show dashes for the changes.
+`src/ui/Dashboard.tsx` reads everything from `/dashboard` in one request per sync, through `useLoad` (which drops an answer that belongs to an older request), so a change of playlist needs no request, and shows the playlist tabs and the summary tiles. `PlaylistTabs` is a tablist for 1v1, 2v2 and 3v3 with arrow-key movement, plus a "More" select for other playlists that have data; the choice is kept in the address as `?p=<id>` (3v3, the default, leaves it out). What each tile says is a pure function, `buildTiles` in `src/ui/tilesLogic.ts`: periods count back from the date of the last point, a period the history does not cover is marked with a dagger, and fewer than two points show dashes for the changes.
 
 ## Charts
 
@@ -84,7 +84,7 @@ Where the crosshair goes and what the tooltip says are plain functions in `src/u
 
 ## Seasons and lifetime
 
-`SeasonsTable` shows the selected playlist's rows of `/overview`'s season results, newest first, as a table with a caption and column and row headers; `LifetimeTiles` shows the latest lifetime totals with goals per shot. The text of both (missing numbers as a dash, thousands separators, the goal rate) is produced by pure functions in `src/ui/seasonsLogic.ts`.
+`SeasonsTable` shows the selected playlist's rows of the season results in `/dashboard`, newest first, as a table with a caption and column and row headers; `LifetimeTiles` shows the latest lifetime totals with goals per shot. The text of both (missing numbers as a dash, thousands separators, the goal rate) is produced by pure functions in `src/ui/seasonsLogic.ts`.
 
 ## Theme
 
@@ -101,7 +101,7 @@ The first tile is shown as a hero (`Hero.tsx`): the rating at display size, the 
 ### Motion, transitions and loading
 
 - **Load-in.** On the first load the ticker, playlist bar, hero, tiles, chart, records, calendar, seasons and lifetime tiles fade and rise 8 px in that order, 40 ms apart (`rise` in `src/index.css`). `main.tsx` puts `data-intro` on the page and takes it off after 2.5 seconds, so a later change of playlist does not replay it.
-- **Change of playlist.** Where the browser has the View Transitions API (`viewTransition.ts`), `Dashboard.tsx` runs the change inside a view transition: the old picture stays until the new playlist's data is on the page (at most 1.5 seconds), then the two cross-fade over 220 ms. Without the API, the change is instant.
+- **Change of playlist.** Where the browser has the View Transitions API (`viewTransition.ts`), `Dashboard.tsx` runs the change inside a view transition: the old picture and the new one cross-fade over 220 ms. A change during the fade skips to the newer one. Without the API, the change is instant.
 - **Reduced motion.** Under `prefers-reduced-motion: reduce` there is no load-in, no view transition, no count-up, no drawer slide and the ticker does not move (a global rule in `index.css` turns every animation and transition off as a backstop). The only thing that runs without being asked is the ticker, which stops on hover, on focus and with its pause button.
 - **No layout shift.** The page does not move while it loads: the dashboard area reserves a screen of height before its data arrives, the ticker keeps its height while empty, the two background glows are fixed to the window, and the display fonts are preloaded (`index.html`).
 - **Accessibility.** The chart containers are `figure` elements with a text summary as their name (a chart that holds the library's attribution link cannot be an `img`). Ticker items read as "3V3 1,058 up 6".

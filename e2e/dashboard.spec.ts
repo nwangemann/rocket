@@ -51,3 +51,16 @@ test('another playlist with data is offered in the More select', async ({ page }
   await expect(page).toHaveURL(/\?p=0$/);
   await expect(page.getByRole('region', { name: 'Current rating' })).toBeVisible();
 });
+
+test('one data request per load, and none for a change of playlist', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith('/api/') && pathname !== '/api/status') asked.push(pathname);
+  });
+  await page.goto('/');
+  await expect(page.getByRole('figure', { name: /3v3 rating chart/ })).toBeVisible();
+  await page.getByRole('tab', { name: '1v1' }).click();
+  await expect(page.getByRole('figure', { name: /1v1 rating chart/ })).toBeVisible();
+  expect(asked).toEqual(['/api/dashboard']);
+});
