@@ -2,6 +2,8 @@
 
 import type { OverviewSnapshot } from '../core/api/types.ts';
 import { drawdown } from '../core/analytics/drawdown.ts';
+import { tierFloors } from '../core/analytics/tierFloors.ts';
+import { tierProgress } from '../core/analytics/tierProgress.ts';
 import { periodDelta } from '../core/analytics/periodDelta.ts';
 import type { DailyPoint } from '../core/analytics/types.ts';
 import { DIVISION_NAMES, seasonLabel, tierName } from '../core/tracker/constants.ts';
@@ -19,6 +21,8 @@ export type Tile = {
   partial: boolean;
   /** A rank badge shown with the tile. */
   badge?: { tierId: number; divisionId: number | null };
+  /** How far the rating sits between this tier's floor and the next tier's, 0 to 1. */
+  progress?: number | null;
 };
 
 export const PARTIAL_NOTE =
@@ -76,7 +80,12 @@ export function buildTiles({ points, snapshot, peak }: TileInput): Tile[] {
       detail: rating === null ? null : rankText(tierId, divisionId),
       tone: 'neutral',
       partial: false,
-      ...(rating !== null && tierId !== null ? { badge: { tierId, divisionId } } : {}),
+      ...(rating !== null && tierId !== null
+        ? {
+            badge: { tierId, divisionId },
+            progress: tierProgress(rating, tierId, tierFloors(points)),
+          }
+        : {}),
     },
   ];
 

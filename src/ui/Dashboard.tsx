@@ -5,11 +5,23 @@ import { LifetimeTiles } from './LifetimeTiles.tsx';
 import { SeasonsTable } from './SeasonsTable.tsx';
 import { ChartPanel } from './ChartPanel.tsx';
 import { PlaylistTabs } from './PlaylistTabs.tsx';
+import { Hero } from './Hero.tsx';
 import { Tiles } from './Tiles.tsx';
 import { morePlaylists, playlistFromSearch, searchFor } from './playlistLogic.ts';
 import { lifetimeTiles, seasonRows } from './seasonsLogic.ts';
-import { buildTiles } from './tilesLogic.ts';
+import { buildTiles, type Tile } from './tilesLogic.ts';
 import { useLoad } from './useLoad.ts';
+
+/** The hero and the six tiles beside it. */
+function Overview({ tiles }: { tiles: readonly Tile[] }) {
+  const hero = tiles.find((tile) => tile.id === 'current');
+  return (
+    <div className="overview">
+      {hero ? <Hero tile={hero} /> : null}
+      <Tiles tiles={tiles.filter((tile) => tile.id !== 'current')} />
+    </div>
+  );
+}
 
 const PANEL_ID = 'playlist-panel';
 
@@ -55,7 +67,7 @@ export function Dashboard({ syncKey }: Props) {
         {overview.state === 'ready' && series.state === 'ready' ? (
           <>
             <h2 className="sr-only">Summary</h2>
-            <Tiles
+            <Overview
               tiles={buildTiles({
                 points: series.data.points,
                 snapshot: overview.data.playlists.find((p) => p.playlistId === playlistId) ?? null,

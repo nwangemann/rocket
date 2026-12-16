@@ -54,6 +54,11 @@ describe('buildTiles on the worked example', () => {
     });
   });
 
+  it('carries the badge and no gauge when the next tier floor is unknown', () => {
+    expect(byId(tiles, 'current')).toMatchObject({ badge: { tierId: 15, divisionId: 2 } });
+    expect(byId(tiles, 'current').progress).toBeNull();
+  });
+
   it('counts periods back from the last point (design section 7 numbers)', () => {
     expect(byId(tiles, 'change-7')).toMatchObject({ value: '+10', tone: 'up', partial: false });
     expect(byId(tiles, 'change-30')).toMatchObject({ value: '+10', partial: true });

@@ -1,0 +1,43 @@
+import type { CSSProperties } from 'react';
+import { tierName } from '../core/tracker/constants.ts';
+import { BoostGauge } from './BoostGauge.tsx';
+import { CountUp } from './CountUp.tsx';
+import { RankBadge } from './RankBadge.tsx';
+import { badgeShape } from './rankBadge.ts';
+import { Panel } from './theme/Panel.tsx';
+import type { Tile } from './tilesLogic.ts';
+
+/** The first tile as a hero: the rating at display size, its rank, a badge and the boost gauge. */
+export function Hero({ tile }: { tile: Tile }) {
+  const badge = tile.badge;
+  const family = badge ? badgeShape(badge.tierId, badge.divisionId).family : 'unranked';
+  const [tierPart, divisionPart] = (tile.detail ?? '').split(', ');
+  return (
+    <Panel className="hero" aria-label={tile.label}>
+      <div className="hero-body">
+        <div className="hero-text">
+          <h3 className="tile-label" aria-hidden="true">
+            {tile.label}
+          </h3>
+          <p className="hero-rating">
+            <CountUp text={tile.value} />
+          </p>
+          {tile.detail ? (
+            <p
+              className="hero-rank"
+              style={{ '--family': `var(--tier-${family})` } as CSSProperties}
+            >
+              <span className="hero-tier">{tierPart}</span>
+              {divisionPart ? <span className="hero-division">{divisionPart}</span> : null}
+            </p>
+          ) : null}
+        </div>
+        {badge ? (
+          <BoostGauge progress={tile.progress ?? null} nextTier={tierName(badge.tierId + 1)}>
+            <RankBadge tierId={badge.tierId} divisionId={badge.divisionId} size="lg" decorative />
+          </BoostGauge>
+        ) : null}
+      </div>
+    </Panel>
+  );
+}

@@ -22,6 +22,7 @@ One package: a Vite and React page, and a small Node server that stores data in 
   - `sma(points, n)`, `ema(points, n)`, `bollinger(points, n, k)`: moving averages and bands, aligned with the points.
   - `drawdown(points)`: per-point distance below the running peak, and a summary.
   - `tierFloors(points)`: the lowest rating seen in each tier.
+  - `tierProgress(rating, tierId, floors)`: 0 to 1 between this tier's floor and the next tier's, or null when either is unknown.
 
 ## Database
 
@@ -70,3 +71,7 @@ In candle modes the main series is the candles with a histogram of active days i
 ## Rank badges
 
 `RankBadge` draws a rank as original SVG: a hexagon shield with a two-stop gradient in the tier family's colour, one to three chevrons for I to III, a star for Supersonic Legend, a dash for unranked, and four pips under the shield lit up to the division. It comes in three sizes (`sm`, `md`, `lg`) and is an image with a text alternative such as "Diamond III, Division II", or hidden from screen readers where the same rank is written next to it (the tiles and the seasons table). Which family, chevrons and pips a tier gets, and its label, are pure functions in `src/ui/rankBadge.ts`. `/?gallery=badges` shows all 23 tiers and the four divisions for review.
+
+## Hero and tiles
+
+The first tile is shown as a hero (`Hero.tsx`): the rating at display size, the tier and division, the rank badge and the boost gauge. The gauge (`BoostGauge.tsx`, geometry in `gauge.ts`) is a 270 degree arc, blue to boost yellow, showing `tierProgress`: how far the rating sits between its tier's estimated floor and the next tier's. Floors are estimated from the player's own history, so the arc is left out when either floor is unknown. The six other tiles sit beside the hero; a change tile has an arrow and a coloured top edge, blue for up and orange for down. Whole numbers in the hero and the tiles count up from zero over 600 ms (`countUp.ts`, `useCountUp.ts`); the text for screen readers is the final value, and with `prefers-reduced-motion: reduce` the value shows at once and the gauge and tile transitions are off.

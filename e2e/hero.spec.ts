@@ -1,0 +1,34 @@
+import { expect, test } from '@playwright/test';
+
+test('the hero shows the rating, the rank and a boost gauge when the next tier floor is known', async ({
+  page,
+}) => {
+  await page.goto('/?p=10');
+  const hero = page.getByRole('region', { name: 'Current rating' });
+  await expect(hero.getByRole('img', { name: /% of the way to Champion I/ })).toBeVisible();
+  await expect(hero.locator('.hero-tier')).toHaveText('Diamond III');
+  await expect(hero.locator('.hero-division')).toHaveText('Division IV');
+});
+
+test('the gauge is left out when a tier floor is unknown', async ({ page }) => {
+  await page.goto('/');
+  const hero = page.getByRole('region', { name: 'Current rating' });
+  await expect(hero.locator('.hero-rating')).toBeVisible();
+  await expect(hero.locator('.gauge-ring')).toHaveCount(0);
+});
+
+test('with reduced motion the numbers show their value at once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?p=10');
+  const rating = page.getByRole('region', { name: 'Current rating' }).locator('.hero-rating');
+  await expect(rating).toHaveText('1055');
+  await expect(page.locator('.hero-rating [aria-hidden]')).toHaveCount(0);
+});
+
+test('without reduced motion the numbers count up to their value', async ({ page }) => {
+  await page.goto('/?p=10');
+  await expect(
+    page.getByRole('region', { name: 'Current rating' }).locator('.hero-rating'),
+  ).toContainText('1055');
+  await expect(page.getByRole('region', { name: '7-day change' })).toContainText('−32');
+});
