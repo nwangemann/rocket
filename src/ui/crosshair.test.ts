@@ -6,14 +6,17 @@ import {
   dayText,
   drawdownTarget,
   mainTarget,
+  readSlot,
   snapPoint,
   tooltipFor,
   trendBy,
 } from './crosshair.ts';
 
 describe('snapPoint', () => {
-  it('takes the first point on or after the day, and the last past the end', () => {
-    expect(snapPoint(WORKED, '2026-01-09')?.date).toBe('2026-01-12');
+  it('takes the nearest point, the earlier on a tie, and the last past the end', () => {
+    expect(snapPoint(WORKED, '2026-01-09')?.date).toBe('2026-01-08');
+    expect(snapPoint(WORKED, '2026-01-10')?.date).toBe('2026-01-08');
+    expect(snapPoint(WORKED, '2026-01-11')?.date).toBe('2026-01-12');
     expect(snapPoint(WORKED, '2026-01-08')?.date).toBe('2026-01-08');
     expect(snapPoint(WORKED, '2026-02-01')?.date).toBe('2026-01-20');
     expect(snapPoint([], '2026-01-01')).toBeUndefined();
@@ -33,14 +36,38 @@ describe('targets', () => {
     });
   });
 
-  it('puts the drawdown crosshair on the point on or after the day', () => {
+  it('puts the drawdown crosshair on the point nearest to the day', () => {
     const dd = new Map([
       ['2026-01-08', -18],
       ['2026-01-12', -9],
     ]);
     expect(drawdownTarget(WORKED, dd, '2026-01-08')).toEqual({ time: '2026-01-08', price: -18 });
-    expect(drawdownTarget(WORKED, dd, '2026-01-09')).toEqual({ time: '2026-01-12', price: -9 });
+    expect(drawdownTarget(WORKED, dd, '2026-01-11')).toEqual({ time: '2026-01-12', price: -9 });
     expect(drawdownTarget(WORKED, dd, '2026-01-20')).toBeNull();
+  });
+});
+
+describe('readSlot', () => {
+  it('reads the nearest point over an empty day', () => {
+    expect(readSlot(WORKED, [], 'line', '2026-01-11')).toEqual({
+      date: '2026-01-12',
+      time: '2026-01-12',
+      price: 1000,
+    });
+    expect(readSlot([], [], 'line', '2026-01-11')).toBeNull();
+  });
+
+  it('reads the nearest candle over an empty month, the earlier on a tie', () => {
+    const points = [
+      { ...WORKED[0]!, date: '2026-01-20' },
+      { ...WORKED[1]!, date: '2026-03-04' },
+    ];
+    const { bars } = candleData(points, 'month');
+    expect(readSlot(points, bars, 'month', '2026-02-01')).toMatchObject({
+      date: '2026-01-20',
+      time: '2026-01-01',
+    });
+    expect(readSlot(points, bars, 'month', '2026-03-01')?.date).toBe('2026-03-04');
   });
 });
 

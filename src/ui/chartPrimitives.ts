@@ -68,11 +68,19 @@ export class GlowLine extends Plugin {
       const scale = chart.timeScale();
       context.save();
       context.beginPath();
+      const xs = this.data.map(({ time }) => scale.timeToCoordinate(time as Time) ?? -Infinity);
+      // The nearest point on either side of the plot is included: it can be many days away.
+      const from = Math.max(
+        0,
+        xs.findLastIndex((x) => x < 0),
+      );
+      const past = xs.findIndex((x) => x > mediaSize.width);
       let started = false;
-      for (const { time, value } of this.data) {
-        const x = scale.timeToCoordinate(time as Time);
-        const y = series.priceToCoordinate(value);
-        if (x === null || y === null || x < -20 || x > mediaSize.width + 20) continue;
+      const to = past < 0 ? xs.length - 1 : past;
+      for (let i = from; i <= to; i += 1) {
+        const x = xs[i];
+        const y = series.priceToCoordinate(this.data[i]?.value ?? 0);
+        if (x === undefined || y === null || !Number.isFinite(x)) continue;
         if (started) context.lineTo(x, y);
         else context.moveTo(x, y);
         started = true;

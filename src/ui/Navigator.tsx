@@ -2,6 +2,8 @@ import type { IChartApi } from 'lightweight-charts';
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
 import { daysBetween } from '../core/analytics/dates.ts';
 import type { DailyPoint } from '../core/analytics/types.ts';
+import { logicalToWindow, windowToLogical, type CalendarAxis } from './calendarAxis.ts';
+import { currentRange, showRange, watchRange } from './chartRange.ts';
 import { PRICE_SCALE_WIDTH } from './chartTheme.ts';
 import { dayText } from './crosshair.ts';
 import {
@@ -18,6 +20,8 @@ import {
 type Props = {
   /** The main chart, whose visible time range the navigator shows and sets. */
   chart: IChartApi | null;
+  /** That chart's time axis. */
+  axis: CalendarAxis;
   points: readonly DailyPoint[];
   /** Called when the person moves or resizes the window, so the range buttons let go. */
   onChange: () => void;
@@ -33,7 +37,7 @@ type Drag = { mode: 'move' | 'start' | 'end'; x: number; win: DayWindow };
  * Home and End to jump. It is an HTML strip rather than a second chart so it can sit exactly
  * under the plot.
  */
-export function Navigator({ chart, points, onChange }: Props) {
+export function Navigator({ chart, axis, points, onChange }: Props) {
   const track = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const [width, setWidth] = useState(0);
@@ -43,6 +47,9 @@ export function Navigator({ chart, points, onChange }: Props) {
   const first = points[0]?.date ?? '';
   const last = points.at(-1)?.date ?? '';
   const total = first && last ? daysBetween(first, last) : 0;
+
+  // Compare mode's axis can start before this playlist does.
+  const offset = first ? daysBetween(axis.first, first) : 0;
 
   useEffect(() => {
     const element = track.current;
@@ -57,22 +64,22 @@ export function Navigator({ chart, points, onChange }: Props) {
   useEffect(() => {
     if (!chart) return;
     const read = () => {
-      if (drag.current) return;
-      const range = chart.timeScale().getVisibleRange();
-      if (range && typeof range.from === 'string' && typeof range.to === 'string')
-        setWin(toWindow(first, range.from, range.to, total));
+      const next = drag.current ? null : windowOf(chart, axis, offset, total);
+      if (next) setWin(next);
     };
-    chart.timeScale().subscribeVisibleTimeRangeChange(read);
     read();
-    return () => chart.timeScale().unsubscribeVisibleTimeRangeChange(read);
-  }, [chart, first, total]);
+    return watchRange(chart, read);
+  }, [chart, axis, offset, total]);
 
   const shape = miniChart(points, first, total);
 
   function apply(next: DayWindow) {
     setWin(next);
-    const { from, to } = windowDates(first, next);
-    chart?.timeScale().setVisibleRange({ from, to });
+    if (chart)
+      showRange(
+        chart,
+        windowToLogical(axis, { start: next.start + offset, end: next.end + offset }),
+      );
     onChange();
   }
 
@@ -156,7 +163,11 @@ export function Navigator({ chart, points, onChange }: Props) {
               onPointerUp={end}
               onPointerCancel={end}
               onKeyDown={(event) => {
-                const next = windowForKey(win, event, total);
+                const next = windowForKey(
+                  windowOf(chart, axis, offset, total) ?? win,
+                  event,
+                  total,
+                );
                 if (!next) return;
                 event.preventDefault();
                 apply(next);
@@ -191,6 +202,14 @@ export function Navigator({ chart, points, onChange }: Props) {
       </p>
     </div>
   );
+}
+
+/** The window of the range the chart shows or is about to show. */
+function windowOf(chart: IChartApi | null, axis: CalendarAxis, offset: number, total: number) {
+  const range = chart && currentRange(chart);
+  if (!range) return null;
+  const shown = logicalToWindow(axis, range);
+  return toWindow({ start: shown.start - offset, end: shown.end - offset }, total);
 }
 
 /** Paths of the whole series, scaled to the strip, by calendar day. */

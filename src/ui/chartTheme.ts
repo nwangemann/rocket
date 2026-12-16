@@ -63,6 +63,12 @@ export const CHART_TOKENS: Readonly<Record<string, string>> = {
 /** Both charts reserve the same width for the price scale so their time axes line up. */
 export const PRICE_SCALE_WIDTH = 72;
 
+/** Days are narrow on a calendar axis: the library's smallest width would cut off a long history. */
+export const TIME_SCALE_OPTIONS = {
+  borderColor: CHART_COLORS.border,
+  minBarSpacing: 0.05,
+} as const;
+
 /** Crosshair look shared by both charts: dashed hairlines and dark labels with a blue edge. */
 export const CROSSHAIR_OPTIONS = {
   mode: CrosshairMode.Magnet,

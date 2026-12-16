@@ -9,13 +9,20 @@ import {
 } from 'lightweight-charts';
 import { useEffect, useRef } from 'react';
 import type { DailyPoint } from '../core/analytics/types.ts';
-import { drawdownLine, visibleRange, type Range } from './chartData.ts';
-import { CHART_COLORS, CROSSHAIR_OPTIONS, PRICE_SCALE_WIDTH } from './chartTheme.ts';
+import { fillSlots, type CalendarAxis } from './calendarAxis.ts';
+import { drawdownLine } from './chartData.ts';
+import {
+  CHART_COLORS,
+  CROSSHAIR_OPTIONS,
+  PRICE_SCALE_WIDTH,
+  TIME_SCALE_OPTIONS,
+} from './chartTheme.ts';
 import { drawdownTarget, type Hover } from './crosshair.ts';
 
 type Props = {
   points: readonly DailyPoint[];
-  range: Range | null;
+  /** One slot for every day, in every chart mode. */
+  axis: CalendarAxis;
   onChart?: (chart: IChartApi | null) => void;
   hover: Hover | null;
   onHover: (hover: Hover | null) => void;
@@ -25,12 +32,13 @@ type Props = {
 
 export const DRAWDOWN_HEIGHT = 170;
 
-/** Distance below the running peak, as an area under zero. Its time axis is linked to the main chart. */
-export function DrawdownChart({ points, range, onChart, hover, onHover, onPick }: Props) {
+/** Distance below the running peak, as an area under zero. The link to the main chart sets its view. */
+export function DrawdownChart({ points, axis, onChart, hover, onHover, onPick }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<'Baseline'> | null>(null);
   const byDate = useRef<Map<string, number>>(new Map());
+  const latest = useRef(points);
   const applying = useRef(false);
   const shown = useRef(false);
   const report = useRef(onChart);
@@ -40,6 +48,7 @@ export function DrawdownChart({ points, range, onChart, hover, onHover, onPick }
     report.current = onChart;
     hoverOut.current = onHover;
     pickOut.current = onPick;
+    latest.current = points;
   });
 
   useEffect(() => {
@@ -59,19 +68,26 @@ export function DrawdownChart({ points, range, onChart, hover, onHover, onPick }
         horzLines: { color: CHART_COLORS.grid },
       },
       rightPriceScale: { borderColor: CHART_COLORS.border, minimumWidth: PRICE_SCALE_WIDTH },
-      timeScale: { borderColor: CHART_COLORS.border },
+      timeScale: TIME_SCALE_OPTIONS,
       crosshair: CROSSHAIR_OPTIONS,
     });
     chartRef.current = chart;
     report.current?.(chart);
+    const read = (param: MouseEventParams<Time>) =>
+      typeof param.time === 'string' && param.point
+        ? drawdownTarget(latest.current, byDate.current, param.time)
+        : null;
     const onMove = (param: MouseEventParams<Time>) => {
       if (applying.current) return;
-      const x =
-        typeof param.time === 'string' ? chart.timeScale().timeToCoordinate(param.time) : null;
-      if (typeof param.time !== 'string' || !param.point || x === null) hoverOut.current(null);
+      const at = read(param);
+      const x = at ? chart.timeScale().timeToCoordinate(at.time) : null;
+      // Over an empty day the crosshair goes to the point that is read.
+      if (at && at.time !== param.time && seriesRef.current)
+        chart.setCrosshairPosition(at.price, at.time, seriesRef.current);
+      if (!at || x === null) hoverOut.current(null);
       else
         hoverOut.current({
-          date: param.time,
+          date: at.time,
           source: 'drawdown',
           x,
           width: element.clientWidth,
@@ -83,7 +99,8 @@ export function DrawdownChart({ points, range, onChart, hover, onHover, onPick }
     };
     chart.subscribeCrosshairMove(onMove);
     const onClick = (param: MouseEventParams<Time>) => {
-      if (typeof param.time === 'string' && param.point) pickOut.current?.(param.time);
+      const at = read(param);
+      if (at) pickOut.current?.(at.time);
     };
     chart.subscribeClick(onClick);
     return () => {
@@ -112,14 +129,14 @@ export function DrawdownChart({ points, range, onChart, hover, onHover, onPick }
       lastValueVisible: false,
     });
     const line = drawdownLine(points);
-    series.setData(line);
+    series.setData(fillSlots(axis, line));
     seriesRef.current = series;
     byDate.current = new Map(line.map((p) => [p.time, p.value]));
     return () => {
       seriesRef.current = null;
       if (chartRef.current === chart) chart.removeSeries(series);
     };
-  }, [points]);
+  }, [points, axis]);
 
   useEffect(() => {
     const chart = chartRef.current;
@@ -139,12 +156,6 @@ export function DrawdownChart({ points, range, onChart, hover, onHover, onPick }
       applying.current = false;
     }
   }, [hover, points]);
-
-  useEffect(() => {
-    const chart = chartRef.current;
-    const view = visibleRange(points, range);
-    if (chart && view) chart.timeScale().setVisibleRange({ from: view.from, to: view.to });
-  }, [points, range]);
 
   return (
     <div

@@ -1,10 +1,11 @@
 import type { IChartApi } from 'lightweight-charts';
 import { rankEvents } from '../core/analytics/rankEvents.ts';
 import { useCallback, useMemo, useEffect, useEffectEvent, useRef, useState } from 'react';
-import { daysBetween } from '../core/analytics/dates.ts';
 import type { DailyPoint } from '../core/analytics/types.ts';
 import type { SeasonMarker } from '../core/api/types.ts';
 import { DEFAULT_RANGE, MODES, RANGES, type ChartMode, type Range } from './chartData.ts';
+import { calendarAxis, datesToLogical, logicalToWindow, slotOf } from './calendarAxis.ts';
+import { currentRange, showRange } from './chartRange.ts';
 import { ChartTooltip } from './ChartTooltip.tsx';
 import type { Opener } from './dayLogic.ts';
 import { snapPoint, trendBy, type Hover } from './crosshair.ts';
@@ -61,6 +62,18 @@ export function ChartPanel({
   const overlayed = useMemo(() => comparable(compareSeries), [compareSeries]);
   const canCompare = overlayed.length >= 2;
   const comparing = compare && canCompare;
+  // The main chart has a slot for every day, week or month; the drawdown chart always for every day.
+  const first = points[0]?.date ?? '';
+  const last = points.at(-1)?.date ?? '';
+  const dayAxis = useMemo(() => (first ? calendarAxis(first, last, 'line') : null), [first, last]);
+  const mainAxis = useMemo(() => {
+    if (!first) return null;
+    if (!comparing) return calendarAxis(first, last, mode);
+    const starts = overlayed.map((s) => s.points[0]?.date ?? first);
+    const ends = overlayed.map((s) => s.points.at(-1)?.date ?? last);
+    const sorted = [first, last, ...starts, ...ends].toSorted();
+    return calendarAxis(sorted[0] ?? first, sorted.at(-1) ?? last, 'line');
+  }, [first, last, mode, comparing, overlayed]);
   // Both charts report the mouse; one day is shared and one tooltip shows it.
   const stack = useRef<HTMLDivElement>(null);
   const pick = useCallback(
@@ -91,17 +104,12 @@ export function ChartPanel({
 
   // A record asks to move the chart: the view keeps its width and centres on the day.
   const moveTo = useEffectEvent((request: { date: string; n: number }) => {
-    if (!main) return undefined;
-    const first = points[0]?.date;
-    const last = points.at(-1)?.date;
-    if (!first || !last) return undefined;
-    const view = main.timeScale().getVisibleRange();
-    const span =
-      view && typeof view.from === 'string' && typeof view.to === 'string'
-        ? daysBetween(view.from, view.to)
-        : 90;
+    if (!main || !mainAxis) return undefined;
+    const view = currentRange(main);
+    const shown = view && logicalToWindow(mainAxis, view);
+    const span = shown ? Math.round(shown.end - shown.start) : 90;
     const next = viewAround(first, last, request.date, span);
-    main.timeScale().setVisibleRange(next);
+    showRange(main, datesToLogical(mainAxis, next.from, next.to));
     stack.current?.scrollIntoView({
       block: 'center',
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
@@ -110,7 +118,7 @@ export function ChartPanel({
     const frame = requestAnimationFrame(() => {
       setRange(null);
       const day = snapPoint(points, request.date);
-      const x = day ? main.timeScale().timeToCoordinate(day.date) : null;
+      const x = day ? main.timeScale().timeToCoordinate(slotOf(day.date, mode)) : null;
       if (day && x !== null && !comparing)
         onHover({
           date: day.date,
@@ -133,11 +141,14 @@ export function ChartPanel({
   }, [goTo]);
 
   useEffect(
-    () => (main && drawdown && !comparing ? linkCharts(main, drawdown) : undefined),
-    [main, drawdown, comparing],
+    () =>
+      main && drawdown && mainAxis && dayAxis && !comparing
+        ? linkCharts({ chart: main, axis: mainAxis }, { chart: drawdown, axis: dayAxis })
+        : undefined,
+    [main, drawdown, comparing, mainAxis, dayAxis],
   );
 
-  if (points.length < 2)
+  if (points.length < 2 || !mainAxis || !dayAxis)
     return (
       <Panel aria-label="Rating chart">
         <p>Not enough history yet.</p>
@@ -205,7 +216,13 @@ export function ChartPanel({
       </div>
       <div ref={stack} className="chart-stack" tabIndex={-1}>
         {comparing ? (
-          <CompareChart series={overlayed} reference={points} range={range} onChart={setMain} />
+          <CompareChart
+            series={overlayed}
+            reference={points}
+            range={range}
+            axis={mainAxis}
+            onChart={setMain}
+          />
         ) : (
           <RatingChart
             playlistName={playlistName}
@@ -213,6 +230,7 @@ export function ChartPanel({
             seasonMarkers={seasonMarkers}
             range={range}
             mode={mode}
+            axis={mainAxis}
             onChart={setMain}
             showBands={showBands}
             showMa7={showMa7}
@@ -226,13 +244,13 @@ export function ChartPanel({
             onPick={pick}
           />
         )}
-        <Navigator chart={main} points={points} onChange={() => setRange(null)} />
+        <Navigator chart={main} axis={mainAxis} points={points} onChange={() => setRange(null)} />
         {comparing ? null : (
           <>
             <h3 className="chart-heading">Drawdown from peak</h3>
             <DrawdownChart
               points={points}
-              range={range}
+              axis={dayAxis}
               onChart={setDrawdown}
               hover={hover}
               onHover={onHover}
@@ -262,9 +280,10 @@ export function ChartPanel({
       )}
       {comparing ? null : (
         <p className="chart-note">
-          Moving averages count active days, not calendar days. Bands are 20 active days, two
-          standard deviations. Tier floors are estimated from your own history. Rank markers show
-          changes of tier only; the tooltip and the day panel list moves between divisions as well.
+          Moving averages count active days, not calendar days, and stop where more than 14 days
+          have no point. Bands are 20 active days, two standard deviations. Tier floors are
+          estimated from your own history. Rank markers show changes of tier only; the tooltip and
+          the day panel list moves between divisions as well.
         </p>
       )}
     </Panel>

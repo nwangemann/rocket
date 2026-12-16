@@ -14,15 +14,17 @@ import {
 const TOTAL = 100;
 
 describe('toWindow and windowDates', () => {
-  it('turns dates into day offsets and back', () => {
-    const win = toWindow('2026-01-01', '2026-01-11', '2026-02-10', 100);
-    expect(win).toEqual({ start: 10, end: 40 });
-    expect(windowDates('2026-01-01', win!)).toEqual({ from: '2026-01-11', to: '2026-02-10' });
+  it('turns day offsets into dates', () => {
+    expect(windowDates('2026-01-01', { start: 10, end: 40 })).toEqual({
+      from: '2026-01-11',
+      to: '2026-02-10',
+    });
   });
 
   it('clamps to the series and is null with no span', () => {
-    expect(toWindow('2026-01-01', '2025-12-01', '2026-06-01', 100)).toEqual({ start: 0, end: 100 });
-    expect(toWindow('2026-01-01', '2026-01-01', '2026-01-01', 0)).toBeNull();
+    expect(toWindow({ start: 10, end: 40 }, 100)).toEqual({ start: 10, end: 40 });
+    expect(toWindow({ start: -2, end: 60 }, 100)).toEqual({ start: 0, end: 60 });
+    expect(toWindow({ start: 0, end: 0 }, 0)).toBeNull();
   });
 });
 

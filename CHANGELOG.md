@@ -32,3 +32,4 @@
 - When Rocket refuses a sync, the bookmark shows the reason and saves no file.
 - The setup panel lists past syncs: when, what each brought, what was missing, and gaps of more than a day.
 - The page reads its data in one request, `GET /dashboard` (in place of `/series`, `/overview` and `/lifetime`), and changes playlist without another. Changing playlist quickly no longer reports an error.
+- The charts have a calendar time axis: every day, week or month has its place, also without a point, and the pointer reads the nearest point there. Moving averages and bands stop where more than 14 days have no point. The navigator is exact to the day in every chart type.

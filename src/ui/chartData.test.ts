@@ -40,6 +40,30 @@ describe('maLine', () => {
   });
 });
 
+const on = (...dates: string[]) => dates.map((date) => ({ ...WORKED[0]!, date }));
+const gaps = (line: { time: string; gap?: true }[]) => line.filter((p) => p.gap).map((p) => p.time);
+
+describe('averages over a long gap', () => {
+  it('breaks after more than 14 days without a point, not after 14', () => {
+    expect(gaps(maLine(on('2026-01-01', '2026-01-15', '2026-01-30'), 1))).toEqual(['2026-01-15']);
+  });
+
+  it('still counts active days across the gap', () => {
+    expect(maLine(on('2026-01-01', '2026-02-01', '2026-02-02'), 3)).toHaveLength(1);
+  });
+
+  it('takes the last value in each candle and breaks between candles', () => {
+    const line = maLine(WORKED, 3, 'week');
+    expect(line.map((p) => p.time)).toEqual(['2026-01-05', '2026-01-12', '2026-01-19']);
+    expect(line.at(-1)?.value).toBeCloseTo(1009.333, 3);
+    expect(gaps(line)).toEqual([]);
+    expect(gaps(maLine(on('2026-01-05', '2026-01-28', '2026-02-02'), 1, 'month'))).toEqual([]);
+    expect(gaps(maLine(on('2026-01-31', '2026-02-02', '2026-02-20'), 1, 'month'))).toEqual([
+      '2026-01-01',
+    ]);
+  });
+});
+
 describe('seasonChartMarkers', () => {
   it('moves a marker to the next point and drops one after the last', () => {
     const markers = seasonChartMarkers(

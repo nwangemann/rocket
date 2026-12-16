@@ -30,7 +30,7 @@ import {
   visibleRange,
   type ChartMarker,
   type ChartMode,
-  type LinePoint,
+  type AveragePoint,
   type Range,
 } from './chartData.ts';
 import {
@@ -41,8 +41,16 @@ import {
   SeasonMarks,
 } from './chartPrimitives.ts';
 import { eventMarks, ribbonItems, tierChangeEvents } from './eventData.ts';
-import { CHART_COLORS, CROSSHAIR_OPTIONS, PRICE_SCALE_WIDTH, tierColor } from './chartTheme.ts';
-import { mainTarget, type Hover } from './crosshair.ts';
+import {
+  CHART_COLORS,
+  CROSSHAIR_OPTIONS,
+  PRICE_SCALE_WIDTH,
+  TIME_SCALE_OPTIONS,
+  tierColor,
+} from './chartTheme.ts';
+import { mainTarget, readSlot, type Hover } from './crosshair.ts';
+import { currentRange, showRange } from './chartRange.ts';
+import { datesToLogical, fillSlots, moveToAxis, type CalendarAxis } from './calendarAxis.ts';
 
 type Props = {
   playlistName: string;
@@ -50,6 +58,8 @@ type Props = {
   seasonMarkers: readonly SeasonMarker[];
   range: Range | null;
   mode: ChartMode;
+  /** The slots of the time axis, in the unit of the mode. */
+  axis: CalendarAxis;
   showMa7: boolean;
   showMa30: boolean;
   showBands: boolean;
@@ -83,6 +93,7 @@ export function RatingChart({
   seasonMarkers,
   range,
   mode,
+  axis,
   showMa7,
   showMa30,
   showBands,
@@ -100,6 +111,7 @@ export function RatingChart({
   const seriesRef = useRef<ISeriesApi<SeriesType>[]>([]);
   const barsRef = useRef<CandleBar[]>([]);
   const mainRef = useRef<ISeriesApi<SeriesType> | null>(null);
+  const axisRef = useRef(axis);
   const applying = useRef(false);
   const shown = useRef(false);
   const latest = useRef({ points, mode });
@@ -137,21 +149,28 @@ export function RatingChart({
         horzLines: { color: CHART_COLORS.grid },
       },
       rightPriceScale: { borderColor: CHART_COLORS.border, minimumWidth: PRICE_SCALE_WIDTH },
-      timeScale: { borderColor: CHART_COLORS.border },
+      timeScale: TIME_SCALE_OPTIONS,
       crosshair: CROSSHAIR_OPTIONS,
     });
     chartRef.current = chart;
     report.current?.(chart);
     // The mouse over this chart sets the shared day; a crosshair set from the other chart is
     // not reported back.
+    const read = (param: MouseEventParams<Time>) =>
+      typeof param.time === 'string' && param.point
+        ? readSlot(latest.current.points, barsRef.current, latest.current.mode, param.time)
+        : null;
     const onMove = (param: MouseEventParams<Time>) => {
       if (applying.current) return;
-      const x =
-        typeof param.time === 'string' ? chart.timeScale().timeToCoordinate(param.time) : null;
-      if (typeof param.time !== 'string' || !param.point || x === null) hoverOut.current(null);
+      const at = read(param);
+      const x = at ? chart.timeScale().timeToCoordinate(at.time) : null;
+      // Over an empty slot the crosshair goes to the point that is read.
+      if (at && at.time !== param.time && mainRef.current)
+        chart.setCrosshairPosition(at.price, at.time, mainRef.current);
+      if (!at || x === null) hoverOut.current(null);
       else
         hoverOut.current({
-          date: param.time,
+          date: at.date,
           source: 'main',
           x,
           width: element.clientWidth,
@@ -163,7 +182,8 @@ export function RatingChart({
     };
     chart.subscribeCrosshairMove(onMove);
     const onClick = (param: MouseEventParams<Time>) => {
-      if (typeof param.time === 'string' && param.point) pickOut.current?.(param.time);
+      const at = read(param);
+      if (at) pickOut.current?.(at.date);
     };
     chart.subscribeClick(onClick);
     return () => {
@@ -181,8 +201,10 @@ export function RatingChart({
     const chart = chartRef.current;
     if (!chart) return;
     const created: ISeriesApi<SeriesType>[] = [];
-    // The view is kept in time, not in bar positions, which move when the series change.
-    const kept = chart.timeScale().getVisibleRange();
+    // The view is kept in days, not in slots, which move when the axis changes.
+    const kept = currentRange(chart);
+    const keptAxis = axisRef.current;
+    axisRef.current = axis;
 
     let main: ISeriesApi<'Area'> | ISeriesApi<'Candlestick'>;
     let markers: ChartMarker[];
@@ -200,7 +222,7 @@ export function RatingChart({
         crosshairMarkerBackgroundColor: CHART_COLORS.line,
       });
       const line = ratingLine(points);
-      main.setData(line);
+      main.setData(fillSlots(axis, line));
       main.attachPrimitive(new GlowLine(line));
       markers = seasonChartMarkers(seasonMarkers, points);
       chart.priceScale('right').applyOptions({ scaleMargins: { top: 0.1, bottom: 0.1 } });
@@ -216,7 +238,7 @@ export function RatingChart({
         priceLineVisible: false,
         priceFormat: WHOLE,
       });
-      main.setData(bars);
+      main.setData(fillSlots(axis, bars));
       markers = seasonCandleMarkers(seasonMarkers, bars);
       candleTops = bars.map((b) => ({ time: b.time, top: b.high }));
       // The histogram of active days sits in the bottom fifth, on a scale of its own.
@@ -237,10 +259,11 @@ export function RatingChart({
     mainRef.current = main;
     barsRef.current = mode === 'line' ? [] : candleData(points, mode).bars;
 
-    if (showMa7) created.push(overlay(chart, maLine(points, 7), CHART_COLORS.ma7, 'MA 7'));
-    if (showMa30) created.push(overlay(chart, maLine(points, 30), CHART_COLORS.ma30, 'MA 30'));
+    if (showMa7) created.push(overlay(chart, maLine(points, 7, mode), CHART_COLORS.ma7, 'MA 7'));
+    if (showMa30)
+      created.push(overlay(chart, maLine(points, 30, mode), CHART_COLORS.ma30, 'MA 30'));
     if (showBands) {
-      const bands = bandLines(points);
+      const bands = bandLines(points, mode);
       created.push(overlay(chart, bands.upper, CHART_COLORS.band, 'Upper band', true));
       created.push(overlay(chart, bands.mean, CHART_COLORS.band, 'Band mean', false));
       created.push(overlay(chart, bands.lower, CHART_COLORS.band, 'Lower band', true));
@@ -293,8 +316,19 @@ export function RatingChart({
     // The old series go only after the new ones exist: a chart left with no series forgets its view.
     for (const old of seriesRef.current) chart.removeSeries(old);
     seriesRef.current = created;
-    if (kept) chart.timeScale().setVisibleRange(kept);
-  }, [points, seasonMarkers, mode, showMa7, showMa30, showBands, showFloors, showEvents, events]);
+    if (kept) showRange(chart, moveToAxis(keptAxis, axis, kept));
+  }, [
+    points,
+    seasonMarkers,
+    mode,
+    axis,
+    showMa7,
+    showMa30,
+    showBands,
+    showFloors,
+    showEvents,
+    events,
+  ]);
 
   // Draw the crosshair the other chart is reporting, and take it away when that stops.
   useEffect(() => {
@@ -319,8 +353,8 @@ export function RatingChart({
   useEffect(() => {
     const chart = chartRef.current;
     const view = visibleRange(points, range);
-    if (chart && view) chart.timeScale().setVisibleRange({ from: view.from, to: view.to });
-  }, [points, range]);
+    if (chart && view) showRange(chart, datesToLogical(axis, view.from, view.to));
+  }, [points, range, axis]);
 
   return (
     <div
@@ -333,10 +367,10 @@ export function RatingChart({
   );
 }
 
-/** A thin line over the main series. Dotted for the outer bands. */
+/** A thin line over the main series. Dotted for the outer bands. The step after a gap is not drawn. */
 function overlay(
   chart: IChartApi,
-  data: LinePoint[],
+  data: AveragePoint[],
   color: string,
   title: string,
   dotted = false,
@@ -351,6 +385,10 @@ function overlay(
     crosshairMarkerVisible: false,
     title,
   });
-  series.setData(data);
+  series.setData(
+    data.map(({ time, value, gap }) =>
+      gap ? { time, value, color: 'transparent' } : { time, value },
+    ),
+  );
   return series;
 }

@@ -148,3 +148,75 @@ test('the navigator follows the range buttons and sets the range by mouse and ke
   await page.getByRole('button', { name: '3M', exact: true }).click();
   await expect(window).toHaveAttribute('aria-valuetext', text ?? '');
 });
+
+test('every day has a slot, and a day without a point reads the nearest one', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await page.goto('/');
+  await page.getByRole('button', { name: '1M', exact: true }).click();
+  const window = page.getByRole('slider', { name: 'Visible range' });
+  await expect(window).toHaveAttribute('aria-valuetext', '15 Nov 2026 to 15 Dec 2026');
+
+  const tooltip = page.locator('.chart-tooltip');
+  // The navigator strip is exactly as wide as the plot; one month has 31 slots.
+  const plot = await page.locator('.navigator-track').boundingBox();
+  const charts = page.locator('.chart');
+  for (const index of [0, 1]) {
+    const box = await charts.nth(index).boundingBox();
+    if (!plot || !box) throw new Error('no chart');
+    const days = new Set<string>();
+    for (let slot = 0; slot < 31; slot += 1) {
+      await page.mouse.move(plot.x + (plot.width * (slot + 0.5)) / 31, box.y + 80);
+      await expect(tooltip).toHaveCount(1);
+      days.add((await tooltip.innerText()).split('\n')[0] ?? '');
+    }
+    // Fewer days with a point than slots: the empty ones read a neighbour.
+    expect(days.size).toBeGreaterThan(5);
+    expect(days.size).toBeLessThan(31);
+  }
+});
+
+test('in the candle modes the range buttons show whole candles and the navigator exact days', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const window = page.getByRole('slider', { name: 'Visible range' });
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+
+  await page.getByRole('radio', { name: 'Weekly candles' }).check();
+  await button('3M').click();
+  await button('6M').click();
+  await expect(window).toHaveAttribute('aria-valuetext', '15 Jun 2026 to 15 Dec 2026');
+  await page.getByRole('radio', { name: 'Monthly candles' }).check();
+  await button('3M').click();
+  await expect(window).toHaveAttribute('aria-valuetext', '1 Sep 2026 to 15 Dec 2026');
+  await button('6M').click();
+  await expect(window).toHaveAttribute('aria-valuetext', '1 Jun 2026 to 15 Dec 2026');
+
+  // A view set by hand keeps its days when the chart type changes.
+  await window.focus();
+  await page.keyboard.press('ArrowLeft');
+  const days = '12 May 2026 to 25 Nov 2026';
+  await expect(window).toHaveAttribute('aria-valuetext', days);
+  for (const mode of ['Weekly candles', 'Line', 'Monthly candles']) {
+    await page.getByRole('radio', { name: mode }).check();
+    await expect(page.getByRole('radio', { name: mode })).toBeChecked();
+    await expect(window).toHaveAttribute('aria-valuetext', days);
+  }
+});
+
+test('changing the chart type quickly keeps the days in view', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  const window = page.getByRole('slider', { name: 'Visible range' });
+  await page.getByRole('button', { name: '6M', exact: true }).click();
+  await window.focus();
+  await page.keyboard.press('ArrowLeft');
+  const days = '29 May 2026 to 27 Nov 2026';
+  await expect(window).toHaveAttribute('aria-valuetext', days);
+  for (let round = 0; round < 3; round += 1)
+    for (const key of ['w', 'l', 'm', 'l', 'w', 'm']) await page.keyboard.press(key);
+  await page.keyboard.press('l');
+  await expect(window).toHaveAttribute('aria-valuetext', days);
+  expect(errors).toEqual([]);
+});

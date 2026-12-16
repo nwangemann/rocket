@@ -2,19 +2,62 @@
 // and what the one tooltip says.
 
 import type { DailyPoint, RankEvent } from '../core/analytics/types.ts';
-import { addDays } from '../core/analytics/dates.ts';
+import { addDays, daysBetween } from '../core/analytics/dates.ts';
 import { candleData, type CandleBar, type ChartMode } from './chartData.ts';
 import { eventNames } from './eventData.ts';
 import { rankText, signed, toneOf, type Tone } from './tilesLogic.ts';
 
-/** The first point on or after the date, or the last point when the date is past the end. */
+/** The point nearest to the day; the earlier one when two are equally near. */
 export function snapPoint(points: readonly DailyPoint[], date: string): DailyPoint | undefined {
-  return points.find((p) => p.date >= date) ?? points.at(-1);
+  return nearest(points, (p) => p.date, date, daysBetween);
+}
+
+/** The item nearest to a time in an ascending list; the earlier one on a tie. */
+function nearest<T>(
+  items: readonly T[],
+  timeOf: (item: T) => string,
+  time: string,
+  apart: (from: string, to: string) => number,
+): T | undefined {
+  const index = items.findIndex((item) => timeOf(item) >= time);
+  if (index < 0) return items.at(-1);
+  const after = items[index];
+  const before = items[index - 1];
+  if (!after || !before) return after;
+  return apart(timeOf(before), time) <= apart(time, timeOf(after)) ? before : after;
+}
+
+function monthNumber(date: string): number {
+  return Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7));
+}
+
+/** Whole months between two month starts. */
+function monthsBetween(from: string, to: string): number {
+  return monthNumber(to) - monthNumber(from);
 }
 
 export type CrosshairTarget = { time: string; price: number };
 
-/** Where the crosshair goes on the drawdown chart: the point on or after the day. */
+/**
+ * What the pointer over a slot of the main chart reads: the nearest point, or the nearest candle.
+ * `date` is a day with a point (the candle's first), `time` and `price` where the crosshair goes.
+ */
+export function readSlot(
+  points: readonly DailyPoint[],
+  bars: readonly CandleBar[],
+  mode: ChartMode,
+  slot: string,
+): (CrosshairTarget & { date: string }) | null {
+  if (mode === 'line') {
+    const point = snapPoint(points, slot);
+    return point ? { date: point.date, time: point.date, price: point.rating } : null;
+  }
+  const bar = nearest(bars, (b) => b.time, slot, mode === 'week' ? daysBetween : monthsBetween);
+  const point = bar && points.find((p) => p.date >= bar.time);
+  return point ? { date: point.date, time: bar.time, price: bar.close } : null;
+}
+
+/** Where the crosshair goes on the drawdown chart: the point nearest to the day. */
 export function drawdownTarget(
   points: readonly DailyPoint[],
   drawdownByDate: ReadonlyMap<string, number>,

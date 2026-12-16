@@ -1,7 +1,7 @@
 // The navigator's arithmetic: a window of calendar days inside the whole series, moved and
 // resized by the mouse or the keyboard. Positions are day offsets from the first point.
 
-import { addDays, daysBetween } from '../core/analytics/dates.ts';
+import { addDays } from '../core/analytics/dates.ts';
 
 export type DayWindow = { start: number; end: number };
 
@@ -24,11 +24,10 @@ export function clampWindow(win: DayWindow, total: number): DayWindow {
   return { start, end };
 }
 
-/** A window as days from `first`, or null when the dates do not make a span. */
-export function toWindow(first: string, from: string, to: string, total: number): DayWindow | null {
+/** What a chart shows, as a window inside the series; null when the series has no length. */
+export function toWindow(shown: DayWindow, total: number): DayWindow | null {
   if (total <= 0) return null;
-  const win = clampWindow({ start: daysBetween(first, from), end: daysBetween(first, to) }, total);
-  return win.end > win.start ? win : null;
+  return clampWindow({ start: Math.max(0, shown.start), end: Math.min(total, shown.end) }, total);
 }
 
 export function windowDates(first: string, win: DayWindow): { from: string; to: string } {

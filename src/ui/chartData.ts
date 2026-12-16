@@ -2,12 +2,13 @@
 
 import { bollinger } from '../core/analytics/bollinger.ts';
 import { candles } from '../core/analytics/candles.ts';
-import { addDays } from '../core/analytics/dates.ts';
+import { addDays, daysBetween } from '../core/analytics/dates.ts';
 import { drawdown } from '../core/analytics/drawdown.ts';
 import { sma } from '../core/analytics/sma.ts';
 import type { DailyPoint, TierFloor } from '../core/analytics/types.ts';
 import type { SeasonMarker } from '../core/api/types.ts';
 import { seasonLabel, tierName } from '../core/tracker/constants.ts';
+import { slotOf } from './calendarAxis.ts';
 
 export type ChartMode = 'line' | 'week' | 'month';
 
@@ -49,14 +50,52 @@ export function ratingLine(points: readonly DailyPoint[]): LinePoint[] {
   return points.map((p) => ({ time: p.date, value: p.rating }));
 }
 
-/** A simple moving average over the last n points ("active days"), without the empty start. */
-export function maLine(points: readonly DailyPoint[], n: number): LinePoint[] {
-  const out: LinePoint[] = [];
-  sma(points, n).forEach((value, i) => {
-    const point = points[i];
-    if (value !== null && point) out.push({ time: point.date, value });
+/** The longest stretch without a point, in days, that an average is drawn across. */
+export const MAX_AVERAGE_GAP = 14;
+
+/** A point of a moving average or a band. `gap`: the line stops here, before a long gap. */
+export type AveragePoint = LinePoint & { gap?: true };
+
+/**
+ * Values aligned with the points, as a line without the empty start that breaks over long gaps.
+ * On candles each one takes the last value inside it, and a line breaks when the step from one
+ * candle to the next goes over a long gap.
+ */
+function averageLine(
+  points: readonly DailyPoint[],
+  values: readonly (number | null)[],
+  mode: ChartMode,
+): AveragePoint[] {
+  const out: AveragePoint[] = [];
+  let broken = false;
+  points.forEach((point, i) => {
+    const value = values[i];
+    const before = points[i - 1];
+    if (before && daysBetween(before.date, point.date) > MAX_AVERAGE_GAP) broken = true;
+    if (value === null || value === undefined) return;
+    const time = slotOf(point.date, mode);
+    const last = out.at(-1);
+    if (last?.time === time) {
+      last.value = value;
+      // A gap inside a candle belongs to the step that leads to it.
+      const previous = out.at(-2);
+      if (broken && previous) previous.gap = true;
+    } else {
+      if (broken && last) last.gap = true;
+      out.push({ time, value });
+    }
+    broken = false;
   });
   return out;
+}
+
+/** A simple moving average over the last n points ("active days"). */
+export function maLine(
+  points: readonly DailyPoint[],
+  n: number,
+  mode: ChartMode = 'line',
+): AveragePoint[] {
+  return averageLine(points, sma(points, n), mode);
 }
 
 export type ChartMarker = { time: string; text: string };
@@ -90,19 +129,18 @@ export function chartSummary(playlist: string, points: readonly DailyPoint[]): s
   return `${playlist} rating chart: ${points.length} active days from ${first.date} to ${last.date}, from ${first.rating} to ${last.rating}, low ${Math.min(...rated)}, high ${Math.max(...rated)}.`;
 }
 
-export type BandLines = { upper: LinePoint[]; mean: LinePoint[]; lower: LinePoint[] };
+export type BandLines = { upper: AveragePoint[]; mean: AveragePoint[]; lower: AveragePoint[] };
 
 /** Bollinger bands over the last 20 points, plus and minus two standard deviations. */
-export function bandLines(points: readonly DailyPoint[]): BandLines {
-  const out: BandLines = { upper: [], mean: [], lower: [] };
-  bollinger(points, 20, 2).forEach((band, i) => {
-    const point = points[i];
-    if (!band || !point) return;
-    out.upper.push({ time: point.date, value: band.upper });
-    out.mean.push({ time: point.date, value: band.mean });
-    out.lower.push({ time: point.date, value: band.lower });
-  });
-  return out;
+export function bandLines(points: readonly DailyPoint[], mode: ChartMode = 'line'): BandLines {
+  const bands = bollinger(points, 20, 2);
+  const line = (key: 'upper' | 'mean' | 'lower') =>
+    averageLine(
+      points,
+      bands.map((band) => band?.[key] ?? null),
+      mode,
+    );
+  return { upper: line('upper'), mean: line('mean'), lower: line('lower') };
 }
 
 export type CandleBar = { time: string; open: number; high: number; low: number; close: number };
