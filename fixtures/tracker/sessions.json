@@ -1,0 +1,167 @@
+{
+  "data": {
+    "expiryDate": "2026-12-16T18:42:54+00:00",
+    "items": [
+      {
+        "metadata": {
+          "startDate": {
+            "value": "2026-12-16T18:36:53.992552Z",
+            "displayValue": "2026-12-16T18:36:53.9925520Z"
+          },
+          "endDate": {
+            "value": "2026-12-16T18:36:53.992552+00:00",
+            "displayValue": "2026-12-16T18:36:53.9925520+00:00"
+          }
+        },
+        "matches": [
+          {
+            "id": "00000000-0000-4000-8000-0000000000aa",
+            "metadata": {
+              "dateCollected": "2026-12-16T18:36:53.992552+00:00",
+              "isGrouped": false,
+              "overwolfMatchId": null,
+              "playlist": "Ranked Standard 3v3",
+              "result": " wins"
+            },
+            "stats": {
+              "assists": {
+                "displayName": "Assists",
+                "displayType": "Number",
+                "displayValue": null,
+                "metadata": {},
+                "value": null
+              },
+              "goals": {
+                "displayName": "Goals",
+                "displayType": "Number",
+                "displayValue": null,
+                "metadata": {},
+                "value": null
+              },
+              "matchesPlayed": {
+                "displayName": "Matches",
+                "displayType": "Number",
+                "displayValue": "40",
+                "metadata": {},
+                "value": 40
+              },
+              "mvps": {
+                "displayName": "MVPs",
+                "displayType": "Number",
+                "displayValue": null,
+                "metadata": {},
+                "value": null
+              },
+              "rating": {
+                "displayName": "Rating",
+                "displayType": "String",
+                "displayValue": "1010",
+                "metadata": {
+                  "division": "Division II",
+                  "iconUrl": "https://example.invalid/t.png",
+                  "ratingDelta": null,
+                  "tier": "Diamond III"
+                },
+                "value": 1010
+              },
+              "saves": {
+                "displayName": "Saves",
+                "displayType": "Number",
+                "displayValue": null,
+                "metadata": {},
+                "value": null
+              },
+              "shots": {
+                "displayName": "Shots",
+                "displayType": "Number",
+                "displayValue": null,
+                "metadata": {},
+                "value": null
+              },
+              "wins": {
+                "displayName": "Wins",
+                "displayType": "Number",
+                "displayValue": null,
+                "metadata": {},
+                "value": null
+              }
+            }
+          },
+          {
+            "id": "00000000-0000-4000-8000-0000000000aa",
+            "metadata": {
+              "dateCollected": "2026-12-16T18:36:53.992552+00:00",
+              "isGrouped": false,
+              "overwolfMatchId": null,
+              "playlist": "Ranked Doubles 2v2",
+              "result": "defeat"
+            },
+            "stats": {
+              "assists": {
+                "displayName": "Assists",
+                "displayType": "Number",
+                "displayValue": null,
+                "metadata": {},
+                "value": null
+              },
+              "goals": {
+                "displayName": "Goals",
+                "displayType": "Number",
+                "displayValue": null,
+                "metadata": {},
+                "value": null
+              },
+              "matchesPlayed": {
+                "displayName": "Matches",
+                "displayType": "Number",
+                "displayValue": "12",
+                "metadata": {},
+                "value": 12
+              },
+              "mvps": {
+                "displayName": "MVPs",
+                "displayType": "Number",
+                "displayValue": null,
+                "metadata": {},
+                "value": null
+              },
+              "rating": {
+                "displayName": "Rating",
+                "displayType": "String",
+                "displayValue": "905",
+                "metadata": {
+                  "division": "Division IV",
+                  "iconUrl": "https://example.invalid/t.png",
+                  "ratingDelta": null,
+                  "tier": "Diamond I"
+                },
+                "value": 905
+              },
+              "saves": {
+                "displayName": "Saves",
+                "displayType": "Number",
+                "displayValue": null,
+                "metadata": {},
+                "value": null
+              },
+              "shots": {
+                "displayName": "Shots",
+                "displayType": "Number",
+                "displayValue": null,
+                "metadata": {},
+                "value": null
+              },
+              "wins": {
+                "displayName": "Wins",
+                "displayType": "Number",
+                "displayValue": null,
+                "metadata": {},
+                "value": null
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "name": "rocket",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "lint": "oxlint --deny-warnings",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test --trace off",
+    "docs:check": "node scripts/docs-check.mjs",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run docs:check",
+    "prepare": "husky || true"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "husky": "^9.1.7",
+    "oxlint": "^1.97.0",
+    "prettier": "^3.10.3",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
+  },
+  "description": "A local dashboard that keeps a daily Rocket League rating history per playlist and charts it like a market.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  }
+}

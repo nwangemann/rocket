@@ -1,0 +1,19 @@
+# Dependencies
+
+| Package                           | Why                                       |
+| --------------------------------- | ----------------------------------------- |
+| `react`                           | Interface                                 |
+| `react-dom`                       | Renders the interface in the browser      |
+| `@vitejs/plugin-react`            | React support in Vite                     |
+| `vite`                            | Dev server and production build           |
+| `typescript`                      | Type checking                             |
+| `@types/node`                     | Node types for the server and scripts     |
+| `@types/react`                    | React types                               |
+| `@types/react-dom`                | React DOM types                           |
+| `oxlint`                          | Linting                                   |
+| `prettier`                        | Formatting                                |
+| `vitest`                          | Unit tests                                |
+| `@playwright/test`                | Browser tests                             |
+| `husky`                           | Git hooks                                 |
+| `@commitlint/cli`                 | Checks commit messages                    |
+| `@commitlint/config-conventional` | Conventional Commits rules for commitlint |

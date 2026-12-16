@@ -1,0 +1,188 @@
+{
+  "data": {
+    "13": [
+      {
+        "rating": 1000,
+        "tier": "Diamond III",
+        "division": "Division I",
+        "tierId": 15,
+        "divisionId": 0,
+        "collectDate": "2026-01-05T00:00:00+00:00"
+      },
+      {
+        "rating": 1009,
+        "tier": "Diamond III",
+        "division": "Division I",
+        "tierId": 15,
+        "divisionId": 0,
+        "collectDate": "2026-01-06T00:00:00+00:00"
+      },
+      {
+        "rating": 991,
+        "tier": "Diamond II",
+        "division": "Division IV",
+        "tierId": 14,
+        "divisionId": 3,
+        "collectDate": "2026-01-08T00:00:00+00:00"
+      },
+      {
+        "rating": 1000,
+        "tier": "Diamond III",
+        "division": "Division I",
+        "tierId": 15,
+        "divisionId": 0,
+        "collectDate": "2026-01-12T00:00:00+00:00"
+      },
+      {
+        "rating": 1018,
+        "tier": "Diamond III",
+        "division": "Division II",
+        "tierId": 15,
+        "divisionId": 1,
+        "collectDate": "2026-01-14T00:00:00+00:00"
+      },
+      {
+        "rating": 1010,
+        "tier": "Diamond III",
+        "division": "Division II",
+        "tierId": 15,
+        "divisionId": 1,
+        "collectDate": "2026-01-20T00:00:00+00:00"
+      }
+    ],
+    "11": [
+      {
+        "rating": 880,
+        "tier": "Diamond I",
+        "division": "Division III",
+        "tierId": 13,
+        "divisionId": 2,
+        "collectDate": "2026-01-05T00:00:00+00:00"
+      },
+      {
+        "rating": 880,
+        "tier": "Diamond I",
+        "division": "Division III",
+        "tierId": 13,
+        "divisionId": 2,
+        "collectDate": "2026-01-06T00:00:00+00:00"
+      },
+      {
+        "rating": 889,
+        "tier": "Diamond I",
+        "division": "Division III",
+        "tierId": 13,
+        "divisionId": 2,
+        "collectDate": "2026-01-08T00:00:00+00:00"
+      },
+      {
+        "rating": 898,
+        "tier": "Diamond I",
+        "division": "Division III",
+        "tierId": 13,
+        "divisionId": 2,
+        "collectDate": "2026-01-12T00:00:00+00:00"
+      },
+      {
+        "rating": 898,
+        "tier": "Diamond I",
+        "division": "Division III",
+        "tierId": 13,
+        "divisionId": 2,
+        "collectDate": "2026-01-14T00:00:00+00:00"
+      },
+      {
+        "rating": 905,
+        "tier": "Diamond I",
+        "division": "Division III",
+        "tierId": 13,
+        "divisionId": 2,
+        "collectDate": "2026-01-20T00:00:00+00:00"
+      }
+    ],
+    "10": [
+      {
+        "rating": 690,
+        "tier": "Platinum II",
+        "division": "Division II",
+        "tierId": 11,
+        "divisionId": 1,
+        "collectDate": "2026-01-05T00:00:00+00:00"
+      },
+      {
+        "rating": 699,
+        "tier": "Platinum II",
+        "division": "Division II",
+        "tierId": 11,
+        "divisionId": 1,
+        "collectDate": "2026-01-06T00:00:00+00:00"
+      },
+      {
+        "rating": 708,
+        "tier": "Platinum II",
+        "division": "Division II",
+        "tierId": 11,
+        "divisionId": 1,
+        "collectDate": "2026-01-08T00:00:00+00:00"
+      },
+      {
+        "rating": 700,
+        "tier": "Platinum II",
+        "division": "Division II",
+        "tierId": 11,
+        "divisionId": 1,
+        "collectDate": "2026-01-12T00:00:00+00:00"
+      }
+    ],
+    "0": [
+      {
+        "rating": 1280,
+        "tier": "Unranked",
+        "division": "Division I",
+        "tierId": 0,
+        "divisionId": 0,
+        "collectDate": "2026-01-05T00:00:00+00:00"
+      },
+      {
+        "rating": 1285,
+        "tier": "Unranked",
+        "division": "Division I",
+        "tierId": 0,
+        "divisionId": 0,
+        "collectDate": "2026-01-06T00:00:00+00:00"
+      },
+      {
+        "rating": 1290,
+        "tier": "Unranked",
+        "division": "Division I",
+        "tierId": 0,
+        "divisionId": 0,
+        "collectDate": "2026-01-08T00:00:00+00:00"
+      },
+      {
+        "rating": 1295,
+        "tier": "Unranked",
+        "division": "Division I",
+        "tierId": 0,
+        "divisionId": 0,
+        "collectDate": "2026-01-12T00:00:00+00:00"
+      },
+      {
+        "rating": 1298,
+        "tier": "Unranked",
+        "division": "Division I",
+        "tierId": 0,
+        "divisionId": 0,
+        "collectDate": "2026-01-14T00:00:00+00:00"
+      },
+      {
+        "rating": 1300,
+        "tier": "Unranked",
+        "division": "Division I",
+        "tierId": 0,
+        "divisionId": 0,
+        "collectDate": "2026-01-20T00:00:00+00:00"
+      }
+    ]
+  }
+}

@@ -1,0 +1,669 @@
+{
+  "data": {
+    "platformInfo": {
+      "platformSlug": "epic",
+      "platformUserId": "00000000-0000-4000-8000-000000000001",
+      "platformUserHandle": "DemoPlayer",
+      "platformUserIdentifier": "DemoPlayer",
+      "avatarUrl": null,
+      "additionalParameters": null
+    },
+    "userInfo": {
+      "userId": null,
+      "isPremium": false
+    },
+    "metadata": {
+      "lastUpdated": {
+        "value": "2026-12-16T18:36:53.9925522+00:00",
+        "displayValue": "2026-12-16T18:36:53.9925522+00:00"
+      },
+      "playerId": 1000001,
+      "currentSeason": 39
+    },
+    "segments": [
+      {
+        "type": "overview",
+        "attributes": {},
+        "metadata": {
+          "name": "Lifetime"
+        },
+        "expiryDate": "0001-01-01T00:00:00+00:00",
+        "stats": {
+          "wins": {
+            "category": "performance",
+            "displayCategory": "Performance",
+            "displayName": "Wins",
+            "displayType": "Number",
+            "displayValue": "1,500",
+            "metadata": {},
+            "value": 1500,
+            "percentile": 80
+          },
+          "goals": {
+            "category": "general",
+            "displayCategory": "General",
+            "displayName": "Goals",
+            "displayType": "Number",
+            "displayValue": "2,900",
+            "metadata": {},
+            "value": 2900,
+            "percentile": 78
+          },
+          "mVPs": {
+            "category": "general",
+            "displayCategory": "General",
+            "displayName": "MVPs",
+            "displayType": "Number",
+            "displayValue": "480",
+            "metadata": {},
+            "value": 480,
+            "percentile": 77
+          },
+          "saves": {
+            "category": "general",
+            "displayCategory": "General",
+            "displayName": "Saves",
+            "displayType": "Number",
+            "displayValue": "1,900",
+            "metadata": {},
+            "value": 1900,
+            "percentile": 75
+          },
+          "assists": {
+            "category": "general",
+            "displayCategory": "General",
+            "displayName": "Assists",
+            "displayType": "Number",
+            "displayValue": "1,400",
+            "metadata": {},
+            "value": 1400,
+            "percentile": 79
+          },
+          "shots": {
+            "category": "general",
+            "displayCategory": "General",
+            "displayName": "Shots",
+            "displayType": "Number",
+            "displayValue": "6,600",
+            "metadata": {},
+            "value": 6600,
+            "percentile": 76
+          },
+          "goalShotRatio": {
+            "category": "general",
+            "displayCategory": "General",
+            "displayName": "Goal/Shot Rate",
+            "displayType": "Number",
+            "displayValue": "43.9",
+            "metadata": {},
+            "value": 43.9
+          },
+          "seasonRewardLevel": {
+            "category": "general",
+            "displayCategory": "General",
+            "displayName": "Reward Level",
+            "displayType": "Number",
+            "displayValue": "13",
+            "metadata": {
+              "iconUrl": "https://example.invalid/r.png",
+              "rankName": "Diamond"
+            },
+            "value": 13
+          },
+          "seasonRewardWins": {
+            "category": "general",
+            "displayCategory": "General",
+            "displayName": "Reward Wins",
+            "displayType": "Number",
+            "displayValue": "4",
+            "metadata": {},
+            "value": 4
+          },
+          "score": {
+            "category": "general",
+            "displayCategory": "General",
+            "displayName": "TRN Score",
+            "displayType": "Number",
+            "displayValue": "450,000.5",
+            "metadata": {},
+            "value": 450000.5
+          }
+        }
+      },
+      {
+        "type": "playlist",
+        "attributes": {
+          "playlistId": 0,
+          "season": 39
+        },
+        "metadata": {
+          "name": "Casual"
+        },
+        "expiryDate": "0001-01-01T00:00:00+00:00",
+        "stats": {
+          "tier": {
+            "category": "general",
+            "displayCategory": "General",
+            "displayName": "Matches",
+            "displayType": "Number",
+            "displayValue": "0",
+            "metadata": {
+              "iconUrl": "https://example.invalid/t.png",
+              "name": "Unranked"
+            },
+            "value": 0
+          },
+          "division": {
+            "category": "general",
+            "displayCategory": "General",
+            "displayName": "Matches",
+            "displayType": "Number",
+            "displayValue": "0",
+            "metadata": {
+              "name": "Division I"
+            },
+            "value": 0
+          },
+          "matchesPlayed": {
+            "category": "performance",
+            "displayCategory": "Performance",
+            "displayName": "Matches",
+            "displayType": "Number",
+            "displayValue": "0",
+            "metadata": {},
+            "value": 0
+          },
+          "winStreak": {
+            "category": "performance",
+            "displayCategory": "Performance",
+            "displayName": "WinStreak",
+            "displayType": "Number",
+            "displayValue": "0",
+            "metadata": {
+              "type": "win"
+            },
+            "value": 0
+          },
+          "rating": {
+            "category": "skill",
+            "displayCategory": "Skill",
+            "displayName": "Rating",
+            "displayType": "Number",
+            "displayValue": "1,300",
+            "metadata": {
+              "iconUrl": "https://example.invalid/t.png",
+              "tierName": "Unranked"
+            },
+            "value": 1300,
+            "percentile": 59
+          },
+          "peakRating": {
+            "category": "skill",
+            "displayCategory": "Skill",
+            "displayName": "Peak Rating",
+            "displayType": "Number",
+            "displayValue": null,
+            "metadata": {},
+            "value": null
+          },
+          "peakTier": {
+            "category": "general",
+            "displayCategory": "General",
+            "displayName": "Matches",
+            "displayType": "Number",
+            "displayValue": null,
+            "metadata": {},
+            "value": null
+          },
+          "peakDivision": {
+            "category": "general",
+            "displayCategory": "General",
+            "displayName": "Matches",
+            "displayType": "Number",
+            "displayValue": null,
+            "metadata": {},
+            "value": null
+          },
+          "ratingRank": {
+            "category": "skill",
+            "displayCategory": "Skill",
+            "displayName": "Rating Rank",
+            "displayType": "Number",
+            "displayValue": null,
+            "metadata": {},
+            "value": null
+          }
+        }
+      },
+      {
+        "type": "playlist",
+        "attributes": {
+          "playlistId": 10,
+          "season": 39
+        },
+        "metadata": {
+          "name": "Ranked Duel 1v1"
+        },
+        "expiryDate": "0001-01-01T00:00:00+00:00",
+        "stats": {
+          "tier": {
+            "category": "general",
+            "displayCategory": "General",
+            "displayName": "Matches",
+            "displayType": "Number",
+            "displayValue": "11",
+            "metadata": {
+              "iconUrl": "https://example.invalid/t.png",
+              "name": "Platinum II"
+            },
+            "value": 11
+          },
+          "division": {
+            "category": "general",
+            "displayCategory": "General",
+            "displayName": "Matches",
+            "displayType": "Number",
+            "displayValue": "1",
+            "metadata": {
+              "name": "Division II"
+            },
+            "value": 1
+          },
+          "matchesPlayed": {
+            "category": "performance",
+            "displayCategory": "Performance",
+            "displayName": "Matches",
+            "displayType": "Number",
+            "displayValue": "4",
+            "metadata": {},
+            "value": 4
+          },
+          "winStreak": {
+            "category": "performance",
+            "displayCategory": "Performance",
+            "displayName": "WinStreak",
+            "displayType": "Number",
+            "displayValue": "-2",
+            "metadata": {
+              "type": "loss"
+            },
+            "value": 2
+          },
+          "rating": {
+            "category": "skill",
+            "displayCategory": "Skill",
+            "displayName": "Rating",
+            "displayType": "Number",
+            "displayValue": "700",
+            "metadata": {
+              "iconUrl": "https://example.invalid/t.png",
+              "tierName": "Platinum II"
+            },
+            "value": 700,
+            "percentile": 30
+          },
+          "peakRating": {
+            "category": "skill",
+            "displayCategory": "Skill",
+            "displayName": "Peak Rating",
+            "displayType": "Number",
+            "displayValue": "712",
+            "metadata": {},
+            "value": 712
+          },
+          "peakTier": {
+            "category": "general",
+            "displayCategory": "General",
+            "displayName": "Matches",
+            "displayType": "Number",
+            "displayValue": null,
+            "metadata": {},
+            "value": null
+          },
+          "peakDivision": {
+            "category": "general",
+            "displayCategory": "General",
+            "displayName": "Matches",
+            "displayType": "Number",
+            "displayValue": null,
+            "metadata": {},
+            "value": null
+          },
+          "ratingRank": {
+            "category": "skill",
+            "displayCategory": "Skill",
+            "displayName": "Rating Rank",
+            "displayType": "Number",
+            "displayValue": null,
+            "metadata": {},
+            "value": null
+          }
+        }
+      },
+      {
+        "type": "playlist",
+        "attributes": {
+          "playlistId": 11,
+          "season": 39
+        },
+        "metadata": {
+          "name": "Ranked Doubles 2v2"
+        },
+        "expiryDate": "0001-01-01T00:00:00+00:00",
+        "stats": {
+          "tier": {
+            "category": "general",
+            "displayCategory": "General",
+            "displayName": "Matches",
+            "displayType": "Number",
+            "displayValue": "13",
+            "metadata": {
+              "iconUrl": "https://example.invalid/t.png",
+              "name": "Diamond I"
+            },
+            "value": 13
+          },
+          "division": {
+            "category": "general",
+            "displayCategory": "General",
+            "displayName": "Matches",
+            "displayType": "Number",
+            "displayValue": "3",
+            "metadata": {
+              "name": "Division IV"
+            },
+            "value": 3
+          },
+          "matchesPlayed": {
+            "category": "performance",
+            "displayCategory": "Performance",
+            "displayName": "Matches",
+            "displayType": "Number",
+            "displayValue": "12",
+            "metadata": {},
+            "value": 12
+          },
+          "winStreak": {
+            "category": "performance",
+            "displayCategory": "Performance",
+            "displayName": "WinStreak",
+            "displayType": "Number",
+            "displayValue": "2",
+            "metadata": {
+              "type": "win"
+            },
+            "value": 2
+          },
+          "rating": {
+            "category": "skill",
+            "displayCategory": "Skill",
+            "displayName": "Rating",
+            "displayType": "Number",
+            "displayValue": "905",
+            "metadata": {
+              "iconUrl": "https://example.invalid/t.png",
+              "tierName": "Diamond I"
+            },
+            "value": 905,
+            "percentile": 48
+          },
+          "peakRating": {
+            "category": "skill",
+            "displayCategory": "Skill",
+            "displayName": "Peak Rating",
+            "displayType": "Number",
+            "displayValue": "930",
+            "metadata": {},
+            "value": 930
+          },
+          "peakTier": {
+            "category": "general",
+            "displayCategory": "General",
+            "displayName": "Matches",
+            "displayType": "Number",
+            "displayValue": null,
+            "metadata": {},
+            "value": null
+          },
+          "peakDivision": {
+            "category": "general",
+            "displayCategory": "General",
+            "displayName": "Matches",
+            "displayType": "Number",
+            "displayValue": null,
+            "metadata": {},
+            "value": null
+          },
+          "ratingRank": {
+            "category": "skill",
+            "displayCategory": "Skill",
+            "displayName": "Rating Rank",
+            "displayType": "Number",
+            "displayValue": null,
+            "metadata": {},
+            "value": null
+          }
+        }
+      },
+      {
+        "type": "playlist",
+        "attributes": {
+          "playlistId": 13,
+          "season": 39
+        },
+        "metadata": {
+          "name": "Ranked Standard 3v3"
+        },
+        "expiryDate": "0001-01-01T00:00:00+00:00",
+        "stats": {
+          "tier": {
+            "category": "general",
+            "displayCategory": "General",
+            "displayName": "Matches",
+            "displayType": "Number",
+            "displayValue": "15",
+            "metadata": {
+              "iconUrl": "https://example.invalid/t.png",
+              "name": "Diamond III"
+            },
+            "value": 15
+          },
+          "division": {
+            "category": "general",
+            "displayCategory": "General",
+            "displayName": "Matches",
+            "displayType": "Number",
+            "displayValue": "1",
+            "metadata": {
+              "name": "Division II"
+            },
+            "value": 1
+          },
+          "matchesPlayed": {
+            "category": "performance",
+            "displayCategory": "Performance",
+            "displayName": "Matches",
+            "displayType": "Number",
+            "displayValue": "40",
+            "metadata": {},
+            "value": 40
+          },
+          "winStreak": {
+            "category": "performance",
+            "displayCategory": "Performance",
+            "displayName": "WinStreak",
+            "displayType": "Number",
+            "displayValue": "-1",
+            "metadata": {
+              "type": "loss"
+            },
+            "value": 1
+          },
+          "rating": {
+            "category": "skill",
+            "displayCategory": "Skill",
+            "displayName": "Rating",
+            "displayType": "Number",
+            "displayValue": "1,010",
+            "metadata": {
+              "iconUrl": "https://example.invalid/t.png",
+              "tierName": "Diamond III"
+            },
+            "value": 1010,
+            "percentile": 57
+          },
+          "peakRating": {
+            "category": "skill",
+            "displayCategory": "Skill",
+            "displayName": "Peak Rating",
+            "displayType": "Number",
+            "displayValue": "1,033",
+            "metadata": {},
+            "value": 1033
+          },
+          "peakTier": {
+            "category": "general",
+            "displayCategory": "General",
+            "displayName": "Matches",
+            "displayType": "Number",
+            "displayValue": null,
+            "metadata": {},
+            "value": null
+          },
+          "peakDivision": {
+            "category": "general",
+            "displayCategory": "General",
+            "displayName": "Matches",
+            "displayType": "Number",
+            "displayValue": null,
+            "metadata": {},
+            "value": null
+          },
+          "ratingRank": {
+            "category": "skill",
+            "displayCategory": "Skill",
+            "displayName": "Rating Rank",
+            "displayType": "Number",
+            "displayValue": null,
+            "metadata": {},
+            "value": null
+          }
+        }
+      },
+      {
+        "type": "peak-rating",
+        "attributes": {
+          "playlistId": 13,
+          "season": 37
+        },
+        "metadata": {
+          "name": "Ranked Standard 3v3"
+        },
+        "expiryDate": "0001-01-01T00:00:00+00:00",
+        "stats": {
+          "peakRating": {
+            "category": "skill",
+            "displayCategory": "Skill",
+            "displayName": "Peak Rating",
+            "displayType": "Number",
+            "displayValue": "1,090",
+            "metadata": {
+              "division": "Division I",
+              "divisionShort": "D1",
+              "iconUrl": "https://example.invalid/t.png",
+              "name": "Champion I",
+              "season": "Season 23 (37)"
+            },
+            "value": 1090
+          }
+        }
+      },
+      {
+        "type": "peak-rating",
+        "attributes": {
+          "playlistId": 11,
+          "season": 36
+        },
+        "metadata": {
+          "name": "Ranked Doubles 2v2"
+        },
+        "expiryDate": "0001-01-01T00:00:00+00:00",
+        "stats": {
+          "peakRating": {
+            "category": "skill",
+            "displayCategory": "Skill",
+            "displayName": "Peak Rating",
+            "displayType": "Number",
+            "displayValue": "960",
+            "metadata": {
+              "division": "Division III",
+              "divisionShort": "D3",
+              "iconUrl": "https://example.invalid/t.png",
+              "name": "Diamond II",
+              "season": "Season 22 (36)"
+            },
+            "value": 960
+          }
+        }
+      },
+      {
+        "type": "peak-rating",
+        "attributes": {
+          "playlistId": 10,
+          "season": 31
+        },
+        "metadata": {
+          "name": "Ranked Duel 1v1"
+        },
+        "expiryDate": "0001-01-01T00:00:00+00:00",
+        "stats": {
+          "peakRating": {
+            "category": "skill",
+            "displayCategory": "Skill",
+            "displayName": "Peak Rating",
+            "displayType": "Number",
+            "displayValue": "760",
+            "metadata": {
+              "division": "Division II",
+              "divisionShort": "D2",
+              "iconUrl": "https://example.invalid/t.png",
+              "name": "Platinum III",
+              "season": "Season 17 (31)"
+            },
+            "value": 760
+          }
+        }
+      }
+    ],
+    "availableSegments": [
+      {
+        "type": "playlist",
+        "attributes": {
+          "season": 37
+        },
+        "metadata": {
+          "name": "Season 23 (37)"
+        }
+      },
+      {
+        "type": "playlist",
+        "attributes": {
+          "season": 38
+        },
+        "metadata": {
+          "name": "Season 24 (38)"
+        }
+      },
+      {
+        "type": "playlist",
+        "attributes": {
+          "season": 39
+        },
+        "metadata": {
+          "name": "Season 25 (39)"
+        }
+      }
+    ],
+    "expiryDate": "2026-12-16T18:42:54.2459394+00:00"
+  }
+}

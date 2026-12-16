@@ -1,0 +1,14 @@
+{
+  "collectorVersion": 1,
+  "collectedAt": "2026-12-16T18:40:00.000Z",
+  "profilePath": "/rocket-league/profile/epic/DemoPlayer/overview",
+  "payloads": {
+    "profile": "<contents of profile.json>",
+    "history": "<contents of history.json>",
+    "sessions": "<contents of sessions.json>",
+    "seasons": {
+      "38": "<contents of season-38.json>",
+      "37": "<contents of season-empty.json>"
+    }
+  }
+}
