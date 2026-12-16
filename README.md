@@ -61,6 +61,21 @@ To look around without syncing anything, run the demo player instead: `npm run d
 
 To sync, drag the Rocket Sync link from the app's setup panel to your bookmarks bar, click Sync in the app, then click the bookmark on the Tracker page that opens. If the bookmark cannot reach the app, it saves a file to your downloads, which the app imports by itself the next time you click Sync or start it; Import file in the setup panel takes a file kept anywhere else. The app also asks for a sync when the last one is more than 24 hours old and it is open.
 
+## Back up and restore
+
+`npm run backup` saves everything Rocket has stored (the database, the synced files and the imported files) as one archive in `~/Rocket backups`, named by date and time. It works while Rocket is running, checks the archive before it keeps it, and never replaces or deletes an older one. To keep the archives somewhere else, set `ROCKET_BACKUP_DIR` in `.env`. Your `.env` file itself is not in the archive.
+
+To restore, stop Rocket with Ctrl-C, move the current data folder out of the way and unpack the archive into a new, empty one:
+
+```bash
+mv data ~/"Rocket data before restore"   # skip this if there is no data folder
+mkdir data
+tar -xzf ~/"Rocket backups/rocket-2026-12-16-184005.tar.gz" -C data
+npm start
+```
+
+If you set `ROCKET_DATA_DIR`, use that folder in place of `data`. Do not unpack over existing data: files of the old database would mix with the restored one.
+
 ## Docs
 
 - [Development](docs/development.md)

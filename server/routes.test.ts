@@ -81,6 +81,8 @@ describe('config', () => {
     });
     expect(readConfig({}, '/r').downloads).toBe(join(homedir(), 'Downloads'));
     expect(readConfig({ ROCKET_DOWNLOADS: 'in' }, '/r').downloads).toBe('/r/in');
+    expect(readConfig({}, '/r').backupDir).toBe(join(homedir(), 'Rocket backups'));
+    expect(readConfig({ ROCKET_BACKUP_DIR: '~/b' }, '/r').backupDir).toBe(join(homedir(), 'b'));
     expect(readConfig({ ROCKET_DATA_DIR: 'other' }, '/r').dataDir).toBe('/r/other');
     expect(readConfig({ ROCKET_DATA_DIR: '~/r' }, '/r').dataDir).toBe(join(homedir(), 'r'));
     expect(() => readConfig({ ROCKET_API_PORT: 'x' }, '/r')).toThrow();

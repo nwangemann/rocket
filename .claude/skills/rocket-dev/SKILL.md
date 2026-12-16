@@ -25,5 +25,5 @@ The app (page and API) 3100, build preview and Playwright 4190, Vite dev 5180 wi
 - Never contact tracker.gg or tracker.network (no curl, fetch, or browser automation). Use `fixtures/` and demo data.
 - Nothing real in committed files: fixtures and demo data use `DemoPlayer`.
 - The server reads `dist/` at start and does not watch `server/`: restart it after a build or a server change.
-- Never start the app without `ROCKET_DEMO=1` unless `ROCKET_DATA_DIR` and `ROCKET_DOWNLOADS` point at scratch folders: a start imports and moves files from the real downloads folder.
+- Never start the app without `ROCKET_DEMO=1` unless `ROCKET_DATA_DIR` and `ROCKET_DOWNLOADS` point at scratch folders: a start imports and moves files from the real downloads folder. The same goes for `npm run backup` with `ROCKET_DATA_DIR` and `ROCKET_BACKUP_DIR`.
 - `server/` and `src/core` run under Node directly: erasable syntax only, relative `.ts` imports, no `@/` alias.

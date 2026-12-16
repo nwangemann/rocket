@@ -52,6 +52,15 @@ The demo generator is in `src/core/demo/generate.ts` (pure); `server/seed.ts` wr
 
 `server/waiting.ts` imports sync files that the bookmarklet saved to the downloads folder. It looks once when the server starts and at each `/status` read while a sync is pending, oldest file first. An imported or already stored file moves to `data/imported/`; a file that is refused or unreadable stays, and the reason is `Status.importProblem`. It does nothing in demo mode or without a player.
 
+`server/backup.ts` (`npm run backup`, through `scripts/backup.ts`) writes `rocket-<date>-<time>.tar.gz`, with `rocket.db`, `raw/` and `imported/` at its top level. It runs beside the app:
+
+1. `VACUUM INTO` on a read-only connection copies the database as of one moment, with committed writes that are still in the WAL.
+2. The raw and imported files are copied after it, so every sync in the copy has its raw folder, and copied again until nothing in them changed for a quarter of a second, so no sync is caught half written. A sync that arrives after the database copy can be in `raw/` only; `npm run rebuild` brings it in.
+3. `tar` packs the copies into a hidden `.partial` file in the backup folder. It is unpacked again into a temporary folder, every file is compared by checksum, and the database there is opened and must pass `PRAGMA integrity_check`.
+4. Only then does the archive get its name. The name is claimed with an exclusive create; when it is taken, `-2`, `-3` and so on follow.
+
+The date and time in the name are the computer's own, not the day that ends at 04:00. The archive and the files in it are readable by their owner only. A failed or stopped run removes its own temporary files and nothing else.
+
 ## Collector
 
 `src/collector/` is the bookmarklet and imports nothing from outside its folder. `collect(env)` reads the profile, history and sessions from the open Tracker page, asks `/sync/plan` which past seasons are missing (collecting none when the server cannot be reached), reads those 300 ms apart, and POSTs the payload to `/ingest`. A failed season or history request is stored as `{ "error": … }`; a failed profile stops the sync. When the server refuses the data (400 or 422), the box shows its reason and nothing is saved, because a file would be refused too. When the POST fails in any other way, the same payload is saved as `rocket-sync-<time>.json`, which the server picks up from the downloads folder; the Import file control takes it too. A 426 answer gives the update message.

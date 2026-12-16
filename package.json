@@ -10,6 +10,7 @@
     "start": "node server/start.ts",
     "demo": "ROCKET_DEMO=1 node server/start.ts",
     "rebuild": "node scripts/rebuild-db.ts",
+    "backup": "node scripts/backup.ts",
     "seed:demo": "node scripts/seed-demo.ts",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",

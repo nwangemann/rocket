@@ -14,6 +14,8 @@ export type Config = {
   rawRoot: string;
   /** Where a browser saves files: `~/Downloads`, or `ROCKET_DOWNLOADS`. */
   downloads: string;
+  /** Where `npm run backup` puts its archives: `~/Rocket backups`, or `ROCKET_BACKUP_DIR`. */
+  backupDir: string;
   /** Whether a start opens the page in the browser; `ROCKET_OPEN=0` stops it. */
   openPage: boolean;
 };
@@ -47,6 +49,7 @@ export function readConfig(env: Record<string, string | undefined>, root: string
     dbPath: join(dataDir, demo ? 'demo.db' : 'rocket.db'),
     rawRoot: join(dataDir, 'raw'),
     downloads: folderFrom(env.ROCKET_DOWNLOADS, root, join(homedir(), 'Downloads')),
+    backupDir: folderFrom(env.ROCKET_BACKUP_DIR, root, join(homedir(), 'Rocket backups')),
     openPage: env.ROCKET_OPEN?.trim() !== '0',
   };
 }

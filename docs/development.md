@@ -30,7 +30,7 @@ Unit and browser tests use the synthetic files in `fixtures/` and generated demo
 
 ## Configuration
 
-Copy `.env.example` to `.env` (git-ignored) and set the platform and player name. Optional settings: `ROCKET_API_PORT` (3100), `ROCKET_DATA_DIR`, which moves the whole `data/` folder (databases, raw files and imported files), `ROCKET_DOWNLOADS`, the folder where saved sync files are looked for (`~/Downloads`), and `ROCKET_OPEN=0`, which stops a start from opening the page in the browser. In both folder settings `~/` and paths relative to the project work.
+Copy `.env.example` to `.env` (git-ignored) and set the platform and player name. Optional settings: `ROCKET_API_PORT` (3100), `ROCKET_DATA_DIR`, which moves the whole `data/` folder (databases, raw files and imported files), `ROCKET_DOWNLOADS`, the folder where saved sync files are looked for (`~/Downloads`), `ROCKET_BACKUP_DIR`, where `npm run backup` puts its archives (`~/Rocket backups`), and `ROCKET_OPEN=0`, which stops a start from opening the page in the browser. In all folder settings `~/` and paths relative to the project work.
 
 ## Running
 
@@ -42,6 +42,7 @@ npm run dev:demo   # the same with demo data
 npm run api        # the API alone
 npm run seed:demo  # recreates data/demo.db from the seeded generator
 npm run rebuild    # drops data/rocket.db and replays data/raw/ in order
+npm run backup     # writes a checked archive of the database, raw/ and imported/ to ~/Rocket backups
 ```
 
 A start first asks the port who is there, by the shape of `GET /api/status`, before it builds, opens the database or looks in the downloads folder:
@@ -57,6 +58,8 @@ A start first asks the port who is there, by the shape of `GET /api/status`, bef
 `npm run dev` and `npm run api` stop with a message on any port that is taken.
 
 The page is built when `dist/index.html` is missing or older than anything the build reads: `src/`, `public/`, `index.html`, the Vite and TypeScript configs, `package.json`, the lockfile or the installed packages (`server/build.ts`). The server reads `dist/` into memory at start, so a new build shows after a restart.
+
+`npm run backup` ends with exit code 1 and a reason when there is no database, in demo mode, or when the archive does not pass its check, and then leaves no archive. How it works is in [architecture](architecture.md#server), how to restore in the [README](../README.md#back-up-and-restore). To try it, point `ROCKET_DATA_DIR` and `ROCKET_BACKUP_DIR` at scratch folders.
 
 In development Vite proxies `/api` to the API port (`ROCKET_API_PORT`, read from the environment, then `.env`). The browser tests make a fresh build and run `npm run demo` on port 4190; they do not start while something else is using that port.
 
