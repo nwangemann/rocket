@@ -5,6 +5,9 @@ import type { SeasonMarker } from '../core/api/types.ts';
 import { DEFAULT_RANGE, MODES, RANGES, type ChartMode, type Range } from './chartData.ts';
 import { DrawdownChart } from './DrawdownChart.tsx';
 import { linkCharts } from './linkCharts.ts';
+import { Choice } from './theme/Choice.tsx';
+import { Button } from './theme/Button.tsx';
+import { Panel } from './theme/Panel.tsx';
 import { RatingChart } from './RatingChart.tsx';
 
 type Props = {
@@ -27,67 +30,47 @@ export function ChartPanel({ playlistName, points, seasonMarkers }: Props) {
 
   if (points.length < 2)
     return (
-      <section className="panel" aria-label="Rating chart">
+      <Panel aria-label="Rating chart">
         <p>Not enough history yet.</p>
-      </section>
+      </Panel>
     );
 
   return (
-    <section className="panel chart-panel" aria-label="Rating chart">
+    <Panel className="chart-panel" aria-label="Rating chart">
       <div className="chart-controls">
         <div className="button-group" role="group" aria-label="Range">
           {RANGES.map((r) => (
-            <button key={r} type="button" aria-pressed={r === range} onClick={() => setRange(r)}>
+            <Button key={r} aria-pressed={r === range} onClick={() => setRange(r)}>
               {r}
-            </button>
+            </Button>
           ))}
         </div>
         <div className="button-group" role="radiogroup" aria-label="Chart type">
           {MODES.map((m) => (
-            <label key={m.id} className={m.id === mode ? 'choice choice-on' : 'choice'}>
-              <input
-                type="radio"
-                name="chart-mode"
-                checked={m.id === mode}
-                onChange={() => setMode(m.id)}
-              />
+            <Choice
+              key={m.id}
+              type="radio"
+              name="chart-mode"
+              checked={m.id === mode}
+              onChange={() => setMode(m.id)}
+            >
               {m.label}
-            </label>
+            </Choice>
           ))}
         </div>
         <div className="toggles" role="group" aria-label="Overlays">
-          <label>
-            <input
-              type="checkbox"
-              checked={showMa7}
-              onChange={(e) => setShowMa7(e.target.checked)}
-            />{' '}
+          <Choice type="checkbox" checked={showMa7} onChange={setShowMa7}>
             MA 7
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={showMa30}
-              onChange={(e) => setShowMa30(e.target.checked)}
-            />{' '}
+          </Choice>
+          <Choice type="checkbox" checked={showMa30} onChange={setShowMa30}>
             MA 30
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={showBands}
-              onChange={(e) => setShowBands(e.target.checked)}
-            />{' '}
+          </Choice>
+          <Choice type="checkbox" checked={showBands} onChange={setShowBands}>
             Bands
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={showFloors}
-              onChange={(e) => setShowFloors(e.target.checked)}
-            />{' '}
+          </Choice>
+          <Choice type="checkbox" checked={showFloors} onChange={setShowFloors}>
             Tier floors
-          </label>
+          </Choice>
         </div>
       </div>
       <RatingChart
@@ -108,6 +91,6 @@ export function ChartPanel({ playlistName, points, seasonMarkers }: Props) {
         Moving averages count active days, not calendar days. Bands are 20 active days, two standard
         deviations. Tier floors are estimated from your own history.
       </p>
-    </section>
+    </Panel>
   );
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, importPayload, startSync } from '../api.ts';
 import { Banner } from './Banner.tsx';
 import { Dashboard } from './Dashboard.tsx';
+import { Footer } from './Footer.tsx';
 import { Header } from './Header.tsx';
 import { NotConfigured, SetupPanel } from './SetupPanel.tsx';
 import { bannerFor, shouldAutoSync, showSetupByDefault } from './statusLogic.ts';
@@ -65,10 +66,13 @@ export function App() {
 
   if (!status.configured)
     return (
-      <main>
-        <h1>Rocket</h1>
-        <NotConfigured />
-      </main>
+      <>
+        <main>
+          <h1>Rocket</h1>
+          <NotConfigured />
+        </main>
+        <Footer />
+      </>
     );
 
   const banner = bannerFor(status, error);
@@ -89,6 +93,7 @@ export function App() {
         {setupOpen ? <SetupPanel onImport={importFile} /> : null}
         {status.lastSync ? <Dashboard syncKey={status.lastSync.receivedAt} /> : null}
       </main>
+      <Footer />
     </>
   );
 }

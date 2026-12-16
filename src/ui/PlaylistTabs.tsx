@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent } from 'react';
 import { MAIN_PLAYLIST_IDS } from '../core/tracker/constants.ts';
+import { Button } from './theme/Button.tsx';
 import { TAB_LABELS } from './playlistLogic.ts';
 
 type Props = {
@@ -39,37 +40,38 @@ export function PlaylistTabs({ selected, more, panelId, onSelect }: Props) {
     <div className="playlist-bar">
       <div ref={list} className="tabs" role="tablist" aria-label="Playlist" onKeyDown={move}>
         {MAIN_PLAYLIST_IDS.map((id) => (
-          <button
+          <Button
             key={id}
-            type="button"
+            variant="tab"
             role="tab"
             id={`tab-${id}`}
             aria-selected={id === selected}
             aria-controls={panelId}
             tabIndex={id === selected || (moreSelected && id === MAIN_PLAYLIST_IDS[0]) ? 0 : -1}
-            className="tab"
             onClick={() => onSelect(id)}
           >
             {TAB_LABELS[id] ?? id}
-          </button>
+          </Button>
         ))}
       </div>
       {more.length > 0 ? (
-        <select
-          className="more"
-          aria-label="More playlists"
-          value={moreSelected ? selected : ''}
-          onChange={(event) => {
-            if (event.target.value !== '') onSelect(Number(event.target.value));
-          }}
-        >
-          <option value="">More</option>
-          {more.map((playlist) => (
-            <option key={playlist.id} value={playlist.id}>
-              {playlist.name}
-            </option>
-          ))}
-        </select>
+        <span className="select-wrap">
+          <select
+            className="more"
+            aria-label="More playlists"
+            value={moreSelected ? selected : ''}
+            onChange={(event) => {
+              if (event.target.value !== '') onSelect(Number(event.target.value));
+            }}
+          >
+            <option value="">More</option>
+            {more.map((playlist) => (
+              <option key={playlist.id} value={playlist.id}>
+                {playlist.name}
+              </option>
+            ))}
+          </select>
+        </span>
       ) : null}
     </div>
   );

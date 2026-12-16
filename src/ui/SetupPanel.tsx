@@ -1,10 +1,11 @@
 import { useId, useState, type ChangeEvent } from 'react';
+import { Panel } from './theme/Panel.tsx';
 import { BOOKMARKLET_HREF } from './bookmarklet.generated.ts';
 
 /** Shown instead of the app when `ROCKET_PLAYER` is not set. */
 export function NotConfigured() {
   return (
-    <section className="panel" aria-labelledby="not-configured">
+    <Panel aria-labelledby="not-configured">
       <h2 id="not-configured">Set up your player</h2>
       <p>
         Create a file named <code>.env</code> in the project folder (copy <code>.env.example</code>)
@@ -14,7 +15,7 @@ export function NotConfigured() {
         {`ROCKET_PLATFORM=epic
 ROCKET_PLAYER=YourEpicName`}
       </pre>
-    </section>
+    </Panel>
   );
 }
 
@@ -36,7 +37,7 @@ export function SetupPanel({ onImport }: Props) {
   }
 
   return (
-    <section className="panel" id="setup-panel" aria-labelledby="setup-title">
+    <Panel className="setup" id="setup-panel" aria-labelledby="setup-title">
       <h2 id="setup-title">How to sync</h2>
       <ol>
         <li>
@@ -58,6 +59,6 @@ export function SetupPanel({ onImport }: Props) {
         <input id={inputId} type="file" accept=".json,application/json" onChange={chosen} />
       </p>
       {message ? <p role="status">{message}</p> : null}
-    </section>
+    </Panel>
   );
 }

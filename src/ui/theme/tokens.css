@@ -1,0 +1,38 @@
+/* Design tokens of the dark arena theme. Blue is up and orange is down everywhere. */
+:root {
+  color-scheme: dark;
+
+  --bg-0: #070b16;
+  --bg-1: #0e1526;
+  --bg-2: #17223b;
+  --line: #26365c;
+  --text: #eaf1ff;
+  --text-dim: #8fa3c8;
+  --blue: #2f9bff;
+  --orange: #ff8a1f;
+  --boost: #ffd23f;
+  --glow-blue: 0 0 24px rgb(47 155 255 / 0.45);
+  --glow-orange: 0 0 24px rgb(255 138 31 / 0.45);
+  --skew: -8deg;
+
+  /* Meanings. */
+  --up: var(--blue);
+  --down: var(--orange);
+  --on-accent: var(--bg-0);
+
+  /* Tier family colours (badges, the journey ribbon, tier-floor lines). */
+  --tier-unranked: #6b7a99;
+  --tier-bronze: #b8763e;
+  --tier-silver: #b9c4d6;
+  --tier-gold: #f2c230;
+  --tier-platinum: #5fd4e6;
+  --tier-diamond: #3b82f6;
+  --tier-champion: #a855f7;
+  --tier-grand-champion: #ef4444;
+  --tier-supersonic: #f5f5ff;
+
+  /* Shape. */
+  --cut: 14px;
+  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+}

@@ -1,10 +1,16 @@
+import { Panel } from './theme/Panel.tsx';
 import { PARTIAL_NOTE, type Tile } from './tilesLogic.ts';
 
 export function Tiles({ tiles }: { tiles: readonly Tile[] }) {
   return (
     <div className="tiles">
       {tiles.map((tile) => (
-        <section key={tile.id} className={`tile tile-${tile.tone}`} aria-label={tile.label}>
+        <Panel
+          key={tile.id}
+          interactive
+          className={`tile tile-${tile.tone}${tile.id === 'current' ? ' tile-wide' : ''}`}
+          aria-label={tile.label}
+        >
           <h3 className="tile-label" aria-hidden="true">
             {tile.label}
           </h3>
@@ -18,7 +24,7 @@ export function Tiles({ tiles }: { tiles: readonly Tile[] }) {
             ) : null}
           </p>
           {tile.detail ? <p className="tile-detail">{tile.detail}</p> : null}
-        </section>
+        </Panel>
       ))}
     </div>
   );

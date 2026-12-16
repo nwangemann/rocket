@@ -1,8 +1,9 @@
+import { Panel } from './theme/Panel.tsx';
 import type { SeasonRow } from './seasonsLogic.ts';
 
 export function SeasonsTable({ playlistName, rows }: { playlistName: string; rows: SeasonRow[] }) {
   return (
-    <section className="panel" aria-labelledby="seasons-title">
+    <Panel aria-labelledby="seasons-title">
       <h2 id="seasons-title">Seasons</h2>
       {rows.length === 0 ? (
         <p>No past seasons for {playlistName} yet.</p>
@@ -37,6 +38,6 @@ export function SeasonsTable({ playlistName, rows }: { playlistName: string; row
           </tbody>
         </table>
       )}
-    </section>
+    </Panel>
   );
 }

@@ -62,3 +62,7 @@ In candle modes the main series is the candles with a histogram of active days i
 ## Seasons and lifetime
 
 `SeasonsTable` shows the selected playlist's rows of `/overview`'s season results, newest first, as a table with a caption and column and row headers; `LifetimeTiles` shows the latest lifetime totals with goals per shot. The text of both (missing numbers as a dash, thousands separators, the goal rate) is produced by pure functions in `src/ui/seasonsLogic.ts`.
+
+## Theme
+
+`src/ui/theme/tokens.css` holds the design tokens as CSS custom properties (surfaces, text, blue for up, orange for down, boost yellow, tier family colours, the skew angle, the corner cut) and `src/index.css` the page styles on top of them. The page background is the dark surface with a faint hexagon pattern (one inline SVG) and two soft glows. `Panel` draws a panel with its top-left and bottom-right corners cut: an outer element carries the hover glow and an inner frame carries the clip-path and the 1px border. `Button` (also used for tabs) and `Choice` (a radio button or checkbox drawn as a chip) are parallelograms whose labels are skewed back upright. The two fonts, Barlow Condensed and Inter, come from Fontsource packages and are bundled; nothing is requested from a font host. `src/ui/chartTheme.ts` repeats the token colours as literal strings for the charts. See ADR 3 for the originality rules.

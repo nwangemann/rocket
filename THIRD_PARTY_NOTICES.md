@@ -6,3 +6,10 @@ The charts are drawn with Lightweight Charts, version 5, copyright TradingView, 
 
 - Source and licence: <https://github.com/tradingview/lightweight-charts>
 - The package includes parts of tslib (Microsoft Corporation, BSD Zero Clause License).
+
+## Fonts
+
+The page is set in two open-licence fonts, installed from the Fontsource packages and served from the app itself (no request to a font host). Both are under the SIL Open Font License 1.1.
+
+- **Barlow Condensed** (`@fontsource/barlow-condensed`), copyright The Barlow Project Authors, <https://github.com/jpt/barlow>.
+- **Inter** (`@fontsource/inter`), copyright The Inter Project Authors, <https://github.com/rsms/inter>.

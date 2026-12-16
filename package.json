@@ -26,6 +26,8 @@
     "prepare": "husky || true"
   },
   "dependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
     "fastify": "^5.12.10",
     "lightweight-charts": "^5.4.0",
     "react": "^19.3.1",

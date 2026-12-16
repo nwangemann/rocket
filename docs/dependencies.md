@@ -5,6 +5,8 @@
 | `react`                           | Interface                                 |
 | `react-dom`                       | Renders the interface in the browser      |
 | `@vitejs/plugin-react`            | React support in Vite                     |
+| `@fontsource/barlow-condensed`    | Display font, self-hosted (OFL)           |
+| `@fontsource/inter`               | Body font, self-hosted (OFL)              |
 | `lightweight-charts`              | Rating charts (TradingView, Apache-2.0)   |
 | `fastify`                         | Local API server                          |
 | `concurrently`                    | Runs the API and Vite together            |

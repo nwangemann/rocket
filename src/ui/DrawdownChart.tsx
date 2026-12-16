@@ -37,8 +37,8 @@ export function DrawdownChart({ points, range, onChart }: Props) {
         vertLines: { color: CHART_COLORS.grid },
         horzLines: { color: CHART_COLORS.grid },
       },
-      rightPriceScale: { borderColor: CHART_COLORS.grid, minimumWidth: PRICE_SCALE_WIDTH },
-      timeScale: { borderColor: CHART_COLORS.grid },
+      rightPriceScale: { borderColor: CHART_COLORS.border, minimumWidth: PRICE_SCALE_WIDTH },
+      timeScale: { borderColor: CHART_COLORS.border },
     });
     chartRef.current = chart;
     report.current?.(chart);
@@ -56,10 +56,10 @@ export function DrawdownChart({ points, range, onChart }: Props) {
       baseValue: { type: 'price', price: 0 },
       topLineColor: CHART_COLORS.down,
       bottomLineColor: CHART_COLORS.down,
-      topFillColor1: 'rgba(240, 113, 107, 0.05)',
-      topFillColor2: 'rgba(240, 113, 107, 0.05)',
-      bottomFillColor1: 'rgba(240, 113, 107, 0.45)',
-      bottomFillColor2: 'rgba(240, 113, 107, 0.08)',
+      topFillColor1: 'rgba(255, 138, 31, 0.05)',
+      topFillColor2: 'rgba(255, 138, 31, 0.05)',
+      bottomFillColor1: 'rgba(255, 138, 31, 0.28)',
+      bottomFillColor2: 'rgba(255, 138, 31, 0.03)',
       lineWidth: 1,
       priceLineVisible: false,
       priceFormat: { type: 'price', precision: 0, minMove: 1 },

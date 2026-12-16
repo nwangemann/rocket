@@ -26,7 +26,7 @@ The dashboard works with the demo player. Syncing your own ratings needs the boo
 
 Tracker Network refuses scripts, so data is collected in your own browser: you click Sync in the app, then click a bookmark on the Tracker page that opens. The bookmark sends your ratings to the app on your computer. See [data sources](docs/data-sources.md).
 
-Ratings and match totals shown for a real player come from Tracker Network (rocketleague.tracker.network). Rocket League and its ranks belong to Psyonix. This project is not affiliated with either.
+Ratings and match totals shown for a real player come from Tracker Network (rocketleague.tracker.network). This is an unofficial fan project, not affiliated with or endorsed by Psyonix, Epic Games or Tracker Network. Rocket League is their trademark; its ranks appear only as plain text names. The look (badges, icons, patterns) is original artwork and the fonts are open-licence.
 
 ## Stack
 

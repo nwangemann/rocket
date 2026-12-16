@@ -88,8 +88,8 @@ export function RatingChart({
         vertLines: { color: CHART_COLORS.grid },
         horzLines: { color: CHART_COLORS.grid },
       },
-      rightPriceScale: { borderColor: CHART_COLORS.grid, minimumWidth: PRICE_SCALE_WIDTH },
-      timeScale: { borderColor: CHART_COLORS.grid },
+      rightPriceScale: { borderColor: CHART_COLORS.border, minimumWidth: PRICE_SCALE_WIDTH },
+      timeScale: { borderColor: CHART_COLORS.border },
     });
     chartRef.current = chart;
     report.current?.(chart);
