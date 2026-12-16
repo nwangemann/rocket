@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { DEMO_DAYS, DEMO_END_DATE, DEMO_PLAYER, generateDemo, ladder } from './generate.ts';
+
+describe('ladder', () => {
+  it('follows the synthetic ladder of design section 11', () => {
+    expect(ladder(159)).toEqual({ tierId: 0, divisionId: 0 });
+    expect(ladder(160)).toEqual({ tierId: 1, divisionId: 0 });
+    expect(ladder(174)).toEqual({ tierId: 1, divisionId: 0 });
+    expect(ladder(175)).toEqual({ tierId: 1, divisionId: 1 });
+    expect(ladder(219)).toEqual({ tierId: 1, divisionId: 3 });
+    expect(ladder(220)).toEqual({ tierId: 2, divisionId: 0 });
+    expect(ladder(1420)).toEqual({ tierId: 22, divisionId: 0 });
+    expect(ladder(1450)).toEqual({ tierId: 22, divisionId: 2 });
+  });
+});
+
+describe('generateDemo', () => {
+  const data = generateDemo(7);
+
+  it('gives the same rows for the same seed, and different rows for another', () => {
+    expect(generateDemo(7)).toEqual(data);
+    expect(generateDemo(8).historyPoints).not.toEqual(data.historyPoints);
+  });
+
+  it('fills every table', () => {
+    expect(data.player).toBe(DEMO_PLAYER);
+    expect(data.syncs.length).toBeGreaterThan(30);
+    expect(data.snapshots.length).toBeGreaterThan(0);
+    expect(data.lifetimes.length).toBe(data.syncs.length);
+    expect(data.historyPoints.length).toBeGreaterThan(0);
+    expect(data.seasonResults.length).toBe(12 * 3);
+    expect(new Set(data.seasonResults.map((r) => r.season)).size).toBe(12);
+    expect(data.allTimePeaks.map((p) => p.playlistId)).toEqual([10, 11, 13]);
+  });
+
+  it('covers 400 days with about 60% of days active on each playlist', () => {
+    for (const playlistId of [10, 11, 13, 0]) {
+      const dates = data.historyPoints
+        .filter((p) => p.playlistId === playlistId)
+        .map((p) => p.date);
+      expect(new Set(dates).size).toBe(dates.length);
+      expect(dates.length).toBeGreaterThan(DEMO_DAYS * 0.5);
+      expect(dates.length).toBeLessThan(DEMO_DAYS * 0.7);
+      expect(dates.toSorted()).toEqual(dates);
+      expect(dates.at(-1)! <= DEMO_END_DATE).toBe(true);
+    }
+  });
+
+  it('keeps ratings in a sane range with a tier that matches the ladder', () => {
+    for (const p of data.historyPoints) {
+      expect(p.rating).toBeGreaterThanOrEqual(120);
+      expect(p.rating).toBeLessThanOrEqual(1450);
+      expect({ tierId: p.tierId, divisionId: p.divisionId }).toEqual(ladder(p.rating));
+    }
+    const three = data.historyPoints.filter((p) => p.playlistId === 13);
+    for (let i = 1; i < three.length; i += 1) {
+      const step = Math.abs(three[i]!.rating - three[i - 1]!.rating);
+      expect(step).toBeLessThanOrEqual(9 * 6);
+    }
+    // A slow upward drift over the 400 days.
+    expect(three.at(-1)!.rating).toBeGreaterThan(three[0]!.rating);
+  });
+
+  it('has snapshots only on active days, lifetime totals that never shrink, two seasons', () => {
+    const active = new Set(data.historyPoints.map((p) => `${p.playlistId}|${p.date}`));
+    const dateOf = new Map(data.syncs.map((s) => [s.id, s.localDate]));
+    for (const s of data.snapshots)
+      expect(active.has(`${s.playlistId}|${dateOf.get(s.syncId)}`)).toBe(true);
+    for (let i = 1; i < data.lifetimes.length; i += 1)
+      expect(data.lifetimes[i]!.goals!).toBeGreaterThanOrEqual(data.lifetimes[i - 1]!.goals!);
+    expect(new Set(data.syncs.map((s) => s.season)).size).toBe(2);
+    expect(data.syncs.every((s) => s.via === 'demo' && s.rawDir === null)).toBe(true);
+  });
+
+  it('puts nothing real in the data', () => {
+    expect(JSON.stringify(data)).not.toMatch(/tracker\.(gg|network)/);
+  });
+});

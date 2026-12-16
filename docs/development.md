@@ -35,6 +35,7 @@ Copy `.env.example` to `.env` (git-ignored) and set the platform and player name
 ```bash
 npm start          # API (127.0.0.1:3100) and Vite (5180) together, real data in data/rocket.db
 npm run demo       # the same with ROCKET_DEMO=1: data/demo.db, no sync controls
+npm run seed:demo  # recreates data/demo.db from the seeded generator
 npm run rebuild    # drops data/rocket.db and replays data/raw/ in order
 ```
 
@@ -55,3 +56,7 @@ All routes are under `/api` and answer JSON. The server listens on 127.0.0.1 onl
 | `GET /overview`                    | Latest snapshot per playlist, lifetime totals, all-time peaks, season results                                            |
 
 Only `/sync/plan` and `/ingest` answer CORS, for `https://rocketleague.tracker.network` alone (preflight included). Every other route is same-origin. The browser is opened through an injected function, so tests never open one; demo mode never reaches it.
+
+## Demo data
+
+`src/core/demo/generate.ts` produces rows for every table for `DemoPlayer` from a seed: 400 days ending 2026-12-15, about 60% of days active per playlist (1v1, 2v2, 3v3, casual), a random walk of 3 to 9 rating points per match with a slight upward drift, and a synthetic ladder (tier `t` starts at `100 + 60 t`, four divisions each). Twelve past seasons of results and the all-time peaks are included. The last 90 days also have sync rows; earlier days have Tracker history only, so both sources show in the series. `npm run demo` seeds `data/demo.db` when the file is missing or has no sync; the same data feeds the browser tests and README screenshots.

@@ -9,6 +9,7 @@
     "start": "concurrently -k -n api,web \"node server/index.ts\" \"vite --port 5180 --strictPort\"",
     "demo": "ROCKET_DEMO=1 concurrently -k -n api,web \"node server/index.ts\" \"vite --port 5180 --strictPort\"",
     "rebuild": "node scripts/rebuild-db.ts",
+    "seed:demo": "node scripts/seed-demo.ts",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b",

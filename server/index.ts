@@ -1,11 +1,14 @@
 import { fileURLToPath } from 'node:url';
 import { loadConfig } from './config.ts';
 import { openDb } from './db.ts';
+import { ensureDemoData } from './seed.ts';
 import { buildApp, openInBrowser } from './routes.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const config = loadConfig(root);
 const db = openDb(config.dbPath);
+// A fresh demo database is filled from the seeded generator.
+if (config.demo && ensureDemoData(db)) console.log('Seeded', config.dbPath);
 
 // Demo mode never opens a browser: its sync route refuses before `open` is reached.
 const app = buildApp({

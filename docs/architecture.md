@@ -38,3 +38,5 @@ Vitest for unit tests next to the code, Playwright for browser tests against the
 ## Server
 
 `server/config.ts` reads `.env` and the demo flag. `server/routes.ts` builds the Fastify app (`buildApp`) from injected dependencies: the database, the config, a clock and the function that opens a browser. `server/overview.ts` holds the read queries for `/status` and `/overview` and the missing-season query for `/sync/plan`; `server/series.ts` builds the daily series. `server/rebuild.ts` replays `data/raw/` into a fresh database. The response types are in `src/core/api/types.ts`, shared with the UI.
+
+The demo generator is in `src/core/demo/generate.ts` (pure); `server/seed.ts` writes its rows into the database.

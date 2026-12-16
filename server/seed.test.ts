@@ -1,0 +1,44 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { readConfig } from './config.ts';
+import { openDb, type Db } from './db.ts';
+import { buildApp } from './routes.ts';
+import { ensureDemoData } from './seed.ts';
+
+let db: Db;
+beforeEach(() => {
+  db = openDb(':memory:');
+});
+afterEach(() => db.close());
+
+describe('demo seed', () => {
+  it('seeds once and serves a series of about 240 points', async () => {
+    expect(ensureDemoData(db)).toBe(true);
+    expect(ensureDemoData(db)).toBe(false);
+    const app = buildApp({
+      db,
+      config: readConfig({ ROCKET_DEMO: '1' }, '/x'),
+      open: () => {
+        throw new Error('no browser in demo');
+      },
+      now: () => new Date('2026-12-16T09:00:00.000Z'),
+      timeZone: 'UTC',
+    });
+    const series = (await app.inject('/api/series?playlist=13')).json();
+    expect(series.points.length).toBeGreaterThan(200);
+    expect(series.points.length).toBeLessThan(280);
+    expect(series.points.some((p: { source: string }) => p.source === 'sync')).toBe(true);
+    expect(series.points.some((p: { source: string }) => p.source === 'tracker')).toBe(true);
+    expect(series.seasonMarkers).toHaveLength(2);
+    const overview = (await app.inject('/api/overview')).json();
+    expect(overview.playlists.map((p: { playlistId: number }) => p.playlistId)).toEqual([
+      0, 10, 11, 13,
+    ]);
+    expect(overview.lifetime.wins).toBeGreaterThan(1200);
+    expect(overview.allTimePeaks).toHaveLength(3);
+    expect(overview.seasonResults).toHaveLength(36);
+    const status = (await app.inject('/api/status')).json();
+    expect(status).toMatchObject({ demo: true, player: 'DemoPlayer', stale: false });
+    expect((await app.inject({ method: 'POST', url: '/api/sync/start' })).statusCode).toBe(409);
+    await app.close();
+  });
+});

@@ -1,0 +1,98 @@
+import { generateDemo, type DemoData } from '../src/core/demo/generate.ts';
+import { transaction, type Db } from './db.ts';
+
+export const DEMO_SEED = 20261216;
+
+/** Writes generated demo rows into every table, in one transaction. */
+export function seedDemo(db: Db, data: DemoData = generateDemo(DEMO_SEED)): void {
+  const run = (sql: string, ...values: (string | number | null)[]) =>
+    db.prepare(sql).run(...values);
+  transaction(db, () => {
+    for (const s of data.syncs)
+      run(
+        `INSERT INTO sync (id, received_at, collected_at, local_date, collector_version, via, raw_dir, season)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        s.id,
+        s.receivedAt,
+        s.collectedAt,
+        s.localDate,
+        s.collectorVersion,
+        s.via,
+        s.rawDir,
+        s.season,
+      );
+    for (const s of data.snapshots)
+      run(
+        `INSERT INTO snapshot
+           (sync_id, playlist_id, season, rating, tier_id, division_id, matches_played,
+            win_streak, percentile, season_peak)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        s.syncId,
+        s.playlistId,
+        s.season,
+        s.rating,
+        s.tierId,
+        s.divisionId,
+        s.matchesPlayed,
+        s.winStreak,
+        s.percentile,
+        s.seasonPeak,
+      );
+    for (const l of data.lifetimes)
+      run(
+        `INSERT INTO lifetime
+           (sync_id, wins, goals, mvps, saves, assists, shots, score, reward_level, reward_wins)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        l.syncId,
+        l.wins,
+        l.goals,
+        l.mvps,
+        l.saves,
+        l.assists,
+        l.shots,
+        l.score,
+        l.rewardLevel,
+        l.rewardWins,
+      );
+    for (const h of data.historyPoints)
+      run(
+        'INSERT INTO history_point (playlist_id, date, rating, tier_id, division_id) VALUES (?, ?, ?, ?, ?)',
+        h.playlistId,
+        h.date,
+        h.rating,
+        h.tierId,
+        h.divisionId,
+      );
+    for (const r of data.seasonResults)
+      run(
+        `INSERT INTO season_result
+           (season, playlist_id, rating, tier_id, division_id, matches_played, season_peak)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        r.season,
+        r.playlistId,
+        r.rating,
+        r.tierId,
+        r.divisionId,
+        r.matchesPlayed,
+        r.seasonPeak,
+      );
+    for (const p of data.allTimePeaks)
+      run(
+        `INSERT INTO all_time_peak (playlist_id, rating, tier_id, division_id, season)
+         VALUES (?, ?, ?, ?, ?)`,
+        p.playlistId,
+        p.rating,
+        p.tierId,
+        p.divisionId,
+        p.season,
+      );
+  });
+}
+
+/** Seeds the demo rows when the database has no sync yet. Returns whether it did. */
+export function ensureDemoData(db: Db): boolean {
+  const row = db.prepare('SELECT count(*) AS n FROM sync').get() as { n: number };
+  if (row.n > 0) return false;
+  seedDemo(db);
+  return true;
+}
