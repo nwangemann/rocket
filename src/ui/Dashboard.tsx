@@ -5,7 +5,8 @@ import type { LifetimeDay } from '../core/api/types.ts';
 import { playlistName } from '../core/tracker/constants.ts';
 import { rankEvents } from '../core/analytics/rankEvents.ts';
 import { DayDrawer } from './DayDrawer.tsx';
-import { dayDetails } from './dayLogic.ts';
+import { dayDetails, type Opener } from './dayLogic.ts';
+import { Heatmap } from './Heatmap.tsx';
 import { LifetimeTiles } from './LifetimeTiles.tsx';
 import { SeasonsTable } from './SeasonsTable.tsx';
 import { ChartPanel } from './ChartPanel.tsx';
@@ -30,7 +31,7 @@ function Overview({ tiles }: { tiles: readonly Tile[] }) {
 
 type DrawerProps = {
   date: string;
-  opener: HTMLElement | null;
+  opener: Opener | null;
   playlist: string;
   points: readonly DailyPoint[];
   lifetime: readonly LifetimeDay[];
@@ -73,7 +74,7 @@ type Props = {
 export function Dashboard({ syncKey }: Props) {
   const [playlistId, setPlaylistId] = useState(() => playlistFromSearch(window.location.search));
 
-  const [day, setDay] = useState<{ date: string; opener: HTMLElement | null } | null>(null);
+  const [day, setDay] = useState<{ date: string; opener: Opener | null } | null>(null);
 
   const select = useCallback((id: number) => {
     setDay(null);
@@ -123,6 +124,11 @@ export function Dashboard({ syncKey }: Props) {
               playlistName={playlistName(playlistId)}
               points={series.data.points}
               seasonMarkers={series.data.seasonMarkers}
+              onPickDay={(date, opener) => setDay({ date, opener })}
+            />
+            <Heatmap
+              playlistName={playlistName(playlistId)}
+              points={series.data.points}
               onPickDay={(date, opener) => setDay({ date, opener })}
             />
             <SeasonsTable

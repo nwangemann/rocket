@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
-import type { DayDetails } from './dayLogic.ts';
+import type { DayDetails, Opener } from './dayLogic.ts';
 import { dayText } from './crosshair.ts';
 import { RankBadge } from './RankBadge.tsx';
 import { signed, toneOf, rankText } from './tilesLogic.ts';
@@ -11,7 +11,7 @@ type Props = {
   /** Whether the lifetime counts have loaded; they are not needed to show the day. */
   lifetimeReady: boolean;
   /** Where focus goes when the drawer closes: the chart or the heatmap cell that opened it. */
-  returnTo: HTMLElement | null;
+  returnTo: Opener | null;
   onClose: () => void;
   onSelect: (date: string) => void;
 };

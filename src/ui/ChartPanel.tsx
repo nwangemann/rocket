@@ -5,6 +5,7 @@ import type { DailyPoint } from '../core/analytics/types.ts';
 import type { SeasonMarker } from '../core/api/types.ts';
 import { DEFAULT_RANGE, MODES, RANGES, type ChartMode, type Range } from './chartData.ts';
 import { ChartTooltip } from './ChartTooltip.tsx';
+import type { Opener } from './dayLogic.ts';
 import { snapPoint, trendBy, type Hover } from './crosshair.ts';
 import { DrawdownChart } from './DrawdownChart.tsx';
 import { linkCharts } from './linkCharts.ts';
@@ -19,7 +20,7 @@ type Props = {
   points: readonly DailyPoint[];
   seasonMarkers: readonly SeasonMarker[];
   /** A click on the charts: the day to open, and the element to give focus back to. */
-  onPickDay: (date: string, opener: HTMLElement | null) => void;
+  onPickDay: (date: string, opener: Opener | null) => void;
 };
 
 export function ChartPanel({ playlistName, points, seasonMarkers, onPickDay }: Props) {

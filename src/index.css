@@ -1317,3 +1317,103 @@ table.seasons th.num {
   color: var(--text-dim);
   font-size: 0.72rem;
 }
+
+/* Calendar heatmap. */
+.heatmap-note {
+  margin: 0 0 0.75rem;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  text-wrap: pretty;
+}
+
+.heatmap {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.heat-label {
+  fill: var(--text-dim);
+  font-family: var(--font-body);
+  font-size: 8px;
+}
+
+.heat-cell {
+  cursor: pointer;
+  outline: none;
+}
+
+.heat-cell path,
+.heatmap-legend path {
+  pointer-events: all;
+  stroke: transparent;
+  stroke-width: 1.5;
+  transition: stroke 120ms;
+}
+
+.heat-up path,
+path.heat-up {
+  fill: var(--blue);
+}
+
+.heat-down path,
+path.heat-down {
+  fill: var(--orange);
+}
+
+.heat-flat path {
+  fill: var(--text-dim);
+  fill-opacity: 0.4;
+}
+
+.heat-start path {
+  fill: var(--bg-2);
+  stroke: var(--text-dim);
+}
+
+.heat-none path,
+path.heat-none {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.heat-none {
+  cursor: default;
+}
+
+.heat-cell:hover path,
+.heat-cell:focus-visible path {
+  stroke: var(--boost);
+  stroke-width: 2;
+}
+
+.heatmap-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin-top: 0.5rem;
+}
+
+.heatmap-readout {
+  min-width: 15rem;
+  margin: 0;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.heatmap-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.35rem;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+}
+
+.heatmap-cap {
+  margin-left: 0.75rem;
+}

@@ -6,6 +6,9 @@ import type { LifetimeDay } from '../core/api/types.ts';
 import { eventNames } from './eventData.ts';
 import { addDays } from '../core/analytics/dates.ts';
 
+/** Anything that can take focus back when the drawer closes: a chart area or a heatmap cell. */
+export type Opener = { focus: () => void };
+
 export type StatChange = { id: string; label: string; change: number };
 
 export type DayDetails = {

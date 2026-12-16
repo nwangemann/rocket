@@ -32,7 +32,8 @@ test('a click on the chart opens the day drawer; it steps between days, closes w
   await expect(page.locator('.chart-stack')).toBeFocused();
 
   // The backdrop closes it too.
-  await page.mouse.move(box.x + box.width * 0.4, box.y + 140);
+  await page.mouse.move(box.x + box.width * 0.4, box.y - 30);
+  await page.mouse.move(box.x + box.width * 0.4, box.y + 140, { steps: 5 });
   await page.mouse.move(box.x + box.width * 0.4, box.y + 150, { steps: 3 });
   await page.mouse.down();
   await page.mouse.up();
