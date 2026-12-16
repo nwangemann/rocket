@@ -1,10 +1,10 @@
 import { spawn } from 'node:child_process';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
-import type { Status, SyncPlan } from '../src/core/api/types.ts';
+import type { LifetimeDay, Status, SyncPlan } from '../src/core/api/types.ts';
 import { MIN_COLLECTOR_VERSION, profileUrl, type Config } from './config.ts';
 import type { Db } from './db.ts';
 import { IngestError, ingest, type IngestVia } from './ingest.ts';
-import { lastSync, missingSeasons, overview } from './overview.ts';
+import { lastSync, lifetimeRows, missingSeasons, overview } from './overview.ts';
 import { dailySeries, seasonMarkers } from './series.ts';
 
 /** The one page allowed to call `/sync/plan` and `/ingest` from a browser (design section 8). */
@@ -69,6 +69,8 @@ export function registerRoutes(app: FastifyInstance, deps: Deps): void {
       return reply.code(status).send({ error: (error as Error).message });
     return reply.code(500).send({ error: 'Internal error' });
   });
+
+  app.get('/api/lifetime', async (): Promise<LifetimeDay[]> => lifetimeRows(db));
 
   app.get('/api/status', async (): Promise<Status> => {
     const last = lastSync(db);

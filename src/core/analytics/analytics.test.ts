@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bollinger } from './bollinger.ts';
 import { candles } from './candles.ts';
 import { addDays, daysBetween, isoWeekStart, monthStart } from './dates.ts';
+import { dailyChanges } from './dailyChanges.ts';
 import { drawdown } from './drawdown.ts';
 import { ema } from './ema.ts';
 import { series, WORKED } from './fixture.ts';
@@ -287,5 +288,22 @@ describe('rankEvents (worked example, design section 13)', () => {
   it('does not call an equal rating a new high', () => {
     const flat = WORKED.map((p, i) => ({ ...p, rating: i === 1 ? 1000 : p.rating }));
     expect(rankEvents(flat.slice(0, 2))).toEqual([]);
+  });
+});
+
+describe('dailyChanges (worked example)', () => {
+  it('gives the change and the gap in days for every point after the first', () => {
+    expect(dailyChanges(WORKED)).toEqual([
+      { date: '2026-01-06', change: 9, gapDays: 1 },
+      { date: '2026-01-08', change: -18, gapDays: 2 },
+      { date: '2026-01-12', change: 9, gapDays: 4 },
+      { date: '2026-01-14', change: 18, gapDays: 2 },
+      { date: '2026-01-20', change: -8, gapDays: 6 },
+    ]);
+  });
+
+  it('is empty for fewer than two points', () => {
+    expect(dailyChanges([])).toEqual([]);
+    expect(dailyChanges(WORKED.slice(0, 1))).toEqual([]);
   });
 });

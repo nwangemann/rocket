@@ -19,12 +19,14 @@ type Props = {
   onChart?: (chart: IChartApi | null) => void;
   hover: Hover | null;
   onHover: (hover: Hover | null) => void;
+  /** A click on a point or a candle: the day under it. */
+  onPick?: (date: string) => void;
 };
 
 export const DRAWDOWN_HEIGHT = 170;
 
 /** Distance below the running peak, as an area under zero. Its time axis is linked to the main chart. */
-export function DrawdownChart({ points, range, onChart, hover, onHover }: Props) {
+export function DrawdownChart({ points, range, onChart, hover, onHover, onPick }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<'Baseline'> | null>(null);
@@ -33,9 +35,11 @@ export function DrawdownChart({ points, range, onChart, hover, onHover }: Props)
   const shown = useRef(false);
   const report = useRef(onChart);
   const hoverOut = useRef(onHover);
+  const pickOut = useRef(onPick);
   useEffect(() => {
     report.current = onChart;
     hoverOut.current = onHover;
+    pickOut.current = onPick;
   });
 
   useEffect(() => {
@@ -78,8 +82,13 @@ export function DrawdownChart({ points, range, onChart, hover, onHover }: Props)
         });
     };
     chart.subscribeCrosshairMove(onMove);
+    const onClick = (param: MouseEventParams<Time>) => {
+      if (typeof param.time === 'string' && param.point) pickOut.current?.(param.time);
+    };
+    chart.subscribeClick(onClick);
     return () => {
       chart.unsubscribeCrosshairMove(onMove);
+      chart.unsubscribeClick(onClick);
       chartRef.current = null;
       report.current?.(null);
       chart.remove();

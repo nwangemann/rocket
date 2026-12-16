@@ -69,3 +69,5 @@ export type RankEvent = {
   tierId: number | null;
   divisionId: number | null;
 };
+
+export type DailyChange = { date: string; change: number; gapDays: number };

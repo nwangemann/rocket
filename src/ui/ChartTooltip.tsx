@@ -59,6 +59,7 @@ export function ChartTooltip({ hover, points, mode, events }: Props) {
           High {info.range.high} · Low {info.range.low}
         </div>
       ) : null}
+      <div className="tooltip-hint">Click for the day</div>
     </div>
   );
 }

@@ -1,4 +1,10 @@
-import type { Overview, OverviewSnapshot, Status, SyncVia } from '../src/core/api/types.ts';
+import type {
+  LifetimeDay,
+  Overview,
+  OverviewSnapshot,
+  Status,
+  SyncVia,
+} from '../src/core/api/types.ts';
 import type { AllTimePeakRow, LifetimeRow, SeasonResultRow } from '../src/core/tracker/types.ts';
 import type { Db } from './db.ts';
 
@@ -48,6 +54,26 @@ function latestLifetime(db: Db): Overview['lifetime'] {
     rewardWins: r.reward_wins as number | null,
   };
   return { ...lifetime, localDate: r.local_date as string };
+}
+
+/** One row per sync with the lifetime counts the day drawer compares, ascending. */
+export function lifetimeRows(db: Db): LifetimeDay[] {
+  return (
+    db
+      .prepare(
+        `SELECT sync.local_date AS local_date, l.wins, l.goals, l.mvps, l.saves, l.assists, l.shots
+         FROM lifetime l JOIN sync ON sync.id = l.sync_id ORDER BY l.sync_id`,
+      )
+      .all() as Row[]
+  ).map((r) => ({
+    localDate: r.local_date as string,
+    wins: r.wins as number | null,
+    goals: r.goals as number | null,
+    mvps: r.mvps as number | null,
+    saves: r.saves as number | null,
+    assists: r.assists as number | null,
+    shots: r.shots as number | null,
+  }));
 }
 
 function allTimePeaks(db: Db): AllTimePeakRow[] {

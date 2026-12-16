@@ -58,6 +58,8 @@ type Props = {
   handle?: Ref<RatingChartHandle>;
   hover: Hover | null;
   onHover: (hover: Hover | null) => void;
+  /** A click on a point or a candle: the day under it. */
+  onPick?: (date: string) => void;
 };
 
 export type RatingChartHandle = { place: (date: string) => { y: number | null; height: number } };
@@ -86,6 +88,7 @@ export function RatingChart({
   handle,
   hover,
   onHover,
+  onPick,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -97,9 +100,11 @@ export function RatingChart({
   const latest = useRef({ points, mode });
   const report = useRef(onChart);
   const hoverOut = useRef(onHover);
+  const pickOut = useRef(onPick);
   useEffect(() => {
     report.current = onChart;
     hoverOut.current = onHover;
+    pickOut.current = onPick;
     latest.current = { points, mode };
   });
   useImperativeHandle(handle, () => ({
@@ -152,8 +157,13 @@ export function RatingChart({
         });
     };
     chart.subscribeCrosshairMove(onMove);
+    const onClick = (param: MouseEventParams<Time>) => {
+      if (typeof param.time === 'string' && param.point) pickOut.current?.(param.time);
+    };
+    chart.subscribeClick(onClick);
     return () => {
       chart.unsubscribeCrosshairMove(onMove);
+      chart.unsubscribeClick(onClick);
       chartRef.current = null;
       mainRef.current = null;
       seriesRef.current = [];

@@ -17,3 +17,4 @@
 - Chart skin: gradient area and glow under the rating line, tier floors in tier colours, and one shared crosshair and tooltip across the rating and drawdown charts.
 - Rank events (up, down, new high) and a rank journey ribbon on the rating chart, with an Events toggle.
 - Navigator strip under the rating chart: a draggable, resizable window that sets the visible range, follows the range buttons and works from the keyboard.
+- Day drawer: click a point on either chart for that day's rating, rank, change, matches and lifetime changes, with previous and next day, Escape and focus return. New `GET /lifetime` route.

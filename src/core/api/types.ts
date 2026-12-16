@@ -40,3 +40,14 @@ export type Overview = {
   allTimePeaks: AllTimePeakRow[];
   seasonResults: SeasonResultRow[];
 };
+
+/** The lifetime counts of one sync, for the day drawer (`GET /api/lifetime`, one row per sync). */
+export type LifetimeDay = {
+  localDate: string;
+  wins: number | null;
+  goals: number | null;
+  mvps: number | null;
+  saves: number | null;
+  assists: number | null;
+  shots: number | null;
+};

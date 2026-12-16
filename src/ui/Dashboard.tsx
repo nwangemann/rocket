@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getOverview, getSeries } from '../api.ts';
+import { getLifetime, getOverview, getSeries } from '../api.ts';
+import type { DailyPoint } from '../core/analytics/types.ts';
+import type { LifetimeDay } from '../core/api/types.ts';
 import { playlistName } from '../core/tracker/constants.ts';
+import { rankEvents } from '../core/analytics/rankEvents.ts';
+import { DayDrawer } from './DayDrawer.tsx';
+import { dayDetails } from './dayLogic.ts';
 import { LifetimeTiles } from './LifetimeTiles.tsx';
 import { SeasonsTable } from './SeasonsTable.tsx';
 import { ChartPanel } from './ChartPanel.tsx';
@@ -23,6 +28,41 @@ function Overview({ tiles }: { tiles: readonly Tile[] }) {
   );
 }
 
+type DrawerProps = {
+  date: string;
+  opener: HTMLElement | null;
+  playlist: string;
+  points: readonly DailyPoint[];
+  lifetime: readonly LifetimeDay[];
+  lifetimeReady: boolean;
+  onClose: () => void;
+  onSelect: (date: string) => void;
+};
+
+/** The day drawer for a date of the series; nothing when the date is not a point. */
+function DrawerFor({
+  date,
+  opener,
+  playlist,
+  points,
+  lifetime,
+  lifetimeReady,
+  onClose,
+  onSelect,
+}: DrawerProps) {
+  const details = dayDetails(points, lifetime, rankEvents(points), date);
+  return details ? (
+    <DayDrawer
+      details={details}
+      playlistName={playlist}
+      lifetimeReady={lifetimeReady}
+      returnTo={opener}
+      onClose={onClose}
+      onSelect={onSelect}
+    />
+  ) : null;
+}
+
 const PANEL_ID = 'playlist-panel';
 
 type Props = {
@@ -33,7 +73,10 @@ type Props = {
 export function Dashboard({ syncKey }: Props) {
   const [playlistId, setPlaylistId] = useState(() => playlistFromSearch(window.location.search));
 
+  const [day, setDay] = useState<{ date: string; opener: HTMLElement | null } | null>(null);
+
   const select = useCallback((id: number) => {
+    setDay(null);
     window.history.pushState(null, '', `${window.location.pathname}${searchFor(id)}`);
     setPlaylistId(id);
   }, []);
@@ -46,6 +89,7 @@ export function Dashboard({ syncKey }: Props) {
   }, []);
 
   const overview = useLoad(syncKey, getOverview);
+  const lifetime = useLoad(syncKey, getLifetime);
   const series = useLoad(`${syncKey}:${playlistId}`, () => getSeries(playlistId));
 
   const withData =
@@ -79,11 +123,24 @@ export function Dashboard({ syncKey }: Props) {
               playlistName={playlistName(playlistId)}
               points={series.data.points}
               seasonMarkers={series.data.seasonMarkers}
+              onPickDay={(date, opener) => setDay({ date, opener })}
             />
             <SeasonsTable
               playlistName={playlistName(playlistId)}
               rows={seasonRows(overview.data.seasonResults, playlistId)}
             />
+            {day ? (
+              <DrawerFor
+                date={day.date}
+                opener={day.opener}
+                playlist={playlistName(playlistId)}
+                points={series.data.points}
+                lifetime={lifetime.state === 'ready' ? lifetime.data : []}
+                lifetimeReady={lifetime.state !== 'loading'}
+                onClose={() => setDay(null)}
+                onSelect={(date) => setDay({ date, opener: day.opener })}
+              />
+            ) : null}
           </>
         ) : null}
       </div>

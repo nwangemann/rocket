@@ -5,7 +5,7 @@ import type { DailyPoint } from '../core/analytics/types.ts';
 import type { SeasonMarker } from '../core/api/types.ts';
 import { DEFAULT_RANGE, MODES, RANGES, type ChartMode, type Range } from './chartData.ts';
 import { ChartTooltip } from './ChartTooltip.tsx';
-import { trendBy, type Hover } from './crosshair.ts';
+import { snapPoint, trendBy, type Hover } from './crosshair.ts';
 import { DrawdownChart } from './DrawdownChart.tsx';
 import { linkCharts } from './linkCharts.ts';
 import { Navigator } from './Navigator.tsx';
@@ -18,9 +18,11 @@ type Props = {
   playlistName: string;
   points: readonly DailyPoint[];
   seasonMarkers: readonly SeasonMarker[];
+  /** A click on the charts: the day to open, and the element to give focus back to. */
+  onPickDay: (date: string, opener: HTMLElement | null) => void;
 };
 
-export function ChartPanel({ playlistName, points, seasonMarkers }: Props) {
+export function ChartPanel({ playlistName, points, seasonMarkers, onPickDay }: Props) {
   const [range, setRange] = useState<Range | null>(DEFAULT_RANGE);
   const [mode, setMode] = useState<ChartMode>('line');
   const [showBands, setShowBands] = useState(false);
@@ -33,6 +35,14 @@ export function ChartPanel({ playlistName, points, seasonMarkers }: Props) {
   const events = useMemo(() => rankEvents(points), [points]);
   const [hover, setHover] = useState<Hover | null>(null);
   // Both charts report the mouse; one day is shared and one tooltip shows it.
+  const stack = useRef<HTMLDivElement>(null);
+  const pick = useCallback(
+    (date: string) => {
+      const day = snapPoint(points, date);
+      if (day) onPickDay(day.date, stack.current);
+    },
+    [points, onPickDay],
+  );
   const mainHandle = useRef<RatingChartHandle>(null);
   const onHover = useCallback(
     (raw: Hover | null) => {
@@ -102,7 +112,7 @@ export function ChartPanel({ playlistName, points, seasonMarkers }: Props) {
           </Choice>
         </div>
       </div>
-      <div className="chart-stack">
+      <div ref={stack} className="chart-stack" tabIndex={-1}>
         <RatingChart
           playlistName={playlistName}
           points={points}
@@ -119,6 +129,7 @@ export function ChartPanel({ playlistName, points, seasonMarkers }: Props) {
           handle={mainHandle}
           hover={hover}
           onHover={onHover}
+          onPick={pick}
         />
         <Navigator chart={main} points={points} onChange={() => setRange(null)} />
         <h3 className="chart-heading">Drawdown from peak</h3>
@@ -128,6 +139,7 @@ export function ChartPanel({ playlistName, points, seasonMarkers }: Props) {
           onChart={setDrawdown}
           hover={hover}
           onHover={onHover}
+          onPick={pick}
         />
         <ChartTooltip hover={hover} points={points} mode={mode} events={events} />
       </div>

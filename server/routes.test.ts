@@ -318,6 +318,32 @@ describe('GET /api/overview', () => {
   });
 });
 
+describe('GET /api/lifetime', () => {
+  it('is empty before any sync', async () => {
+    const res = await app.inject('/api/lifetime');
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual([]);
+  });
+
+  it('returns one row per sync, ascending, with the lifetime counts', async () => {
+    await post('/api/ingest', payload());
+    clock = new Date('2026-12-17T10:00:00.000Z');
+    await post('/api/ingest', payload());
+    const rows = (await app.inject('/api/lifetime')).json();
+    expect(rows).toHaveLength(2);
+    expect(rows.map((r: any) => r.localDate)).toEqual(['2026-12-16', '2026-12-17']);
+    expect(Object.keys(rows[0]).toSorted()).toEqual(
+      ['assists', 'goals', 'localDate', 'mvps', 'saves', 'shots', 'wins'].toSorted(),
+    );
+    expect(rows[0].goals).toBeTypeOf('number');
+  });
+
+  it('has no CORS header: it is for the app only', async () => {
+    const res = await app.inject({ url: '/api/lifetime', headers: { origin: TRACKER_ORIGIN } });
+    expect(res.headers['access-control-allow-origin']).toBeUndefined();
+  });
+});
+
 describe('rebuild', () => {
   it('replays the raw folders into a fresh database', async () => {
     await post('/api/ingest', payload());
