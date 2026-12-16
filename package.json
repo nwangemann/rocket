@@ -20,7 +20,9 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test --trace off",
     "docs:check": "node scripts/docs-check.mjs",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run docs:check",
+    "bookmarklet": "node scripts/build-bookmarklet.ts",
+    "bookmarklet:check": "node scripts/build-bookmarklet.ts --check",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run docs:check && npm run bookmarklet:check",
     "prepare": "husky || true"
   },
   "dependencies": {

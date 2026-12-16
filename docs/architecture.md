@@ -40,3 +40,7 @@ Vitest for unit tests next to the code, Playwright for browser tests against the
 `server/config.ts` reads `.env` and the demo flag. `server/routes.ts` builds the Fastify app (`buildApp`) from injected dependencies: the database, the config, a clock and the function that opens a browser. `server/overview.ts` holds the read queries for `/status` and `/overview` and the missing-season query for `/sync/plan`; `server/series.ts` builds the daily series. `server/rebuild.ts` replays `data/raw/` into a fresh database. The response types are in `src/core/api/types.ts`, shared with the UI.
 
 The demo generator is in `src/core/demo/generate.ts` (pure); `server/seed.ts` writes its rows into the database.
+
+## Collector
+
+`src/collector/` is the bookmarklet and imports nothing from outside its folder. `collect(env)` reads the profile, history and sessions from the open Tracker page, asks `/sync/plan` which past seasons are missing (collecting none when the server cannot be reached), reads those 300 ms apart, and POSTs the payload to `/ingest`. A failed season or history request is stored as `{ "error": … }`; a failed profile stops the sync. When the POST fails, the same payload is saved as `rocket-sync-<time>.json` for the Import file control. A 426 answer gives the update message.

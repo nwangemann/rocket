@@ -60,3 +60,9 @@ Only `/sync/plan` and `/ingest` answer CORS, for `https://rocketleague.tracker.n
 ## Demo data
 
 `src/core/demo/generate.ts` produces rows for every table for `DemoPlayer` from a seed: 400 days ending 2026-12-15, about 60% of days active per playlist (1v1, 2v2, 3v3, casual), a random walk of 3 to 9 rating points per match with a slight upward drift, and a synthetic ladder (tier `t` starts at `100 + 60 t`, four divisions each). Twelve past seasons of results and the all-time peaks are included. The last 90 days also have sync rows; earlier days have Tracker history only, so both sources show in the series. `npm run demo` seeds `data/demo.db` when the file is missing or has no sync; the same data feeds the browser tests and README screenshots.
+
+## The bookmarklet
+
+The collector's source is `src/collector/` (`collector.ts` holds the logic and takes everything from an injected environment; `main.ts` wires it to the page). `npm run bookmarklet` bundles it into one minified script with Vite and writes the `javascript:` link to `src/ui/bookmarklet.generated.ts`, with the API address `http://127.0.0.1:3100/api` fixed in. The file is committed, and `npm run check` fails (`bookmarklet:check`) when it no longer matches the source: run `npm run bookmarklet` and commit the result. Raising `COLLECTOR_VERSION` together with the server's `MIN_COLLECTOR_VERSION` makes old bookmarks show "Update the Rocket Sync bookmark from the app."
+
+The collector tests use a fake `fetch`; nothing in the test suite contacts Tracker Network.
