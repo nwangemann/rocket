@@ -1,35 +1,48 @@
 import {
+  CandlestickSeries,
   ColorType,
+  HistogramSeries,
   LineSeries,
   LineStyle,
   createChart,
   createSeriesMarkers,
   type IChartApi,
   type ISeriesApi,
+  type SeriesType,
 } from 'lightweight-charts';
 import { useEffect, useRef } from 'react';
 import { tierFloors } from '../core/analytics/tierFloors.ts';
 import type { DailyPoint } from '../core/analytics/types.ts';
 import type { SeasonMarker } from '../core/api/types.ts';
 import {
+  bandLines,
+  candleData,
   chartSummary,
   floorLabel,
   maLine,
   ratingLine,
+  seasonCandleMarkers,
   seasonChartMarkers,
   visibleRange,
+  type ChartMarker,
+  type ChartMode,
+  type LinePoint,
   type Range,
 } from './chartData.ts';
-import { CHART_COLORS } from './chartTheme.ts';
+import { CHART_COLORS, PRICE_SCALE_WIDTH } from './chartTheme.ts';
 
 type Props = {
   playlistName: string;
   points: readonly DailyPoint[];
   seasonMarkers: readonly SeasonMarker[];
   range: Range;
+  mode: ChartMode;
   showMa7: boolean;
   showMa30: boolean;
+  showBands: boolean;
   showFloors: boolean;
+  /** Called with the chart once it exists, and with null when it is removed. */
+  onChart?: (chart: IChartApi | null) => void;
 };
 
 export const CHART_HEIGHT = 420;
@@ -37,20 +50,28 @@ export const CHART_HEIGHT = 420;
 const WHOLE = { type: 'price', precision: 0, minMove: 1 } as const;
 
 /**
- * One chart instance for the life of the component. The series are rebuilt when the data or a
- * toggle changes, and the view is set from the range; the chart is removed on unmount.
+ * One chart instance for the life of the component. The series are rebuilt when the data, the
+ * mode or a toggle changes, and the view is set from the range; the chart is removed on unmount.
  */
 export function RatingChart({
   playlistName,
   points,
   seasonMarkers,
   range,
+  mode,
   showMa7,
   showMa30,
+  showBands,
   showFloors,
+  onChart,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
+  const seriesRef = useRef<ISeriesApi<SeriesType>[]>([]);
+  const report = useRef(onChart);
+  useEffect(() => {
+    report.current = onChart;
+  });
 
   useEffect(() => {
     const element = container.current;
@@ -67,12 +88,15 @@ export function RatingChart({
         vertLines: { color: CHART_COLORS.grid },
         horzLines: { color: CHART_COLORS.grid },
       },
-      rightPriceScale: { borderColor: CHART_COLORS.grid },
+      rightPriceScale: { borderColor: CHART_COLORS.grid, minimumWidth: PRICE_SCALE_WIDTH },
       timeScale: { borderColor: CHART_COLORS.grid },
     });
     chartRef.current = chart;
+    report.current?.(chart);
     return () => {
       chartRef.current = null;
+      seriesRef.current = [];
+      report.current?.(null);
       chart.remove();
     };
   }, []);
@@ -80,20 +104,62 @@ export function RatingChart({
   useEffect(() => {
     const chart = chartRef.current;
     if (!chart) return;
-    const created: ISeriesApi<'Line'>[] = [];
+    const created: ISeriesApi<SeriesType>[] = [];
+    // The view is kept in time, not in bar positions, which move when the series change.
+    const kept = chart.timeScale().getVisibleRange();
 
-    const main = chart.addSeries(LineSeries, {
-      color: CHART_COLORS.line,
-      lineWidth: 2,
-      priceLineVisible: false,
-      priceFormat: WHOLE,
-      title: 'Rating',
-    });
-    main.setData(ratingLine(points));
+    let main: ISeriesApi<'Line'> | ISeriesApi<'Candlestick'>;
+    let markers: ChartMarker[];
+    if (mode === 'line') {
+      main = chart.addSeries(LineSeries, {
+        color: CHART_COLORS.line,
+        lineWidth: 2,
+        priceLineVisible: false,
+        priceFormat: WHOLE,
+        title: 'Rating',
+      });
+      main.setData(ratingLine(points));
+      markers = seasonChartMarkers(seasonMarkers, points);
+      chart.priceScale('right').applyOptions({ scaleMargins: { top: 0.1, bottom: 0.1 } });
+    } else {
+      const { bars, activity } = candleData(points, mode);
+      main = chart.addSeries(CandlestickSeries, {
+        upColor: CHART_COLORS.up,
+        downColor: CHART_COLORS.down,
+        borderUpColor: CHART_COLORS.up,
+        borderDownColor: CHART_COLORS.down,
+        wickUpColor: CHART_COLORS.up,
+        wickDownColor: CHART_COLORS.down,
+        priceLineVisible: false,
+        priceFormat: WHOLE,
+        title: 'Rating',
+      });
+      main.setData(bars);
+      markers = seasonCandleMarkers(seasonMarkers, bars);
+      // The histogram of active days sits in the bottom fifth, on a scale of its own.
+      const histogram = chart.addSeries(HistogramSeries, {
+        color: CHART_COLORS.activity,
+        priceScaleId: 'activity',
+        priceLineVisible: false,
+        lastValueVisible: false,
+        priceFormat: { type: 'volume' },
+        title: 'Active days',
+      });
+      histogram.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+      histogram.setData(activity);
+      created.push(histogram);
+      chart.priceScale('right').applyOptions({ scaleMargins: { top: 0.1, bottom: 0.22 } });
+    }
     created.push(main);
 
-    if (showMa7) created.push(movingAverage(chart, points, 7, CHART_COLORS.ma7));
-    if (showMa30) created.push(movingAverage(chart, points, 30, CHART_COLORS.ma30));
+    if (showMa7) created.push(overlay(chart, maLine(points, 7), CHART_COLORS.ma7, 'MA 7'));
+    if (showMa30) created.push(overlay(chart, maLine(points, 30), CHART_COLORS.ma30, 'MA 30'));
+    if (showBands) {
+      const bands = bandLines(points);
+      created.push(overlay(chart, bands.upper, CHART_COLORS.band, 'Upper band', true));
+      created.push(overlay(chart, bands.mean, CHART_COLORS.band, 'Band mean', false));
+      created.push(overlay(chart, bands.lower, CHART_COLORS.band, 'Lower band', true));
+    }
 
     if (showFloors)
       for (const floor of tierFloors(points))
@@ -110,7 +176,7 @@ export function RatingChart({
 
     createSeriesMarkers(
       main,
-      seasonChartMarkers(seasonMarkers, points).map(({ time, text }) => ({
+      markers.map(({ time, text }) => ({
         time,
         text,
         position: 'aboveBar' as const,
@@ -119,11 +185,11 @@ export function RatingChart({
       })),
     );
 
-    return () => {
-      // The chart may already be gone: on unmount its own clean-up runs first.
-      if (chartRef.current === chart) for (const series of created) chart.removeSeries(series);
-    };
-  }, [points, seasonMarkers, showMa7, showMa30, showFloors]);
+    // The old series go only after the new ones exist: a chart left with no series forgets its view.
+    for (const old of seriesRef.current) chart.removeSeries(old);
+    seriesRef.current = created;
+    if (kept) chart.timeScale().setVisibleRange(kept);
+  }, [points, seasonMarkers, mode, showMa7, showMa30, showBands, showFloors]);
 
   useEffect(() => {
     const chart = chartRef.current;
@@ -142,21 +208,24 @@ export function RatingChart({
   );
 }
 
-function movingAverage(
+/** A thin line over the main series. Dotted for the outer bands. */
+function overlay(
   chart: IChartApi,
-  points: readonly DailyPoint[],
-  n: number,
+  data: LinePoint[],
   color: string,
+  title: string,
+  dotted = false,
 ): ISeriesApi<'Line'> {
   const series = chart.addSeries(LineSeries, {
     color,
     lineWidth: 1,
+    lineStyle: dotted ? LineStyle.Dotted : LineStyle.Solid,
     priceLineVisible: false,
     priceFormat: WHOLE,
     lastValueVisible: false,
     crosshairMarkerVisible: false,
-    title: `MA ${n}`,
+    title,
   });
-  series.setData(maLine(points, n));
+  series.setData(data);
   return series;
 }

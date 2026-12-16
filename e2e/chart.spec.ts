@@ -38,3 +38,27 @@ test('the rating chart draws, keeps its attribution link and has range and overl
   await expect(page.getByRole('img', { name: /1v1 rating chart/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('the chart modes, the bands toggle and the drawdown chart work without errors', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+
+  await page.goto('/');
+  await expect(page.getByRole('img', { name: /Drawdown chart/ })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Line' })).toBeChecked();
+
+  for (const mode of ['Weekly candles', 'Monthly candles', 'Line']) {
+    await page.getByRole('radio', { name: mode }).check();
+    await expect(page.getByRole('radio', { name: mode })).toBeChecked();
+    await page.getByRole('checkbox', { name: 'Bands' }).check();
+    await page.getByRole('button', { name: 'All', exact: true }).click();
+    await page.getByRole('checkbox', { name: 'Bands' }).uncheck();
+  }
+  await expect(page.locator('.chart canvas').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});

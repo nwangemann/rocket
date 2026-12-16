@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { WORKED } from '../core/analytics/fixture.ts';
-import { chartSummary, maLine, seasonChartMarkers, visibleRange } from './chartData.ts';
+import {
+  bandLines,
+  candleData,
+  chartSummary,
+  drawdownLine,
+  maLine,
+  seasonCandleMarkers,
+  seasonChartMarkers,
+  visibleRange,
+} from './chartData.ts';
 
 describe('visibleRange', () => {
   it('counts back from the last point and never starts before the first', () => {
@@ -47,5 +56,46 @@ describe('chartSummary', () => {
   it('describes the series in words', () => {
     expect(chartSummary('3v3', WORKED)).toContain('6 active days from 2026-01-05 to 2026-01-20');
     expect(chartSummary('3v3', [])).toBe('3v3 rating chart, no data');
+  });
+});
+
+describe('candleData', () => {
+  it('gives the weekly candles and active days of the worked example', () => {
+    const { bars, activity } = candleData(WORKED, 'week');
+    expect(bars[0]).toEqual({ time: '2026-01-05', open: 1000, high: 1009, low: 991, close: 991 });
+    expect(activity.map((a) => a.value)).toEqual([3, 2, 1]);
+  });
+
+  it('gives one monthly candle', () => {
+    const { bars, activity } = candleData(WORKED, 'month');
+    expect(bars).toEqual([{ time: '2026-01-01', open: 1000, high: 1018, low: 991, close: 1010 }]);
+    expect(activity).toEqual([{ time: '2026-01-01', value: 6 }]);
+  });
+});
+
+describe('seasonCandleMarkers', () => {
+  it('sits on the candle that holds the date', () => {
+    const bars = [{ time: '2026-01-05' }, { time: '2026-01-12' }];
+    expect(
+      seasonCandleMarkers(
+        [
+          { season: 38, date: '2026-01-14' },
+          { season: 39, date: '2025-12-01' },
+        ],
+        bars,
+      ),
+    ).toEqual([{ time: '2026-01-12', text: 'Season 24' }]);
+  });
+});
+
+describe('bandLines', () => {
+  it('is empty until 20 points exist', () => {
+    expect(bandLines(WORKED).upper).toEqual([]);
+  });
+});
+
+describe('drawdownLine', () => {
+  it('is zero or below (worked example)', () => {
+    expect(drawdownLine(WORKED).map((p) => p.value)).toEqual([0, 0, -18, -9, 0, -8]);
   });
 });
