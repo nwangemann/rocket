@@ -22,8 +22,13 @@ You need Node 24 or newer.
 
 ```bash
 npm install
-npm run dev
+cp .env.example .env   # then put your platform and player name in it
+npm start              # http://localhost:5180
 ```
+
+To look around without syncing anything, run the demo player instead: `npm run demo`.
+
+To sync, drag the Rocket Sync link from the app's setup panel to your bookmarks bar, click Sync in the app, then click the bookmark on the Tracker page that opens. If the bookmark cannot reach the app, it saves a file that the app's Import file control takes.
 
 ## Docs
 

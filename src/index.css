@@ -17,3 +17,121 @@ main {
   margin: 0 auto;
   padding: 2rem 1rem;
 }
+
+:root {
+  --panel: #131a2e;
+  --line: #26304d;
+  --accent: #4d9bff;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+h2 {
+  margin-top: 0;
+  font-size: 1.1rem;
+}
+
+button,
+input,
+a.bookmark {
+  font: inherit;
+}
+
+button {
+  padding: 0.4rem 0.9rem;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #06101f;
+  font-weight: 600;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.player {
+  color: var(--muted);
+}
+
+.sync-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+.last-sync {
+  color: var(--muted);
+}
+
+.badge {
+  margin-left: auto;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 0.85rem;
+}
+
+.banner {
+  margin: 0 0 1rem;
+  padding: 0.7rem 1rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+}
+
+.banner-pending {
+  border-left-color: var(--accent);
+}
+
+.banner-stale {
+  border-left-color: #e0a030;
+}
+
+.banner-error {
+  border-left-color: #e05555;
+}
+
+.panel {
+  margin-bottom: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+a.bookmark {
+  padding: 0.15rem 0.6rem;
+  color: var(--accent);
+  border: 1px dashed var(--accent);
+  border-radius: 4px;
+}
+
+pre {
+  overflow-x: auto;
+  padding: 0.7rem;
+  background: var(--bg);
+}

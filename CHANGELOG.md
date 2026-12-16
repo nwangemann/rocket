@@ -6,3 +6,7 @@
 - Parsers for the profile, history and season responses.
 - Series maths: period change, candles, moving averages, Bollinger bands, drawdown and tier floors.
 - SQLite storage and ingest of a sync, with the daily series read back from it.
+- Local API: status, sync start and plan, ingest, import, series and overview, with demo mode and a rebuild from the stored raw files.
+- Seeded demo data for a synthetic player.
+- The Rocket Sync bookmarklet and its build.
+- App shell: header with sync controls and last-sync time, banner for pending, stale and failed syncs, setup panel with the bookmark link and file import, automatic prompt when the last sync is over 24 hours old.

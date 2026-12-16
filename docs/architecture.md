@@ -44,3 +44,7 @@ The demo generator is in `src/core/demo/generate.ts` (pure); `server/seed.ts` wr
 ## Collector
 
 `src/collector/` is the bookmarklet and imports nothing from outside its folder. `collect(env)` reads the profile, history and sessions from the open Tracker page, asks `/sync/plan` which past seasons are missing (collecting none when the server cannot be reached), reads those 300 ms apart, and POSTs the payload to `/ingest`. A failed season or history request is stored as `{ "error": … }`; a failed profile stops the sync. When the POST fails, the same payload is saved as `rocket-sync-<time>.json` for the Import file control. A 426 answer gives the update message.
+
+## Interface shell
+
+`src/api.ts` holds the typed fetch helpers. `src/ui/App.tsx` reads `/status` through `useStatus` (on load, every 10 minutes, and every 3 seconds while a sync is pending) and renders the header, the banner and the setup panel. What the banner says, the "last synced" text and the once-per-page automatic sync prompt are pure functions in `src/ui/statusLogic.ts`. Demo mode shows a "Demo data" badge in place of the sync controls. Without `ROCKET_PLAYER` the page tells the user to create `.env`. The bookmark link is set on the element directly, because React refuses `javascript:` URLs as a prop.
