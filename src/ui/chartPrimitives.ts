@@ -12,7 +12,7 @@ import type {
 } from 'lightweight-charts';
 import { CHART_COLORS, TIER_COLORS } from './chartTheme.ts';
 import type { EventMark, RibbonItem } from './eventData.ts';
-import { ribbonRuns } from './eventData.ts';
+import { labelLeft, nearAny, ribbonRuns } from './eventData.ts';
 
 type Target = Parameters<IPrimitivePaneRenderer['draw']>[0];
 
@@ -132,6 +132,8 @@ export class FloorLabels extends Plugin {
 }
 
 const MARK_SPACING = 16;
+/** Half the room a season label and its arrow take, so an event mark never sits under one. */
+const SEASON_CLEARANCE = 44;
 
 const MARK_COLORS = {
   up: CHART_COLORS.up,
@@ -143,10 +145,13 @@ const MARK_COLORS = {
 export class EventMarks extends Plugin {
   protected override readonly order = 'normal';
   private readonly marks: readonly EventMark[];
+  private readonly avoid: readonly string[];
 
-  constructor(marks: readonly EventMark[]) {
+  /** `avoid` holds chart times of season labels; no mark is drawn close to one. */
+  constructor(marks: readonly EventMark[], avoid: readonly string[] = []) {
     super();
     this.marks = marks;
+    this.avoid = avoid;
   }
 
   protected paint(target: Target, { chart, series }: Attached): void {
@@ -158,9 +163,14 @@ export class EventMarks extends Plugin {
       context.strokeStyle = CHART_COLORS.panel;
       // Marks of one kind closer than this are thinned out, so a busy stretch stays readable.
       const lastX: Record<string, number> = {};
+      const seasonXs = this.avoid.flatMap((t) => {
+        const sx = scale.timeToCoordinate(t as Time);
+        return sx === null ? [] : [sx];
+      });
       for (const { time, kind, price } of this.marks) {
         const x = scale.timeToCoordinate(time as Time);
         if (x !== null && x - (lastX[kind] ?? -Infinity) < MARK_SPACING) continue;
+        if (x !== null && nearAny(x, seasonXs, SEASON_CLEARANCE)) continue;
         const y = series.priceToCoordinate(price);
         if (x === null || y === null || x < 0 || x > mediaSize.width) continue;
         lastX[kind] = x;
@@ -230,6 +240,48 @@ export class JourneyRibbon extends Plugin {
         context.fillStyle = TIER_COLORS[run.family];
         context.globalAlpha = 0.9;
         context.fillRect(from, top, to - from, RIBBON_HEIGHT);
+      }
+      context.restore();
+    });
+  }
+}
+
+export type SeasonMark = { time: string; text: string; price: number };
+
+/** Season starts: a small arrow above the rating and the season name above it, kept inside the plot. */
+export class SeasonMarks extends Plugin {
+  protected override readonly order = 'normal';
+  private readonly marks: readonly SeasonMark[];
+
+  constructor(marks: readonly SeasonMark[]) {
+    super();
+    this.marks = marks;
+  }
+
+  protected paint(target: Target, { chart, series }: Attached): void {
+    target.useMediaCoordinateSpace(({ context, mediaSize }) => {
+      const scale = chart.timeScale();
+      context.save();
+      context.font = '600 11px Inter, system-ui, sans-serif';
+      context.textBaseline = 'bottom';
+      context.textAlign = 'left';
+      context.lineJoin = 'round';
+      context.lineWidth = 3;
+      for (const { time, text, price } of this.marks) {
+        const x = scale.timeToCoordinate(time as Time);
+        const y = series.priceToCoordinate(price);
+        if (x === null || y === null || x < 0 || x > mediaSize.width) continue;
+        context.fillStyle = CHART_COLORS.marker;
+        context.beginPath();
+        context.moveTo(x, y - 6);
+        context.lineTo(x - 5, y - 14);
+        context.lineTo(x + 5, y - 14);
+        context.closePath();
+        context.fill();
+        const left = labelLeft(x, context.measureText(text).width, mediaSize.width);
+        context.strokeStyle = CHART_COLORS.panel;
+        context.strokeText(text, left, y - 17);
+        context.fillText(text, left, y - 17);
       }
       context.restore();
     });

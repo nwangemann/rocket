@@ -90,3 +90,31 @@ export function eventNames(
   );
   return (['up', 'down', 'high'] as const).filter((k) => kinds.has(k)).map((k) => names[k]);
 }
+
+/**
+ * The events to draw. A rank up or down is kept only when the tier changed (Diamond III to
+ * Champion I), not for a move between divisions of one tier; new highs are all kept. The events
+ * themselves, with divisions, stay available for the tooltip and the day drawer.
+ */
+export function tierChangeEvents(
+  events: readonly RankEvent[],
+  points: readonly DailyPoint[],
+): RankEvent[] {
+  const index = new Map(points.map((p, i) => [p.date, i]));
+  return events.filter((e) => {
+    if (e.kind === 'high') return true;
+    const at = index.get(e.date);
+    const before = at === undefined ? undefined : points[at - 1];
+    return before !== undefined && before.tierId !== e.tierId;
+  });
+}
+
+/** Where a label of `width` starts so that it stays inside a plot of `plotWidth`, centred when it can be. */
+export function labelLeft(x: number, width: number, plotWidth: number, pad = 4): number {
+  return Math.max(pad, Math.min(x - width / 2, plotWidth - width - pad));
+}
+
+/** True when `x` is within `gap` pixels of any of `others`. */
+export function nearAny(x: number, others: readonly number[], gap: number): boolean {
+  return others.some((o) => Math.abs(o - x) < gap);
+}

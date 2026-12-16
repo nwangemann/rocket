@@ -156,9 +156,8 @@ export function ChartPanel({ playlistName, points, seasonMarkers, onPickDay }: P
       </p>
       <p className="chart-note">
         Moving averages count active days, not calendar days. Bands are 20 active days, two standard
-        deviations. Tier floors are estimated from your own history. Rank changes are counted by
-        division; markers on a busy stretch are thinned, and the tooltip lists every event of the
-        day.
+        deviations. Tier floors are estimated from your own history. Rank markers show changes of
+        tier only; the tooltip and the day panel list moves between divisions as well.
       </p>
     </Panel>
   );

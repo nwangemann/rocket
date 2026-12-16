@@ -6,7 +6,6 @@ import {
   LineSeries,
   LineStyle,
   createChart,
-  createSeriesMarkers,
   type IChartApi,
   type ISeriesApi,
   type MouseEventParams,
@@ -34,8 +33,14 @@ import {
   type LinePoint,
   type Range,
 } from './chartData.ts';
-import { EventMarks, FloorLabels, GlowLine, JourneyRibbon } from './chartPrimitives.ts';
-import { eventMarks, ribbonItems } from './eventData.ts';
+import {
+  EventMarks,
+  FloorLabels,
+  GlowLine,
+  JourneyRibbon,
+  SeasonMarks,
+} from './chartPrimitives.ts';
+import { eventMarks, ribbonItems, tierChangeEvents } from './eventData.ts';
 import { CHART_COLORS, CROSSHAIR_OPTIONS, PRICE_SCALE_WIDTH, tierColor } from './chartTheme.ts';
 import { mainTarget, type Hover } from './crosshair.ts';
 
@@ -181,6 +186,7 @@ export function RatingChart({
 
     let main: ISeriesApi<'Area'> | ISeriesApi<'Candlestick'>;
     let markers: ChartMarker[];
+    let candleTops: { time: string; top: number }[] = [];
     if (mode === 'line') {
       main = chart.addSeries(AreaSeries, {
         lineColor: CHART_COLORS.line,
@@ -212,6 +218,7 @@ export function RatingChart({
       });
       main.setData(bars);
       markers = seasonCandleMarkers(seasonMarkers, bars);
+      candleTops = bars.map((b) => ({ time: b.time, top: b.high }));
       // The histogram of active days sits in the bottom fifth, on a scale of its own.
       const histogram = chart.addSeries(HistogramSeries, {
         color: CHART_COLORS.activity,
@@ -262,17 +269,25 @@ export function RatingChart({
     }
 
     main.attachPrimitive(new JourneyRibbon(ribbonItems(points, mode)));
-    if (showEvents) main.attachPrimitive(new EventMarks(eventMarks(events, points, mode)));
-
-    createSeriesMarkers(
-      main,
-      markers.map(({ time, text }) => ({
-        time,
-        text,
-        position: 'aboveBar' as const,
-        shape: 'arrowDown' as const,
-        color: CHART_COLORS.marker,
-      })),
+    if (showEvents)
+      main.attachPrimitive(
+        new EventMarks(
+          eventMarks(tierChangeEvents(events, points), points, mode),
+          markers.map((m) => m.time),
+        ),
+      );
+    const tops = new Map(
+      (mode === 'line' ? points.map((p) => ({ time: p.date, top: p.rating })) : candleTops).map(
+        (t) => [t.time, t.top],
+      ),
+    );
+    main.attachPrimitive(
+      new SeasonMarks(
+        markers.flatMap(({ time, text }) => {
+          const price = tops.get(time);
+          return price === undefined ? [] : [{ time, text, price }];
+        }),
+      ),
     );
 
     // The old series go only after the new ones exist: a chart left with no series forgets its view.

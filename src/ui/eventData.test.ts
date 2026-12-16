@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { rankEvents } from '../core/analytics/rankEvents.ts';
 import { WORKED } from '../core/analytics/fixture.ts';
-import { eventMarks, eventNames, ribbonItems, ribbonRuns } from './eventData.ts';
+import {
+  eventMarks,
+  eventNames,
+  labelLeft,
+  nearAny,
+  ribbonItems,
+  ribbonRuns,
+  tierChangeEvents,
+} from './eventData.ts';
 
 const events = rankEvents(WORKED);
 
@@ -62,5 +70,31 @@ describe('eventNames', () => {
     expect(eventNames(events, '2026-01-14', '2026-01-15')).toEqual(['Rank up', 'New high']);
     expect(eventNames(events, '2026-01-05', '2026-01-12')).toEqual(['Rank down', 'New high']);
     expect(eventNames(events, '2026-01-15', null)).toEqual([]);
+  });
+});
+
+describe('tierChangeEvents', () => {
+  it('drops moves between divisions of one tier and keeps tier changes and highs', () => {
+    // 01-14 is division I to II of tier 15: no tier change. 01-08 and 01-12 change tier.
+    expect(tierChangeEvents(events, WORKED).map((e) => `${e.date} ${e.kind}`)).toEqual([
+      '2026-01-06 high',
+      '2026-01-08 down',
+      '2026-01-12 up',
+      '2026-01-14 high',
+    ]);
+  });
+});
+
+describe('label placement', () => {
+  it('keeps a label inside the plot', () => {
+    expect(labelLeft(100, 60, 800)).toBe(70);
+    expect(labelLeft(5, 60, 800)).toBe(4);
+    expect(labelLeft(790, 60, 800)).toBe(736);
+  });
+
+  it('finds a neighbour within the gap', () => {
+    expect(nearAny(100, [160, 300], 50)).toBe(false);
+    expect(nearAny(100, [160, 130], 50)).toBe(true);
+    expect(nearAny(100, [], 50)).toBe(false);
   });
 });
