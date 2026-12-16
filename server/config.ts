@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
 
 export type Config = {
   demo: boolean;
@@ -7,6 +8,8 @@ export type Config = {
   /** The configured player, `DemoPlayer` in demo mode, or null when unset. */
   player: string | null;
   port: number;
+  /** Holds the databases and the raw files: `data/` in the project, or `ROCKET_DATA_DIR`. */
+  dataDir: string;
   dbPath: string;
   rawRoot: string;
 };
@@ -16,6 +19,13 @@ export const MIN_COLLECTOR_VERSION = 1;
 
 export const DEMO_PLAYER = 'DemoPlayer';
 
+/** A folder from the environment: `~/` is the home folder, a relative path starts at `root`. */
+function folderFrom(value: string | undefined, root: string, fallback: string): string {
+  const path = value?.trim();
+  if (!path) return fallback;
+  return path.startsWith('~/') ? join(homedir(), path.slice(2)) : resolve(root, path);
+}
+
 /** Builds the configuration from environment variables; `root` is the project folder. */
 export function readConfig(env: Record<string, string | undefined>, root: string): Config {
   const demo = env.ROCKET_DEMO === '1';
@@ -23,13 +33,15 @@ export function readConfig(env: Record<string, string | undefined>, root: string
   const port = Number(env.ROCKET_API_PORT ?? '3100');
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw new Error(`ROCKET_API_PORT is not a valid port: ${env.ROCKET_API_PORT}`);
+  const dataDir = folderFrom(env.ROCKET_DATA_DIR, root, join(root, 'data'));
   return {
     demo,
     platform: env.ROCKET_PLATFORM?.trim() || 'epic',
     player,
     port,
-    dbPath: join(root, 'data', demo ? 'demo.db' : 'rocket.db'),
-    rawRoot: join(root, 'data', 'raw'),
+    dataDir,
+    dbPath: join(dataDir, demo ? 'demo.db' : 'rocket.db'),
+    rawRoot: join(dataDir, 'raw'),
   };
 }
 

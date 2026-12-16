@@ -24,3 +24,4 @@
 - Season shelf (cards with a Table toggle for the plain table) and keyboard shortcuts for playlist, chart type, compare and a list of keys.
 - Rank markers show tier changes only; season labels stay inside the plot; background glows no longer show an edge; demo seasons last about 90 days.
 - Load-in sequence, cross-fade between playlists, reduced-motion handling, a layout-shift free load and an accessibility scan with no violations.
+- Raw files are gzipped, an unchanged history is stored once, two syncs in the same millisecond keep separate folders, and `ROCKET_DATA_DIR` moves the data folder.

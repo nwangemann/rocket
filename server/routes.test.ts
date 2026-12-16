@@ -1,5 +1,5 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
@@ -73,6 +73,13 @@ describe('config', () => {
       dbPath: '/r/data/rocket.db',
     });
     expect(readConfig({}, '/r').player).toBeNull();
+    expect(readConfig({ ROCKET_DATA_DIR: '/elsewhere' }, '/r')).toMatchObject({
+      dataDir: '/elsewhere',
+      dbPath: '/elsewhere/rocket.db',
+      rawRoot: '/elsewhere/raw',
+    });
+    expect(readConfig({ ROCKET_DATA_DIR: 'other' }, '/r').dataDir).toBe('/r/other');
+    expect(readConfig({ ROCKET_DATA_DIR: '~/r' }, '/r').dataDir).toBe(join(homedir(), 'r'));
     expect(() => readConfig({ ROCKET_API_PORT: 'x' }, '/r')).toThrow();
   });
 });

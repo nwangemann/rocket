@@ -28,7 +28,7 @@ Unit and browser tests use the synthetic files in `fixtures/` and generated demo
 
 ## Configuration
 
-Copy `.env.example` to `.env` (git-ignored) and set the platform and player name.
+Copy `.env.example` to `.env` (git-ignored) and set the platform and player name. Optional settings: `ROCKET_API_PORT` (3100) and `ROCKET_DATA_DIR`, which moves the whole `data/` folder (databases and raw files; `~/` and paths relative to the project work).
 
 ## Running
 

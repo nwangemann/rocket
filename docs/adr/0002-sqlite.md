@@ -15,7 +15,7 @@ The raw payloads of every sync are also kept as files under `data/raw/`. They ar
 
 ## Consequences
 
-- No Docker, no server process and no extra dependency for storage; a backup is a file copy.
+- No Docker, no server process and no extra dependency for storage; a backup is a copy of the data folder.
 - One process writes at a time, which suits a single local user.
 - Postgres features are not available. Nothing here needs them: the queries are lookups by playlist and date.
 - `node:sqlite` is part of Node 24, so the minimum Node version matters.

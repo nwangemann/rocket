@@ -1,6 +1,7 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openDb, type Db } from './db.ts';
 import { IngestError, ingest, type IngestPayload } from './ingest.ts';
@@ -117,17 +118,17 @@ describe('ingest', () => {
     ingest(db, payload(), 'bookmarklet', rawRoot, options('2026-12-16T18:41:00.000Z'));
     const dir = join(rawRoot, '2026-12-16T18-41-00.000Z');
     expect(readdirSync(dir).toSorted()).toEqual([
-      'history.json',
-      'meta.json',
-      'profile.json',
-      'season-37.json',
-      'season-38.json',
-      'sessions.json',
+      'history.json.gz',
+      'meta.json.gz',
+      'profile.json.gz',
+      'season-37.json.gz',
+      'season-38.json.gz',
+      'sessions.json.gz',
     ]);
-    expect(JSON.parse(readFileSync(join(dir, 'profile.json'), 'utf8'))).toEqual(
-      fixture('profile.json'),
-    );
-    expect(JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8'))).toEqual({
+    const unzip = (name: string) =>
+      JSON.parse(gunzipSync(readFileSync(join(dir, name))).toString('utf8'));
+    expect(unzip('profile.json.gz')).toEqual(fixture('profile.json'));
+    expect(unzip('meta.json.gz')).toEqual({
       collectorVersion: 1,
       collectedAt: '2026-12-16T18:40:00.000Z',
       profilePath: '/rocket-league/profile/epic/DemoPlayer/overview',

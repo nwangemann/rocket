@@ -1,8 +1,7 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { parseHistory, parseProfile, parseSeasonSegments } from '../src/core/tracker/parse.ts';
 import type { SeasonResultRow } from '../src/core/tracker/types.ts';
 import { transaction, type Db } from './db.ts';
+import { writeRaw } from './raw.ts';
 
 export type IngestVia = 'bookmarklet' | 'file' | 'demo' | 'rebuild';
 
@@ -25,7 +24,7 @@ export type IngestOptions = {
   now?: () => Date;
   /** IANA time zone for `local_date`; default is this machine's. */
   timeZone?: string;
-  /** For a rebuild: the original receive time, and the raw folder it came from. */
+  /** For a rebuild: the original receive time, and the raw folder the payload was read from. */
   receivedAt?: string;
   rawDir?: string | null;
 };
@@ -72,22 +71,6 @@ export function localDate(at: Date, timeZone?: string): string {
   return `${part('year')}-${part('month')}-${part('day')}`;
 }
 
-function writeRaw(dir: string, body: IngestPayload): void {
-  mkdirSync(dir, { recursive: true });
-  const write = (name: string, value: unknown) =>
-    writeFileSync(join(dir, name), JSON.stringify(value, null, 2));
-  write('meta.json', {
-    collectorVersion: body.collectorVersion,
-    collectedAt: body.collectedAt,
-    profilePath: body.profilePath,
-  });
-  write('profile.json', body.payloads.profile);
-  if (body.payloads.history !== undefined) write('history.json', body.payloads.history);
-  if (body.payloads.sessions !== undefined) write('sessions.json', body.payloads.sessions);
-  for (const [season, value] of Object.entries(body.payloads.seasons ?? {}))
-    write(`season-${season}.json`, value);
-}
-
 const SEASON_RESULT_SQL = `
   INSERT INTO season_result
     (season, playlist_id, rating, tier_id, division_id, matches_played, season_peak)
@@ -115,14 +98,8 @@ export function ingest(
 
   const receivedAt = options.receivedAt ?? (options.now?.() ?? new Date()).toISOString();
   const date = localDate(new Date(receivedAt), options.timeZone);
-  const rawDir =
-    options.rawDir !== undefined
-      ? options.rawDir
-      : via === 'demo'
-        ? null
-        : receivedAt.replaceAll(':', '-');
-  if (via !== 'demo' && via !== 'rebuild' && rawDir !== null)
-    writeRaw(join(rawRoot, rawDir), payload);
+  const keepsRaw = via !== 'demo' && via !== 'rebuild';
+  const rawDir = keepsRaw ? writeRaw(rawRoot, receivedAt, payload) : (options.rawDir ?? null);
 
   const history = parseHistory(payload.payloads.history);
   const seasonRows: SeasonResultRow[] = [...profile.seasonResults];

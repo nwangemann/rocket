@@ -33,7 +33,8 @@ One package: a Vite and React page, and a small Node server that stores data in 
 SQLite through `node:sqlite` ([ADR 2](adr/0002-sqlite.md)). `migrations/001_init.sql` creates six tables: `sync` (one row per sync), `snapshot` (one row per playlist per sync), `lifetime` (one per sync), `history_point` (Tracker's daily history, upserted), `season_result` (season-end numbers, upserted) and `all_time_peak` (replaced each sync). Times are ISO 8601 UTC text and dates are `YYYY-MM-DD`.
 
 - `server/db.ts`: `openDb(path)` opens a file or `:memory:`, turns on foreign keys and applies pending migrations; `transaction(db, work)`.
-- `server/ingest.ts`: `ingest(db, payload, via, rawRoot, options)` checks the body (400 on a malformed one) and the player (422 when the profile's handle is not the configured one), writes the raw payload files under `rawRoot/<received time>/`, then stores everything in one transaction. A season that came back empty is stored as one `season_result` row with playlist id -1, so it is not requested again.
+- `server/ingest.ts`: `ingest(db, payload, via, rawRoot, options)` checks the body (400 on a malformed one) and the player (422 when the profile's handle is not the configured one), writes the raw payload files (`server/raw.ts`), then stores everything in one transaction. A season that came back empty is stored as one `season_result` row with playlist id -1, so it is not requested again.
+- `server/raw.ts`: `writeRaw` and `readRaw` for the raw folders, one per sync, named after the receive time with `:` as `-` (a second sync of the same millisecond gets `_2`). Files are gzipped compact JSON; plain `.json` is read too. An unchanged history is kept once and referred to by folder name, so a raw folder may need an earlier one.
 - `server/series.ts`: `dailySeries(db, playlistId)` builds the daily series: Tracker's history points, with the last sync of each local date laid over them (the sync point wins) and null ratings left out; `seasonMarkers(db)` gives the first local date each season was seen in a sync.
 
 ## Testing
@@ -42,7 +43,7 @@ Vitest for unit tests next to the code, Playwright for browser tests against the
 
 ## Server
 
-`server/config.ts` reads `.env` and the demo flag. `server/routes.ts` builds the Fastify app (`buildApp`) from injected dependencies: the database, the config, a clock and the function that opens a browser. `server/overview.ts` holds the read queries for `/status`, `/overview` and `/lifetime` and the missing-season query for `/sync/plan`; `server/series.ts` builds the daily series. `server/rebuild.ts` replays `data/raw/` into a fresh database. The response types are in `src/core/api/types.ts`, shared with the UI.
+`server/config.ts` reads `.env` and the demo flag. `server/routes.ts` builds the Fastify app (`buildApp`) from injected dependencies: the database, the config, a clock and the function that opens a browser. `server/overview.ts` holds the read queries for `/status`, `/overview` and `/lifetime` and the missing-season query for `/sync/plan`; `server/series.ts` builds the daily series. `server/rebuild.ts` replays the raw folders into a fresh database. The response types are in `src/core/api/types.ts`, shared with the UI.
 
 The demo generator is in `src/core/demo/generate.ts` (pure); `server/seed.ts` writes its rows into the database.
 
