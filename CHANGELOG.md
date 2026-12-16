@@ -14,3 +14,4 @@
 - Rating line chart with range buttons (1M, 3M, 6M, 1Y, All), 7 and 30 point moving averages, tier-floor lines and season markers.
 - Weekly and monthly candles with an active-days histogram, Bollinger bands, and a drawdown chart that shares the main chart's time range.
 - Seasons table for the selected playlist, lifetime totals, keyboard and screen-reader pass on tabs, range buttons, chart types and toggles, README with demo screenshots.
+- Chart skin: gradient area and glow under the rating line, tier floors in tier colours, and one shared crosshair and tooltip across the rating and drawdown charts.

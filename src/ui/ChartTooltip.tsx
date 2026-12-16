@@ -1,0 +1,56 @@
+import type { DailyPoint } from '../core/analytics/types.ts';
+import type { ChartMode } from './chartData.ts';
+import { tooltipFor, type Hover } from './crosshair.ts';
+import { RankBadge } from './RankBadge.tsx';
+
+type Props = { hover: Hover | null; points: readonly DailyPoint[]; mode: ChartMode };
+
+const GAP = 18;
+const TOOLTIP_HEIGHT = 128;
+
+/**
+ * The one tooltip of both charts: date, rating, change and rank for the day under the shared
+ * crosshair. It sits beside the crosshair, on the side with more room. The charts are a
+ * picture for assistive technology, so the tooltip is hidden from it.
+ */
+export function ChartTooltip({ hover, points, mode }: Props) {
+  const info = hover ? tooltipFor(points, mode, hover.date) : null;
+  if (!hover || !info) return null;
+  const right = hover.x > hover.width / 2;
+  const horizontal = right ? { right: hover.width - hover.x + GAP } : { left: hover.x + GAP };
+  // Keep clear of the rating line: on the tooltip's side the line runs up or down away from the
+  // point, so the tooltip goes into the empty side: below when the line climbs, above when it falls.
+  const below = (right ? hover.trendLeft : hover.trendRight) >= 0;
+  const top =
+    hover.y === null || hover.height === 0
+      ? 12
+      : Math.min(
+          Math.max(below ? hover.y + 16 : hover.y - TOOLTIP_HEIGHT - 16, 8),
+          hover.height - TOOLTIP_HEIGHT - 8,
+        );
+  const style = { ...horizontal, top };
+  return (
+    <div className="chart-tooltip" style={style} aria-hidden="true">
+      <div className="tooltip-title">{info.title}</div>
+      <div className="tooltip-main">
+        {info.tierId === null ? null : (
+          <RankBadge tierId={info.tierId} divisionId={info.divisionId} size="sm" decorative />
+        )}
+        <div>
+          <div className="tooltip-rating">{info.rating}</div>
+          <div className={`tooltip-change tone-${info.tone}`}>
+            {info.tone === 'up' ? '▲ ' : info.tone === 'down' ? '▼ ' : ''}
+            {info.changeText}
+            <span className="tooltip-note"> {info.changeNote}</span>
+          </div>
+        </div>
+      </div>
+      <div className="tooltip-rank">{info.rank}</div>
+      {info.range ? (
+        <div className="tooltip-range">
+          High {info.range.high} · Low {info.range.low}
+        </div>
+      ) : null}
+    </div>
+  );
+}

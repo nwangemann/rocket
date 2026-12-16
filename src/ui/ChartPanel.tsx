@@ -1,14 +1,16 @@
 import type { IChartApi } from 'lightweight-charts';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DailyPoint } from '../core/analytics/types.ts';
 import type { SeasonMarker } from '../core/api/types.ts';
 import { DEFAULT_RANGE, MODES, RANGES, type ChartMode, type Range } from './chartData.ts';
+import { ChartTooltip } from './ChartTooltip.tsx';
+import { trendBy, type Hover } from './crosshair.ts';
 import { DrawdownChart } from './DrawdownChart.tsx';
 import { linkCharts } from './linkCharts.ts';
 import { Choice } from './theme/Choice.tsx';
 import { Button } from './theme/Button.tsx';
 import { Panel } from './theme/Panel.tsx';
-import { RatingChart } from './RatingChart.tsx';
+import { RatingChart, type RatingChartHandle } from './RatingChart.tsx';
 
 type Props = {
   playlistName: string;
@@ -25,6 +27,26 @@ export function ChartPanel({ playlistName, points, seasonMarkers }: Props) {
   const [showMa7, setShowMa7] = useState(false);
   const [showMa30, setShowMa30] = useState(false);
   const [showFloors, setShowFloors] = useState(true);
+  const [hover, setHover] = useState<Hover | null>(null);
+  // Both charts report the mouse; one day is shared and one tooltip shows it.
+  const mainHandle = useRef<RatingChartHandle>(null);
+  const onHover = useCallback(
+    (raw: Hover | null) => {
+      const next = raw && {
+        ...raw,
+        ...mainHandle.current?.place(raw.date),
+        trendRight: trendBy(points, raw.date, 8),
+        trendLeft: trendBy(points, raw.date, -8),
+      };
+      setHover((prev) => {
+        if (next === null) return prev === null ? prev : null;
+        return prev && prev.date === next.date && prev.source === next.source && prev.x === next.x
+          ? prev
+          : next;
+      });
+    },
+    [points],
+  );
 
   useEffect(() => (main && drawdown ? linkCharts(main, drawdown) : undefined), [main, drawdown]);
 
@@ -73,20 +95,32 @@ export function ChartPanel({ playlistName, points, seasonMarkers }: Props) {
           </Choice>
         </div>
       </div>
-      <RatingChart
-        playlistName={playlistName}
-        points={points}
-        seasonMarkers={seasonMarkers}
-        range={range}
-        mode={mode}
-        onChart={setMain}
-        showBands={showBands}
-        showMa7={showMa7}
-        showMa30={showMa30}
-        showFloors={showFloors}
-      />
-      <h3 className="chart-heading">Drawdown from peak</h3>
-      <DrawdownChart points={points} range={range} onChart={setDrawdown} />
+      <div className="chart-stack">
+        <RatingChart
+          playlistName={playlistName}
+          points={points}
+          seasonMarkers={seasonMarkers}
+          range={range}
+          mode={mode}
+          onChart={setMain}
+          showBands={showBands}
+          showMa7={showMa7}
+          showMa30={showMa30}
+          showFloors={showFloors}
+          handle={mainHandle}
+          hover={hover}
+          onHover={onHover}
+        />
+        <h3 className="chart-heading">Drawdown from peak</h3>
+        <DrawdownChart
+          points={points}
+          range={range}
+          onChart={setDrawdown}
+          hover={hover}
+          onHover={onHover}
+        />
+        <ChartTooltip hover={hover} points={points} mode={mode} />
+      </div>
       <p className="chart-note">
         Moving averages count active days, not calendar days. Bands are 20 active days, two standard
         deviations. Tier floors are estimated from your own history.

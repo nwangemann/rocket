@@ -62,3 +62,32 @@ test('the chart modes, the bands toggle and the drawdown chart work without erro
   await expect(page.locator('.chart canvas').first()).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('one crosshair and one tooltip follow the mouse over both charts', async ({ page }) => {
+  await page.goto('/');
+  const charts = page.locator('.chart');
+  await expect(charts.nth(1).locator('canvas').first()).toBeVisible();
+  const tooltip = page.locator('.chart-tooltip');
+  await expect(tooltip).toHaveCount(0);
+
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await expect(charts.first().locator('canvas').first()).toBeVisible();
+  const main = await charts.first().boundingBox();
+  if (!main) throw new Error('no main chart');
+  await page.mouse.move(main.x + main.width * 0.5, main.y + 150);
+  await expect(tooltip).toHaveCount(1);
+  await expect(tooltip).toContainText(/20\d\d/);
+  await expect(tooltip).toContainText(/since the previous point/);
+
+  const drawdown = await charts.nth(1).boundingBox();
+  if (!drawdown) throw new Error('no drawdown chart');
+  await page.mouse.move(drawdown.x + drawdown.width * 0.3, drawdown.y + 80);
+  await expect(tooltip).toHaveCount(1);
+
+  await page.mouse.move(main.x - 40, main.y - 40);
+  await expect(tooltip).toHaveCount(0);
+
+  await page.getByRole('radio', { name: 'Weekly candles' }).check({ force: true });
+  await page.mouse.move(main.x + main.width * 0.5, main.y + 150);
+  await expect(tooltip).toContainText(/Week of/);
+});
