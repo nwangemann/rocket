@@ -2,7 +2,7 @@
 
 import type { Status } from '../core/api/types.ts';
 
-export type Banner = { kind: 'error' | 'pending' | 'stale'; message: string };
+export type Banner = { kind: 'error' | 'pending' | 'warning' | 'stale'; message: string };
 
 export const PENDING_MESSAGE =
   'Tracker opened in your browser. Click the Rocket Sync bookmark there.';
@@ -22,12 +22,17 @@ export function lastSyncedText(lastSync: Status['lastSync'], now: Date): string 
   return `${Math.floor(hours / 24)} d ago`;
 }
 
-/** The one banner to show, if any: a failure first, then pending, then stale. None in demo mode. */
+/** The one banner to show, if any: a failure first, then pending, a thin sync, stale. None in demo mode. */
 export function bannerFor(status: Status, error: string | null): Banner | null {
   if (status.demo) return null;
   if (error) return { kind: 'error', message: error };
   if (!status.configured) return null;
   if (status.pending) return { kind: 'pending', message: PENDING_MESSAGE };
+  if (status.warnings.length > 0)
+    return {
+      kind: 'warning',
+      message: `The last sync looks incomplete. ${status.warnings.join(' ')}`,
+    };
   if (status.stale && status.lastSync) return { kind: 'stale', message: STALE_MESSAGE };
   return null;
 }

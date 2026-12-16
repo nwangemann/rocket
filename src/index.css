@@ -456,6 +456,7 @@ select.more option {
   margin: 0;
 }
 
+.banner-warning,
 .banner-stale {
   --kind: var(--boost);
 }

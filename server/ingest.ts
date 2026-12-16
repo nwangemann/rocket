@@ -53,6 +53,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** A request that failed in the collector is stored as `{ error }`. */
+function isFailure(value: unknown): boolean {
+  return isRecord(value) && 'error' in value;
+}
+
 function validate(body: unknown): IngestPayload {
   if (!isRecord(body)) throw new IngestError(400, 'The body must be an object');
   if (typeof body.collectorVersion !== 'number') throw new IngestError(400, 'collectorVersion');
@@ -137,15 +142,25 @@ export function ingest(
   const history = parseHistory(payload.payloads.history);
   const seasonRows: SeasonResultRow[] = [...profile.seasonResults];
   let seasons = 0;
+  const failed: string[] = [];
+  if (isFailure(payload.payloads.history)) failed.push('history');
+  if (isFailure(payload.payloads.sessions)) failed.push('sessions');
   const markers: number[] = [];
   for (const [key, value] of Object.entries(payload.payloads.seasons ?? {})) {
     const season = /^\d+$/.test(key) ? Number(key) : null;
-    if (season === null || (isRecord(value) && 'error' in value)) continue;
+    if (season === null) continue;
+    if (isFailure(value)) {
+      failed.push(`season ${season}`);
+      continue;
+    }
     seasons += 1;
     const rows = parseSeasonSegments(value, season);
     if (rows.length === 0) markers.push(season);
     else seasonRows.push(...rows);
   }
+
+  const hasTotals =
+    profile.lifetime !== null && Object.values(profile.lifetime).some((v) => v !== null);
 
   const run = (sql: string, ...values: (string | number | null)[]) =>
     db.prepare(sql).run(...values);
@@ -157,8 +172,9 @@ export function ingest(
     // A sync older than the newest one only fills holes: what is stored is more recent.
     const older = newest.at !== null && receivedAt < newest.at;
     const inserted = run(
-      `INSERT INTO sync (received_at, collected_at, local_date, collector_version, via, raw_dir, season)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO sync (received_at, collected_at, local_date, collector_version, via, raw_dir, season,
+         playlists, rated, history_points, seasons, has_lifetime, failed)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       receivedAt,
       payload.collectedAt,
       date,
@@ -166,6 +182,12 @@ export function ingest(
       via,
       rawDir,
       profile.currentSeason,
+      profile.snapshots.length,
+      profile.snapshots.filter((s) => s.rating !== null).length,
+      history.length,
+      seasons,
+      hasTotals ? 1 : 0,
+      JSON.stringify(failed),
     );
     const id = Number(inserted.lastInsertRowid);
 

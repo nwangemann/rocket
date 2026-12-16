@@ -1,10 +1,17 @@
 import { spawn } from 'node:child_process';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
-import type { LifetimeDay, Status, SyncPlan } from '../src/core/api/types.ts';
+import type { LifetimeDay, Status, SyncPlan, SyncRecord } from '../src/core/api/types.ts';
 import { MIN_COLLECTOR_VERSION, profileUrl, type Config } from './config.ts';
 import type { Db } from './db.ts';
 import { IngestError, ingest, type IngestVia } from './ingest.ts';
-import { lastSync, lifetimeRows, missingSeasons, overview, revision } from './overview.ts';
+import {
+  lastSync,
+  lifetimeRows,
+  missingSeasons,
+  overview,
+  recentSyncs,
+  revision,
+} from './overview.ts';
 import { dailySeries, seasonMarkers } from './series.ts';
 
 /** The one page allowed to call `/sync/plan` and `/ingest` from a browser (design section 8). */
@@ -12,6 +19,7 @@ export const TRACKER_ORIGIN = 'https://rocketleague.tracker.network';
 
 const BODY_LIMIT = 10 * 1024 * 1024;
 const STALE_MS = 24 * 60 * 60 * 1000;
+const SYNCS_LISTED = 60;
 const PENDING_MS = 5 * 60 * 1000;
 
 export type Deps = {
@@ -88,8 +96,11 @@ export function registerRoutes(app: FastifyInstance, deps: Deps): void {
       revision: revision(db),
       stale,
       pending,
+      warnings: recentSyncs(db, 1)[0]?.warnings ?? [],
     };
   });
+
+  app.get('/api/syncs', async (): Promise<SyncRecord[]> => recentSyncs(db, SYNCS_LISTED));
 
   app.post('/api/sync/start', async (_request, reply) => {
     if (config.demo) return reply.code(409).send({ error: 'Sync is off in demo mode' });

@@ -17,6 +17,7 @@ const base: Status = {
   revision: 1,
   stale: false,
   pending: false,
+  warnings: [],
 };
 const status = (changes: Partial<Status>): Status => ({ ...base, ...changes });
 
@@ -48,6 +49,17 @@ describe('bannerFor', () => {
       kind: 'error',
       message: 'Bad file',
     });
+  });
+
+  it('says what is wrong with the last sync, after pending and before stale', () => {
+    const warnings = ['No playlists came back.', 'The history request failed.'];
+    expect(bannerFor(status({ warnings, stale: true }), null)).toEqual({
+      kind: 'warning',
+      message:
+        'The last sync looks incomplete. No playlists came back. The history request failed.',
+    });
+    expect(bannerFor(status({ warnings, pending: true }), null)?.kind).toBe('pending');
+    expect(bannerFor(status({ warnings, demo: true }), null)).toBeNull();
   });
 
   it('shows pending ahead of stale', () => {

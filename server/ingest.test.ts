@@ -5,7 +5,8 @@ import { gunzipSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openDb, type Db } from './db.ts';
 import { IngestError, ingest, localDate, type IngestPayload } from './ingest.ts';
-import { lastSync, lifetimeRows, overview, revision } from './overview.ts';
+import { lastSync, lifetimeRows, overview, recentSyncs, revision } from './overview.ts';
+import { replayRaw } from './rebuild.ts';
 import { dailySeries, seasonMarkers } from './series.ts';
 
 const FIXTURES = new URL('../fixtures/tracker/', import.meta.url);
@@ -62,7 +63,7 @@ afterEach(() => {
 describe('openDb', () => {
   it('applies the migrations once and records their names', () => {
     const names = db.prepare('SELECT name FROM schema_migrations').all() as { name: string }[];
-    expect(names.map((r) => r.name)).toEqual(['001_init.sql']);
+    expect(names.map((r) => r.name)).toEqual(['001_init.sql', '002_sync_health.sql']);
     for (const table of [
       'sync',
       'snapshot',
@@ -117,6 +118,12 @@ describe('ingest', () => {
         via: 'bookmarklet',
         raw_dir: '2026-12-16T18-41-00.000Z',
         season: 39,
+        playlists: 4,
+        rated: 4,
+        history_points: 22,
+        seasons: 2,
+        has_lifetime: 1,
+        failed: '[]',
       },
     ]);
     expect(count(db, 'snapshot')).toBe(4);
@@ -505,5 +512,48 @@ describe('seasonMarkers', () => {
 
   it('is empty before any sync', () => {
     expect(seasonMarkers(db)).toEqual([]);
+  });
+});
+
+const at = (day: number) => options(`2026-12-${day}T18:41:00.000Z`);
+
+const expectCutShort = (rows: ReturnType<typeof recentSyncs>) => {
+  expect(rows.map((r) => r.gapDays)).toEqual([3, null]);
+  expect(rows[0]?.warnings).toEqual([
+    expect.stringMatching(/^The rating history was cut short: \d+ points.* had 22\.$/),
+    '1 past season could not be read.',
+  ]);
+  expect(rows[1]?.warnings).toEqual([]);
+};
+
+describe('recentSyncs', () => {
+  it('warns about a sync whose history was cut short, also when replayed from the raw files', () => {
+    ingest(db, payload(), 'bookmarklet', rawRoot, at(16));
+    const cut = payload();
+    for (const [id, points] of Object.entries<any[]>(cut.payloads.history.data))
+      cut.payloads.history.data[id] = points.slice(0, 2);
+    cut.payloads.seasons = { '37': { error: '500' } };
+    ingest(db, cut, 'bookmarklet', rawRoot, at(19));
+
+    expectCutShort(recentSyncs(db, 60));
+    const rebuilt = openDb(':memory:');
+    replayRaw(rebuilt, rawRoot, 'DemoPlayer', 'UTC');
+    expectCutShort(recentSyncs(rebuilt, 60));
+    rebuilt.close();
+  });
+
+  it('judges the oldest one listed against the sync before it', () => {
+    ingest(db, payload(), 'bookmarklet', rawRoot, at(14));
+    ingest(db, payload(), 'bookmarklet', rawRoot, at(16));
+    expect(recentSyncs(db, 1)).toMatchObject([{ localDate: '2026-12-16', gapDays: 2 }]);
+  });
+
+  it('compares by receive time, not by the order of import', () => {
+    ingest(db, payload(), 'bookmarklet', rawRoot, at(16));
+    ingest(db, file('2026-12-10T18:00:00.000Z'), 'file', rawRoot, at(17));
+    expect(recentSyncs(db, 60).map((r) => [r.id, r.gapDays])).toEqual([
+      [1, 6],
+      [2, null],
+    ]);
   });
 });

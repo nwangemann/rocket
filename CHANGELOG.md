@@ -27,3 +27,4 @@
 - Raw files are gzipped, an unchanged history is stored once, two syncs in the same millisecond keep separate folders, and `ROCKET_DATA_DIR` moves the data folder.
 - A day now runs until 04:00, so play after midnight counts to the evening before.
 - An imported file counts for the day it was collected, a file imported twice is recognised, and an older file never replaces newer data.
+- A sync that came back thin or partly failed says so in a banner: no ratings, a shortened history, missing lifetime totals or failed requests. New `GET /syncs` route.

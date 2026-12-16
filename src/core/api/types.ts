@@ -1,6 +1,7 @@
 // Shapes the API answers with (design section 8). Shared by the server and the UI.
 
 import type { DailyPoint } from '../analytics/types.ts';
+import type { SyncHealth } from '../sync/health.ts';
 import type {
   AllTimePeakRow,
   LifetimeRow,
@@ -22,6 +23,21 @@ export type Status = {
   stale: boolean;
   /** A sync was started in the last 5 minutes and nothing has arrived since. */
   pending: boolean;
+  /** What looks wrong with the latest sync, in words; empty when nothing does. */
+  warnings: string[];
+};
+
+/** One stored sync and what it brought (`GET /api/syncs`, newest first). */
+export type SyncRecord = SyncHealth & {
+  id: number;
+  receivedAt: string;
+  localDate: string;
+  via: SyncVia;
+  /** Past-season responses stored; null when not known. */
+  seasons: number | null;
+  warnings: string[];
+  /** Days from the previous sync's `localDate`; null for the first sync. */
+  gapDays: number | null;
 };
 
 export type SyncPlan = { seasons: number[]; minCollectorVersion: number };

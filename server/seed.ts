@@ -10,8 +10,9 @@ export function seedDemo(db: Db, data: DemoData = generateDemo(DEMO_SEED)): void
   transaction(db, () => {
     for (const s of data.syncs)
       run(
-        `INSERT INTO sync (id, received_at, collected_at, local_date, collector_version, via, raw_dir, season)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO sync (id, received_at, collected_at, local_date, collector_version, via, raw_dir, season,
+           playlists, rated, history_points, seasons, has_lifetime)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         s.id,
         s.receivedAt,
         s.collectedAt,
@@ -20,6 +21,11 @@ export function seedDemo(db: Db, data: DemoData = generateDemo(DEMO_SEED)): void
         s.via,
         s.rawDir,
         s.season,
+        data.snapshots.filter((row) => row.syncId === s.id).length,
+        data.snapshots.filter((row) => row.syncId === s.id && row.rating !== null).length,
+        data.historyPoints.filter((row) => row.date <= s.localDate).length,
+        0,
+        data.lifetimes.some((row) => row.syncId === s.id) ? 1 : 0,
       );
     for (const s of data.snapshots)
       run(

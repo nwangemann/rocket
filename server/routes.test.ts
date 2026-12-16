@@ -84,6 +84,34 @@ describe('config', () => {
   });
 });
 
+describe('GET /api/syncs', () => {
+  it('lists the syncs with their warnings, and the latest ones are in the status', async () => {
+    expect((await app.inject('/api/syncs')).json()).toEqual([]);
+    const thin = payload();
+    thin.payloads.history = { error: '403' };
+    await post('/api/ingest', thin);
+    expect((await app.inject('/api/syncs')).json()).toEqual([
+      {
+        id: 1,
+        receivedAt: '2026-12-16T19:00:00.000Z',
+        localDate: '2026-12-16',
+        via: 'bookmarklet',
+        playlists: 4,
+        rated: 4,
+        historyPoints: 0,
+        seasons: 2,
+        hasLifetime: true,
+        failed: ['history'],
+        warnings: ['The history request failed.'],
+        gapDays: null,
+      },
+    ]);
+    expect((await app.inject('/api/status')).json().warnings).toEqual([
+      'The history request failed.',
+    ]);
+  });
+});
+
 describe('GET /api/status', () => {
   it('is stale with no sync, then fresh after one, then stale after 24 hours', async () => {
     let status = (await app.inject('/api/status')).json();
@@ -95,6 +123,7 @@ describe('GET /api/status', () => {
       revision: 0,
       stale: true,
       pending: false,
+      warnings: [],
     });
     expect((await post('/api/ingest', payload())).statusCode).toBe(200);
     status = (await app.inject('/api/status')).json();

@@ -3,8 +3,11 @@ import type {
   Overview,
   OverviewSnapshot,
   Status,
+  SyncRecord,
   SyncVia,
 } from '../src/core/api/types.ts';
+import { daysBetween } from '../src/core/analytics/dates.ts';
+import { syncWarnings } from '../src/core/sync/health.ts';
 import type { AllTimePeakRow, LifetimeRow, SeasonResultRow } from '../src/core/tracker/types.ts';
 import type { Db } from './db.ts';
 
@@ -123,6 +126,34 @@ export function lastSync(db: Db): Status['lastSync'] {
     .prepare('SELECT received_at, via FROM sync ORDER BY received_at DESC, id DESC LIMIT 1')
     .get() as { received_at: string; via: SyncVia } | undefined;
   return r ? { receivedAt: r.received_at, via: r.via } : null;
+}
+
+/** The newest `limit` syncs with their warnings, newest first. */
+export function recentSyncs(db: Db, limit: number): SyncRecord[] {
+  // One more than asked for: the oldest one listed is judged against the sync before it.
+  const rows = db
+    .prepare('SELECT * FROM sync ORDER BY received_at DESC, id DESC LIMIT ?')
+    .all(limit + 1) as Row[];
+  const syncs = rows.map((r) => ({
+    id: r.id as number,
+    receivedAt: r.received_at as string,
+    localDate: r.local_date as string,
+    via: r.via as SyncVia,
+    playlists: r.playlists as number,
+    rated: r.rated as number,
+    historyPoints: r.history_points as number | null,
+    seasons: r.seasons as number | null,
+    hasLifetime: r.has_lifetime === 1,
+    failed: JSON.parse(r.failed as string) as string[],
+  }));
+  return syncs.slice(0, limit).map((sync, i) => {
+    const previous = syncs[i + 1] ?? null;
+    return {
+      ...sync,
+      warnings: syncWarnings(sync, previous),
+      gapDays: previous ? daysBetween(previous.localDate, sync.localDate) : null,
+    };
+  });
 }
 
 /** The greatest sync id (0 without a sync): it changes with every import, also of an older file. */

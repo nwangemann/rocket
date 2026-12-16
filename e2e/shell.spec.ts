@@ -8,6 +8,7 @@ const status = (changes: Record<string, unknown>) => ({
   revision: 1,
   stale: false,
   pending: false,
+  warnings: [],
   ...changes,
 });
 
@@ -54,6 +55,14 @@ test('a pending sync shows the banner and disables Sync', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText('Click the Rocket Sync bookmark there.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sync', exact: true })).toBeDisabled();
+});
+
+test('a thin sync shows what is wrong with it', async ({ page }) => {
+  await mockStatus(page, status({ warnings: ['The history request failed.'] }));
+  await page.goto('/');
+  await expect(
+    page.getByText('The last sync looks incomplete. The history request failed.'),
+  ).toBeVisible();
 });
 
 test('a stale app prompts one sync on load and shows the pending banner', async ({ page }) => {
