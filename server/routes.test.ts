@@ -92,6 +92,7 @@ describe('GET /api/status', () => {
       configured: true,
       player: 'DemoPlayer',
       lastSync: null,
+      revision: 0,
       stale: true,
       pending: false,
     });
@@ -230,6 +231,17 @@ describe('POST /api/ingest and /api/import', () => {
     expect((await app.inject('/api/status')).json().lastSync.via).toBe('file');
   });
 
+  it('keeps waiting when an imported file was collected before the sync began', async () => {
+    await post('/api/sync/start', {});
+    await post('/api/import', payload());
+    let status = (await app.inject('/api/status')).json();
+    expect(status).toMatchObject({ pending: true, revision: 1 });
+    clock = new Date('2026-12-16T19:03:00.000Z');
+    await post('/api/import', payload({ collectedAt: '2026-12-16T19:02:00.000Z' }));
+    status = (await app.inject('/api/status')).json();
+    expect(status).toMatchObject({ pending: false, revision: 2 });
+  });
+
   it('answers 400 for a malformed body', async () => {
     expect((await post('/api/ingest', { collectorVersion: 1 })).statusCode).toBe(400);
     const bad = await app.inject({
@@ -359,7 +371,7 @@ describe('rebuild', () => {
     const before = (await app.inject('/api/overview')).json();
     const dbPath = join(rawRoot, '..', `rebuilt-${Date.now()}.db`);
     try {
-      expect(rebuildDatabase(dbPath, rawRoot, 'DemoPlayer')).toBe(2);
+      expect(rebuildDatabase(dbPath, rawRoot, 'DemoPlayer', 'UTC')).toBe(2);
       const rebuilt = openDb(dbPath);
       try {
         const copy = buildApp({

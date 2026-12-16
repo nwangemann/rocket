@@ -14,6 +14,7 @@ const base: Status = {
   configured: true,
   player: 'DemoPlayer',
   lastSync: { receivedAt: '2026-12-10T10:00:00.000Z', via: 'bookmarklet' },
+  revision: 1,
   stale: false,
   pending: false,
 };

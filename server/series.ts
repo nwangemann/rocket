@@ -36,15 +36,14 @@ export function dailySeries(db: Db, playlistId: number): DailyPoint[] {
   // The last sync of each local date that carries this playlist; a null rating drops the point.
   const snapshots = db
     .prepare(
-      `SELECT sync.local_date AS date, snapshot.rating, snapshot.tier_id, snapshot.division_id,
-              snapshot.matches_played
-       FROM snapshot JOIN sync ON sync.id = snapshot.sync_id
-       WHERE snapshot.playlist_id = ?
-         AND sync.id = (
-           SELECT max(s2.id) FROM sync s2 JOIN snapshot n2 ON n2.sync_id = s2.id
-           WHERE s2.local_date = sync.local_date AND n2.playlist_id = snapshot.playlist_id
-         )
-       ORDER BY sync.local_date`,
+      `SELECT * FROM (
+         SELECT sync.local_date AS date, snapshot.rating, snapshot.tier_id, snapshot.division_id,
+                snapshot.matches_played, row_number() OVER (
+                  PARTITION BY sync.local_date ORDER BY sync.received_at DESC, sync.id DESC
+                ) AS age
+         FROM snapshot JOIN sync ON sync.id = snapshot.sync_id
+         WHERE snapshot.playlist_id = ?
+       ) WHERE age = 1 ORDER BY date`,
     )
     .all(playlistId) as unknown as (Omit<SnapshotRow, 'rating'> & { rating: number | null })[];
   for (const row of snapshots) {

@@ -45,16 +45,16 @@ Vite proxies `/api` to the API port (`ROCKET_API_PORT`, read from the environmen
 
 All routes are under `/api` and answer JSON. The server listens on 127.0.0.1 only and takes bodies up to 10 MB. Errors are `{ "error": "<message>" }`.
 
-| Route                              | Does                                                                                                                     |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `GET /status`                      | Demo flag, configured player, last sync, `stale` (no sync in 24 hours), `pending` (started in the last 5 minutes)        |
-| `POST /sync/start`                 | Marks a sync pending and opens the player's Tracker profile in the default browser. 409 in demo mode or without a player |
-| `GET /sync/plan?currentSeason=<n>` | Past seasons not yet stored, and the oldest accepted collector version                                                   |
-| `POST /ingest`                     | A bookmarklet payload. 400 malformed, 409 no player configured, 413 too large, 422 wrong player, 426 old collector       |
-| `POST /import`                     | The same handler for a downloaded payload file                                                                           |
-| `GET /series?playlist=<id>`        | The daily series and season markers of one playlist                                                                      |
-| `GET /overview`                    | Latest snapshot per playlist, lifetime totals, all-time peaks, season results                                            |
-| `GET /lifetime`                    | Lifetime counts of every sync, oldest first, for the day drawer                                                          |
+| Route                              | Does                                                                                                                                                                                   |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /status`                      | Demo flag, configured player, last sync, `revision` (greatest sync id, so the page reloads after any import), `stale` (no sync in 24 hours), `pending` (started in the last 5 minutes) |
+| `POST /sync/start`                 | Marks a sync pending and opens the player's Tracker profile in the default browser. 409 in demo mode or without a player                                                               |
+| `GET /sync/plan?currentSeason=<n>` | Past seasons not yet stored, and the oldest accepted collector version                                                                                                                 |
+| `POST /ingest`                     | A bookmarklet payload. 400 malformed, 409 no player configured, 413 too large, 422 wrong player, 426 old collector                                                                     |
+| `POST /import`                     | The same handler for a downloaded payload file, dated by its `collectedAt`; `duplicate: true` when it is stored already                                                                |
+| `GET /series?playlist=<id>`        | The daily series and season markers of one playlist                                                                                                                                    |
+| `GET /overview`                    | Latest snapshot per playlist, lifetime totals, all-time peaks, season results                                                                                                          |
+| `GET /lifetime`                    | Lifetime counts of every sync, oldest first, for the day drawer                                                                                                                        |
 
 Only `/sync/plan` and `/ingest` answer CORS, for `https://rocketleague.tracker.network` alone (preflight included). Every other route is same-origin. The browser is opened through an injected function, so tests never open one; demo mode never reaches it.
 

@@ -40,6 +40,14 @@ export const getSeries = (playlistId: number) =>
 
 export const startSync = () => request<{ url: string }>('/sync/start', { method: 'POST' });
 
+type ImportResult = {
+  ok: true;
+  syncId: number;
+  points: number;
+  seasons: number;
+  duplicate?: true;
+};
+
 /** Sends the text of a downloaded `rocket-sync-*.json` file to the server. */
 export function importPayload(text: string) {
   let parsed: unknown;
@@ -48,7 +56,7 @@ export function importPayload(text: string) {
   } catch {
     return Promise.reject(new ApiError(400, 'That file is not valid JSON.'));
   }
-  return request<{ ok: true; syncId: number; points: number; seasons: number }>('/import', {
+  return request<ImportResult>('/import', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(parsed),

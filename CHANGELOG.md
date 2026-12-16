@@ -25,3 +25,5 @@
 - Rank markers show tier changes only; season labels stay inside the plot; background glows no longer show an edge; demo seasons last about 90 days.
 - Load-in sequence, cross-fade between playlists, reduced-motion handling, a layout-shift free load and an accessibility scan with no violations.
 - Raw files are gzipped, an unchanged history is stored once, two syncs in the same millisecond keep separate folders, and `ROCKET_DATA_DIR` moves the data folder.
+- A day now runs until 04:00, so play after midnight counts to the evening before.
+- An imported file counts for the day it was collected, a file imported twice is recognised, and an older file never replaces newer data.

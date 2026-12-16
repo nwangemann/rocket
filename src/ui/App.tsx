@@ -46,6 +46,7 @@ export function App() {
         const result = await importPayload(text);
         setError(null);
         await refresh();
+        if (result.duplicate) return 'That file was imported before. Nothing was added.';
         return `Imported: ${result.points} history points, ${result.seasons} past seasons.`;
       } catch (failure) {
         const message = `Import failed: ${messageOf(failure)}`;
@@ -91,7 +92,7 @@ export function App() {
       <main>
         {banner ? <Banner banner={banner} /> : null}
         {setupOpen ? <SetupPanel onImport={importFile} /> : null}
-        {status.lastSync ? <Dashboard syncKey={status.lastSync.receivedAt} /> : null}
+        {status.lastSync ? <Dashboard syncKey={String(status.revision)} /> : null}
       </main>
       <Footer />
     </>

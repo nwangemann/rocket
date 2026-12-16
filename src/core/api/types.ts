@@ -16,6 +16,8 @@ export type Status = {
   configured: boolean;
   player: string | null;
   lastSync: { receivedAt: string; via: SyncVia } | null;
+  /** Changes with every stored sync, so the page knows to read its data again. */
+  revision: number;
   /** No sync in the last 24 hours; also true when there has never been one. */
   stale: boolean;
   /** A sync was started in the last 5 minutes and nothing has arrived since. */

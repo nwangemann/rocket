@@ -4,7 +4,7 @@ import type { LifetimeDay, Status, SyncPlan } from '../src/core/api/types.ts';
 import { MIN_COLLECTOR_VERSION, profileUrl, type Config } from './config.ts';
 import type { Db } from './db.ts';
 import { IngestError, ingest, type IngestVia } from './ingest.ts';
-import { lastSync, lifetimeRows, missingSeasons, overview } from './overview.ts';
+import { lastSync, lifetimeRows, missingSeasons, overview, revision } from './overview.ts';
 import { dailySeries, seasonMarkers } from './series.ts';
 
 /** The one page allowed to call `/sync/plan` and `/ingest` from a browser (design section 8). */
@@ -85,6 +85,7 @@ export function registerRoutes(app: FastifyInstance, deps: Deps): void {
       configured: config.demo || config.player !== null,
       player: config.player,
       lastSync: last,
+      revision: revision(db),
       stale,
       pending,
     };
@@ -134,7 +135,8 @@ export function registerRoutes(app: FastifyInstance, deps: Deps): void {
       now,
       ...(deps.timeZone ? { timeZone: deps.timeZone } : {}),
     });
-    pendingSince = null;
+    // An imported file ends the wait only when it was collected after it began (see /status).
+    if (via === 'bookmarklet') pendingSince = null;
     return result;
   };
 

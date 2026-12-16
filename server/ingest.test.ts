@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openDb, type Db } from './db.ts';
-import { IngestError, ingest, type IngestPayload } from './ingest.ts';
+import { IngestError, ingest, localDate, type IngestPayload } from './ingest.ts';
+import { lastSync, lifetimeRows, overview, revision } from './overview.ts';
 import { dailySeries, seasonMarkers } from './series.ts';
 
 const FIXTURES = new URL('../fixtures/tracker/', import.meta.url);
@@ -71,6 +72,27 @@ describe('openDb', () => {
       'all_time_peak',
     ])
       expect(count(db, table)).toBe(0);
+  });
+});
+
+const dayIn = (timeZone: string, iso: string) => localDate(new Date(iso), timeZone);
+
+describe('localDate', () => {
+  it('counts play before 04:00 to the day before', () => {
+    expect(dayIn('UTC', '2026-12-14T23:30:00.000Z')).toBe('2026-12-14');
+    expect(dayIn('UTC', '2026-12-15T00:00:00.000Z')).toBe('2026-12-14');
+    expect(dayIn('UTC', '2026-12-15T03:59:59.999Z')).toBe('2026-12-14');
+    expect(dayIn('UTC', '2026-12-15T04:00:00.000Z')).toBe('2026-12-15');
+    expect(dayIn('UTC', '2027-01-01T02:00:00.000Z')).toBe('2026-12-31');
+  });
+
+  it('keeps the boundary at 04:00 on the wall clock when the clocks change', () => {
+    // Clocks go forward on 8 March 2026: 04:00 is 08:00 UTC.
+    expect(dayIn('America/New_York', '2026-03-08T07:59:00.000Z')).toBe('2026-03-07');
+    expect(dayIn('America/New_York', '2026-03-08T08:00:00.000Z')).toBe('2026-03-08');
+    // Clocks go back on 1 November 2026: 04:00 is 09:00 UTC.
+    expect(dayIn('America/New_York', '2026-11-01T08:59:00.000Z')).toBe('2026-10-31');
+    expect(dayIn('America/New_York', '2026-11-01T09:00:00.000Z')).toBe('2026-11-01');
   });
 });
 
@@ -293,6 +315,106 @@ describe('ingest', () => {
       received_at: '2026-12-17T10:00:00.000Z',
       raw_dir: '2026-12-17T10-00-00.000Z',
     });
+  });
+});
+
+const syncs = () => db.prepare('SELECT received_at, local_date, raw_dir FROM sync').all();
+
+/** A file collected at `iso`, with its own 3v3 rating. */
+function file(iso: string, rating = 1010): IngestPayload {
+  const p = { ...payload(), collectedAt: iso };
+  setRating(p, 13, rating);
+  return p;
+}
+
+describe('ingest of a file', () => {
+  const now = options('2026-12-20T12:00:00.000Z');
+
+  it('counts for when it was collected', () => {
+    ingest(db, file('2026-12-16T02:00:00.000Z'), 'file', rawRoot, now);
+    expect(syncs()).toEqual([
+      {
+        received_at: '2026-12-16T02:00:00.000Z',
+        local_date: '2026-12-15',
+        raw_dir: '2026-12-16T02-00-00.000Z',
+      },
+    ]);
+  });
+
+  it('counts for now when the collected time is invalid or in the future', () => {
+    ingest(db, file('yesterday'), 'file', rawRoot, now);
+    ingest(db, file('2026-12-21T00:00:00.000Z'), 'file', rawRoot, now);
+    expect(syncs().map((s) => s.received_at)).toEqual([
+      '2026-12-20T12:00:00.000Z',
+      '2026-12-20T12:00:00.000Z',
+    ]);
+  });
+
+  it('answers a file stored before with that sync, writing nothing', () => {
+    const at = '2026-12-16T18:40:00.000Z';
+    ingest(db, file(at), 'bookmarklet', rawRoot, options('2026-12-16T18:40:01.000Z'));
+    expect(ingest(db, file(at), 'file', rawRoot, now)).toEqual({
+      ok: true,
+      syncId: 1,
+      points: 0,
+      seasons: 0,
+      duplicate: true,
+    });
+    expect(count(db, 'sync')).toBe(1);
+    expect(readdirSync(rawRoot)).toHaveLength(1);
+  });
+
+  it('only fills holes when a newer sync is stored', () => {
+    const newer = payload();
+    newer.payloads.history.data['13'] = newer.payloads.history.data['13'].slice(1);
+    newer.payloads.seasons = {};
+    setRating(newer, 13, 1100);
+    ingest(db, newer, 'bookmarklet', rawRoot, options('2026-12-18T18:00:00.000Z'));
+    const peaks = db.prepare('SELECT * FROM all_time_peak').all();
+    const current = db.prepare('SELECT * FROM season_result WHERE season = 39').all();
+
+    const older = file('2026-12-16T18:00:00.000Z', 900);
+    older.payloads.history.data['13'][1].rating = 1;
+    older.payloads.profile.data.segments = older.payloads.profile.data.segments.filter(
+      (s: any) => s.type !== 'peak-rating',
+    );
+    ingest(db, older, 'file', rawRoot, now);
+
+    const history = db
+      .prepare('SELECT date, rating FROM history_point WHERE playlist_id = 13 ORDER BY date')
+      .all();
+    expect(history.slice(0, 2)).toEqual([
+      { date: '2026-01-05', rating: 1000 },
+      { date: '2026-01-06', rating: 1009 },
+    ]);
+    expect(db.prepare('SELECT * FROM all_time_peak').all()).toEqual(peaks);
+    expect(db.prepare('SELECT * FROM season_result WHERE season = 39').all()).toEqual(current);
+    expect(count(db, 'season_result WHERE season = 38')).toBe(4);
+
+    // The newer sync stays the latest everywhere; the older one adds its own day.
+    expect(lastSync(db)?.receivedAt).toBe('2026-12-18T18:00:00.000Z');
+    expect(revision(db)).toBe(2);
+    const latest = overview(db);
+    expect(latest.playlists.find((p) => p.playlistId === 13)).toMatchObject({
+      rating: 1100,
+      localDate: '2026-12-18',
+    });
+    expect(latest.lifetime?.localDate).toBe('2026-12-18');
+    expect(lifetimeRows(db).map((r) => r.localDate)).toEqual(['2026-12-16', '2026-12-18']);
+    expect(
+      dailySeries(db, 13)
+        .slice(-2)
+        .map((x) => [x.date, x.rating]),
+    ).toEqual([
+      ['2026-12-16', 900],
+      ['2026-12-18', 1100],
+    ]);
+  });
+
+  it('does not replace a later sync of the same day', () => {
+    ingest(db, file('x', 1100), 'bookmarklet', rawRoot, options('2026-12-16T20:00:00.000Z'));
+    ingest(db, file('2026-12-16T10:00:00.000Z', 900), 'file', rawRoot, now);
+    expect(dailySeries(db, 13).at(-1)).toMatchObject({ date: '2026-12-16', rating: 1100 });
   });
 });
 

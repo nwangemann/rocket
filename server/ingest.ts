@@ -1,3 +1,4 @@
+import { addDays } from '../src/core/analytics/dates.ts';
 import { parseHistory, parseProfile, parseSeasonSegments } from '../src/core/tracker/parse.ts';
 import type { SeasonResultRow } from '../src/core/tracker/types.ts';
 import { transaction, type Db } from './db.ts';
@@ -29,7 +30,14 @@ export type IngestOptions = {
   rawDir?: string | null;
 };
 
-export type IngestResult = { ok: true; syncId: number; points: number; seasons: number };
+export type IngestResult = {
+  ok: true;
+  syncId: number;
+  points: number;
+  seasons: number;
+  /** The file was stored before: `syncId` is that sync and nothing was written. */
+  duplicate?: true;
+};
 
 /** `status` is the HTTP status the route answers with. */
 export class IngestError extends Error {
@@ -59,25 +67,41 @@ function validate(body: unknown): IngestPayload {
   return body as unknown as IngestPayload;
 }
 
-/** `YYYY-MM-DD` of an instant in a time zone. */
+/** A gaming day starts at this wall-clock hour: play after midnight belongs to the evening before. */
+const DAY_START_HOUR = 4;
+
+/** The gaming day (`YYYY-MM-DD`) of an instant in a time zone. */
 export function localDate(at: Date, timeZone?: string): string {
   const parts = new Intl.DateTimeFormat('en-CA', {
     ...(timeZone ? { timeZone } : {}),
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
+    hour: '2-digit',
+    hourCycle: 'h23',
   }).formatToParts(at);
   const part = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
-  return `${part('year')}-${part('month')}-${part('day')}`;
+  const date = `${part('year')}-${part('month')}-${part('day')}`;
+  return Number(part('hour')) < DAY_START_HOUR ? addDays(date, -1) : date;
+}
+
+/** The instant a payload says it was collected, as ISO UTC; null when invalid or in the future. */
+function collectedTime(payload: IngestPayload, now: Date): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(payload.collectedAt)) return null;
+  const at = new Date(payload.collectedAt);
+  return Number.isNaN(at.getTime()) || at > now ? null : at.toISOString();
 }
 
 const SEASON_RESULT_SQL = `
   INSERT INTO season_result
     (season, playlist_id, rating, tier_id, division_id, matches_played, season_peak)
   VALUES (?, ?, ?, ?, ?, ?, ?)
-  ON CONFLICT (season, playlist_id) DO UPDATE SET
+  ON CONFLICT (season, playlist_id)`;
+const SEASON_RESULT_UPDATE = `DO UPDATE SET
     rating = excluded.rating, tier_id = excluded.tier_id, division_id = excluded.division_id,
     matches_played = excluded.matches_played, season_peak = excluded.season_peak`;
+const HISTORY_UPDATE = `DO UPDATE SET
+    rating = excluded.rating, tier_id = excluded.tier_id, division_id = excluded.division_id`;
 
 /**
  * Stores one sync. Raw payload files are written first (the source of truth for a rebuild),
@@ -96,7 +120,16 @@ export function ingest(
   if (profile.handle === null || profile.handle.toLowerCase() !== options.player.toLowerCase())
     throw new IngestError(422, 'This profile is not the configured player');
 
-  const receivedAt = options.receivedAt ?? (options.now?.() ?? new Date()).toISOString();
+  const now = options.now?.() ?? new Date();
+  // A file counts for when it was collected, however much later it is imported.
+  const collected = via === 'file' ? collectedTime(payload, now) : null;
+  if (collected !== null) {
+    const stored = db
+      .prepare('SELECT id FROM sync WHERE collected_at IN (?, ?) ORDER BY id LIMIT 1')
+      .get(payload.collectedAt, collected) as { id: number } | undefined;
+    if (stored) return { ok: true, syncId: stored.id, points: 0, seasons: 0, duplicate: true };
+  }
+  const receivedAt = options.receivedAt ?? collected ?? now.toISOString();
   const date = localDate(new Date(receivedAt), options.timeZone);
   const keepsRaw = via !== 'demo' && via !== 'rebuild';
   const rawDir = keepsRaw ? writeRaw(rawRoot, receivedAt, payload) : (options.rawDir ?? null);
@@ -118,6 +151,11 @@ export function ingest(
     db.prepare(sql).run(...values);
 
   const syncId = transaction(db, () => {
+    const newest = db.prepare('SELECT max(received_at) AS at FROM sync').get() as {
+      at: string | null;
+    };
+    // A sync older than the newest one only fills holes: what is stored is more recent.
+    const older = newest.at !== null && receivedAt < newest.at;
     const inserted = run(
       `INSERT INTO sync (received_at, collected_at, local_date, collector_version, via, raw_dir, season)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -171,8 +209,7 @@ export function ingest(
       run(
         `INSERT INTO history_point (playlist_id, date, rating, tier_id, division_id)
          VALUES (?, ?, ?, ?, ?)
-         ON CONFLICT (playlist_id, date) DO UPDATE SET
-           rating = excluded.rating, tier_id = excluded.tier_id, division_id = excluded.division_id`,
+         ON CONFLICT (playlist_id, date) ${older ? 'DO NOTHING' : HISTORY_UPDATE}`,
         h.playlistId,
         h.date,
         h.rating,
@@ -182,7 +219,7 @@ export function ingest(
 
     for (const r of seasonRows)
       run(
-        SEASON_RESULT_SQL,
+        `${SEASON_RESULT_SQL} ${older ? 'DO NOTHING' : SEASON_RESULT_UPDATE}`,
         r.season,
         r.playlistId,
         r.rating,
@@ -198,6 +235,7 @@ export function ingest(
         season,
       );
 
+    if (older) return id;
     run('DELETE FROM all_time_peak');
     for (const p of profile.allTimePeaks)
       run(

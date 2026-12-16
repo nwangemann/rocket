@@ -14,10 +14,12 @@ type Row = Record<string, string | number | null>;
 function latestSnapshots(db: Db): OverviewSnapshot[] {
   const rows = db
     .prepare(
-      `SELECT s.*, sync.local_date AS local_date FROM snapshot s
-       JOIN sync ON sync.id = s.sync_id
-       WHERE s.sync_id = (SELECT max(n.sync_id) FROM snapshot n WHERE n.playlist_id = s.playlist_id)
-       ORDER BY s.playlist_id`,
+      `SELECT * FROM (
+         SELECT s.*, sync.local_date AS local_date, row_number() OVER (
+           PARTITION BY s.playlist_id ORDER BY sync.received_at DESC, sync.id DESC
+         ) AS age
+         FROM snapshot s JOIN sync ON sync.id = s.sync_id
+       ) WHERE age = 1 ORDER BY playlist_id`,
     )
     .all() as Row[];
   return rows.map((r) => ({
@@ -38,7 +40,7 @@ function latestLifetime(db: Db): Overview['lifetime'] {
   const r = db
     .prepare(
       `SELECT l.*, sync.local_date AS local_date FROM lifetime l
-       JOIN sync ON sync.id = l.sync_id ORDER BY l.sync_id DESC LIMIT 1`,
+       JOIN sync ON sync.id = l.sync_id ORDER BY sync.received_at DESC, sync.id DESC LIMIT 1`,
     )
     .get() as Row | undefined;
   if (!r) return null;
@@ -62,7 +64,7 @@ export function lifetimeRows(db: Db): LifetimeDay[] {
     db
       .prepare(
         `SELECT sync.local_date AS local_date, l.wins, l.goals, l.mvps, l.saves, l.assists, l.shots
-         FROM lifetime l JOIN sync ON sync.id = l.sync_id ORDER BY l.sync_id`,
+         FROM lifetime l JOIN sync ON sync.id = l.sync_id ORDER BY sync.received_at, sync.id`,
       )
       .all() as Row[]
   ).map((r) => ({
@@ -117,9 +119,15 @@ export function overview(db: Db): Overview {
 }
 
 export function lastSync(db: Db): Status['lastSync'] {
-  const r = db.prepare('SELECT received_at, via FROM sync ORDER BY id DESC LIMIT 1').get() as
-    { received_at: string; via: SyncVia } | undefined;
+  const r = db
+    .prepare('SELECT received_at, via FROM sync ORDER BY received_at DESC, id DESC LIMIT 1')
+    .get() as { received_at: string; via: SyncVia } | undefined;
   return r ? { receivedAt: r.received_at, via: r.via } : null;
+}
+
+/** The greatest sync id (0 without a sync): it changes with every import, also of an older file. */
+export function revision(db: Db): number {
+  return (db.prepare('SELECT coalesce(max(id), 0) AS id FROM sync').get() as { id: number }).id;
 }
 
 /** Every season from 1 to `currentSeason - 1` with no `season_result` row (markers count). */

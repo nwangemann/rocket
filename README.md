@@ -25,7 +25,7 @@ It runs on your own computer and nothing leaves it. It holds no data about anyon
 - **Calendar**: one hexagon per day for the last 12 months, coloured by that day's change.
 - **Seasons** as a shelf of cards for the selected playlist (a Table switch gives the plain table) and **lifetime totals** (wins, goals, assists, saves, shots, MVPs, goals per shot).
 
-Days without a played match have no point; nothing is filled in. "Active days" means days with a point, not calendar days.
+A day runs until 4 in the morning, so a session that goes past midnight counts to the evening it started. Days without a played match have no point; nothing is filled in. "Active days" means days with a point, not calendar days.
 
 ### Keyboard
 

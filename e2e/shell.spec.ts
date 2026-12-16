@@ -5,6 +5,7 @@ const status = (changes: Record<string, unknown>) => ({
   configured: true,
   player: 'DemoPlayer',
   lastSync: { receivedAt: new Date().toISOString(), via: 'bookmarklet' },
+  revision: 1,
   stale: false,
   pending: false,
   ...changes,
