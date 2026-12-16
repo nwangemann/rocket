@@ -15,11 +15,13 @@ export const DEMO_PLAYER = 'DemoPlayer';
 export const DEMO_END_DATE = '2026-12-15';
 export const DEMO_DAYS = 400;
 export const DEMO_PLAYLISTS = [10, 11, 13, 0] as const;
-/** Season of the last syncs; the one before it ends `SEASON_CHANGE_DAYS_BEFORE_END` days before the end. */
+/** The season of the last day. Seasons before it each last `SEASON_DAYS` days, counted back from the end. */
 export const DEMO_CURRENT_SEASON = 39;
 /** Days before the end that have a sync of their own; older days have Tracker history only. */
-const SYNC_DAYS = 90;
-const SEASON_CHANGE_DAYS_BEFORE_END = 50;
+const SYNC_DAYS = 135;
+const SEASON_DAYS = 90;
+/** How far the trend line the walk is pulled towards rises over the whole series. */
+const TREND_RISE = 280;
 const ACTIVE_SHARE = 0.6;
 const FIRST_PAST_SEASON = 27;
 const RANKED = [10, 11, 13] as const;
@@ -82,10 +84,10 @@ export function generateDemo(seed: number): DemoData {
   const int = (low: number, high: number) => low + Math.floor(next() * (high - low + 1));
 
   const firstDate = addDays(DEMO_END_DATE, -(DEMO_DAYS - 1));
-  const seasonChange = addDays(DEMO_END_DATE, -SEASON_CHANGE_DAYS_BEFORE_END);
   const firstSyncDate = addDays(DEMO_END_DATE, -(SYNC_DAYS - 1));
-  const seasonOf = (date: string) =>
-    date < seasonChange ? DEMO_CURRENT_SEASON - 1 : DEMO_CURRENT_SEASON;
+  // Seasons are about 90 days long, counted back from the end; the first one is cut short.
+  const seasonOf = (day: number) =>
+    DEMO_CURRENT_SEASON - Math.floor((DEMO_DAYS - 1 - day) / SEASON_DAYS);
 
   const state = new Map<number, PlaylistState>(
     DEMO_PLAYLISTS.map((id) => [
@@ -122,8 +124,8 @@ export function generateDemo(seed: number): DemoData {
 
   for (let day = 0; day < DEMO_DAYS; day += 1) {
     const date = addDays(firstDate, day);
-    const season = seasonOf(date);
-    if (day > 0 && season !== seasonOf(addDays(date, -1)))
+    const season = seasonOf(day);
+    if (day > 0 && season !== seasonOf(day - 1))
       for (const [id, s] of state) {
         seasonEnd.set(id * 1000 + (season - 1), {
           rating: s.rating,
@@ -142,12 +144,13 @@ export function generateDemo(seed: number): DemoData {
       if (!s) continue;
       const matches = int(1, 6);
       for (let m = 0; m < matches; m += 1) {
-        const win = next() < 0.53;
+        // A pull towards a slowly rising trend keeps each season's end near the one before it.
+        const trend = (START_RATING[id] ?? 600) + (TREND_RISE * day) / (DEMO_DAYS - 1);
+        const win = next() < Math.min(0.65, Math.max(0.35, 0.5 + (trend - s.rating) / 500));
         const step = int(3, 9);
         s.rating = Math.min(MAX_RATING, Math.max(MIN_RATING, s.rating + (win ? step : -step)));
         s.streak = win ? Math.max(1, s.streak + 1) : Math.min(-1, s.streak - 1);
         s.seasonMatches += 1;
-        s.seasonPeak = Math.max(s.seasonPeak, s.rating);
         if (!s.peak || s.rating > s.peak.rating) s.peak = { rating: s.rating, season };
         totals.wins += win ? 1 : 0;
         totals.goals += int(0, 3);
@@ -157,6 +160,8 @@ export function generateDemo(seed: number): DemoData {
         totals.mvps += win && next() < 0.35 ? 1 : 0;
         totals.score += int(150, 650);
       }
+      // The season peak follows the daily series, which keeps only the last rating of a day.
+      s.seasonPeak = Math.max(s.seasonPeak, s.rating);
       const { tierId, divisionId } = ladder(s.rating);
       data.historyPoints.push({ playlistId: id, date, rating: s.rating, tierId, divisionId });
     }
@@ -199,20 +204,27 @@ export function generateDemo(seed: number): DemoData {
     });
   }
 
-  // Past seasons: the last one before the current season comes from the walk. Earlier ones
-  // climb gradually towards where the daily series starts, so the results lead into it. The
-  // current season's row is the latest snapshot.
+  // Past seasons: those inside the daily series come from the walk (final rating is the series
+  // value at the season's end, peak its maximum in the season). Earlier ones climb gradually
+  // towards where the series starts, so the results lead into it. The current season's row is
+  // the latest snapshot.
   const previous = DEMO_CURRENT_SEASON - 1;
-  const lastBeforeWalk = previous - 1;
+  const lastBeforeWalk = seasonOf(0) - 1;
   for (let season = FIRST_PAST_SEASON; season <= previous; season += 1) {
     for (const playlistId of RANKED) {
       const walked = seasonEnd.get(playlistId * 1000 + season);
-      const base = START_RATING[playlistId] ?? 600;
+      const base =
+        data.historyPoints.find((p) => p.playlistId === playlistId)?.rating ??
+        START_RATING[playlistId] ??
+        600;
       const rating =
         walked?.rating ??
         Math.min(
           MAX_RATING,
-          Math.max(MIN_RATING, base - (lastBeforeWalk - season) * 14 + int(-6, 6)),
+          Math.max(
+            MIN_RATING,
+            base - (lastBeforeWalk - season) * 14 + (season === lastBeforeWalk ? 0 : int(-6, 6)),
+          ),
         );
       const { tierId, divisionId } = ladder(rating);
       data.seasonResults.push({

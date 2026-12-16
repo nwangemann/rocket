@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { addDays } from '../analytics/dates.ts';
 import { DEMO_DAYS, DEMO_END_DATE, DEMO_PLAYER, generateDemo, ladder } from './generate.ts';
 
 describe('ladder', () => {
@@ -78,7 +79,7 @@ describe('generateDemo', () => {
         .filter((r) => r.playlistId === playlistId)
         .toSorted((a, b) => a.season - b.season);
       const first = data.historyPoints.find((p) => p.playlistId === playlistId)!.rating;
-      const past = results.filter((r) => r.season < 38);
+      const past = results.filter((r) => r.season < 35);
       // Gradual: no jump above 40 between seasons, and the last season before the series
       // starts within 25 of its first rating.
       for (let i = 1; i < past.length; i += 1)
@@ -92,6 +93,28 @@ describe('generateDemo', () => {
       expect(current.rating).toBe(latest.rating);
       expect(current.seasonPeak).toBe(latest.seasonPeak);
       for (const r of results) expect(r.seasonPeak!).toBeGreaterThanOrEqual(r.rating!);
+    }
+  });
+
+  it('has seasons of about 90 days that follow the daily series', () => {
+    const seasonDays = 90;
+    for (const playlistId of [10, 11, 13]) {
+      const points = data.historyPoints.filter((p) => p.playlistId === playlistId);
+      const results = data.seasonResults
+        .filter((r) => r.playlistId === playlistId && r.season >= 35 && r.season < 39)
+        .toSorted((a, b) => a.season - b.season);
+      expect(results.map((r) => r.season)).toEqual([35, 36, 37, 38]);
+      results.forEach((result, i) => {
+        // Season 38 ends 90 days before the end, season 37 ends 180 days before, and so on.
+        const end = addDays(DEMO_END_DATE, -(3 - i + 1) * seasonDays + 0);
+        const start = addDays(end, -seasonDays);
+        const inSeason = points.filter((p) => p.date <= end && (i === 0 || p.date > start));
+        expect(result.rating).toBe(inSeason.at(-1)!.rating);
+        expect(result.seasonPeak).toBe(Math.max(...inSeason.map((p) => p.rating)));
+      });
+      // The table climbs without big jumps.
+      for (let i = 1; i < results.length; i += 1)
+        expect(Math.abs(results[i]!.rating! - results[i - 1]!.rating!)).toBeLessThan(150);
     }
   });
 
