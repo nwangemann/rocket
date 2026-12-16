@@ -1,3 +1,4 @@
+import { RankBadge } from './RankBadge.tsx';
 import { Panel } from './theme/Panel.tsx';
 import type { SeasonRow } from './seasonsLogic.ts';
 
@@ -30,7 +31,19 @@ export function SeasonsTable({ playlistName, rows }: { playlistName: string; row
               <tr key={row.season}>
                 <th scope="row">{row.label}</th>
                 <td className="num">{row.rating}</td>
-                <td>{row.rank}</td>
+                <td>
+                  <span className="rank-cell">
+                    {row.tierId === null ? null : (
+                      <RankBadge
+                        tierId={row.tierId}
+                        divisionId={row.divisionId}
+                        size="sm"
+                        decorative
+                      />
+                    )}
+                    {row.rank}
+                  </span>
+                </td>
                 <td className="num">{row.matches}</td>
                 <td className="num">{row.peak}</td>
               </tr>

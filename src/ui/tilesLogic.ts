@@ -17,6 +17,8 @@ export type Tile = {
   tone: Tone;
   /** The series starts after the period would have: marked with a dagger. */
   partial: boolean;
+  /** A rank badge shown with the tile. */
+  badge?: { tierId: number; divisionId: number | null };
 };
 
 export const PARTIAL_NOTE =
@@ -74,6 +76,7 @@ export function buildTiles({ points, snapshot, peak }: TileInput): Tile[] {
       detail: rating === null ? null : rankText(tierId, divisionId),
       tone: 'neutral',
       partial: false,
+      ...(rating !== null && tierId !== null ? { badge: { tierId, divisionId } } : {}),
     },
   ];
 
@@ -113,6 +116,9 @@ export function buildTiles({ points, snapshot, peak }: TileInput): Tile[] {
         : `${rankText(peak.tierId, peak.divisionId)}${peak.season === null ? '' : `, ${seasonLabel(peak.season)}`}`,
     tone: 'neutral',
     partial: false,
+    ...(peak?.rating != null && peak.tierId !== null
+      ? { badge: { tierId: peak.tierId, divisionId: peak.divisionId } }
+      : {}),
   });
 
   return tiles;

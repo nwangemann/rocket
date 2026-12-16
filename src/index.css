@@ -690,3 +690,57 @@ table.seasons th.num {
     animation: none !important;
   }
 }
+
+/* Rank badges. */
+.rank-badge {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.rank-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.tile {
+  position: relative;
+}
+
+.tile-badge {
+  position: absolute;
+  top: 0.75rem;
+  right: 1.1rem;
+}
+
+.gallery-note {
+  margin: 0.5rem 0 1.5rem;
+  color: var(--text-dim);
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr));
+  gap: 0.9rem;
+}
+
+.gallery .panel {
+  --cut: 10px;
+  margin: 0;
+}
+
+.gallery-name {
+  margin: 0 0 0.6rem;
+  font-size: 1.2rem;
+}
+
+.gallery-name::before {
+  display: none;
+}
+
+.gallery-badges {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}

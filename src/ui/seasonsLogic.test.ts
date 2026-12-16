@@ -25,6 +25,8 @@ describe('seasonRows', () => {
       label: 'Season 16',
       rating: '1000',
       rank: 'Diamond III, Division II',
+      tierId: 15,
+      divisionId: 1,
       matches: '1,234',
       peak: '1050',
     });

@@ -1,3 +1,4 @@
+import { RankBadge } from './RankBadge.tsx';
 import { Panel } from './theme/Panel.tsx';
 import { PARTIAL_NOTE, type Tile } from './tilesLogic.ts';
 
@@ -24,6 +25,16 @@ export function Tiles({ tiles }: { tiles: readonly Tile[] }) {
             ) : null}
           </p>
           {tile.detail ? <p className="tile-detail">{tile.detail}</p> : null}
+          {tile.badge ? (
+            <div className="tile-badge">
+              <RankBadge
+                tierId={tile.badge.tierId}
+                divisionId={tile.badge.divisionId}
+                size="md"
+                decorative
+              />
+            </div>
+          ) : null}
         </Panel>
       ))}
     </div>

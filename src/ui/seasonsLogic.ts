@@ -17,6 +17,8 @@ export type SeasonRow = {
   label: string;
   rating: string;
   rank: string;
+  tierId: number | null;
+  divisionId: number | null;
   matches: string;
   peak: string;
 };
@@ -31,6 +33,8 @@ export function seasonRows(results: readonly SeasonResultRow[], playlistId: numb
       label: seasonLabel(r.season),
       rating: r.rating === null ? DASH : String(r.rating),
       rank: r.tierId === null ? DASH : rankText(r.tierId, r.divisionId),
+      tierId: r.tierId,
+      divisionId: r.divisionId,
       matches: formatCount(r.matchesPlayed),
       peak: r.seasonPeak === null ? DASH : String(r.seasonPeak),
     }));
