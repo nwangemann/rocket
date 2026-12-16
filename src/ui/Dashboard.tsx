@@ -6,6 +6,9 @@ import { playlistName } from '../core/tracker/constants.ts';
 import { rankEvents } from '../core/analytics/rankEvents.ts';
 import { DayDrawer } from './DayDrawer.tsx';
 import { dayDetails, type Opener } from './dayLogic.ts';
+import { RecordsPanel } from './RecordsPanel.tsx';
+import { Ticker } from './Ticker.tsx';
+import { tickerItems } from './tickerLogic.ts';
 import { Heatmap } from './Heatmap.tsx';
 import { LifetimeTiles } from './LifetimeTiles.tsx';
 import { SeasonsTable } from './SeasonsTable.tsx';
@@ -65,6 +68,16 @@ function DrawerFor({
   ) : null;
 }
 
+/** Ticker order: the main playlists first, then the others by id. */
+function byOrder(a: CompareSeries, b: CompareSeries): number {
+  return orderOf(a.id) - orderOf(b.id);
+}
+
+function orderOf(id: number): number {
+  const at = (COMPARE_IDS as readonly number[]).indexOf(id);
+  return at === -1 ? 100 + id : at;
+}
+
 const NO_SERIES: readonly CompareSeries[] = [];
 const PANEL_ID = 'playlist-panel';
 
@@ -76,10 +89,12 @@ type Props = {
 export function Dashboard({ syncKey }: Props) {
   const [playlistId, setPlaylistId] = useState(() => playlistFromSearch(window.location.search));
 
+  const [goTo, setGoTo] = useState<{ date: string; n: number } | null>(null);
   const [day, setDay] = useState<{ date: string; opener: Opener | null } | null>(null);
 
   const select = useCallback((id: number) => {
     setDay(null);
+    setGoTo(null);
     window.history.pushState(null, '', `${window.location.pathname}${searchFor(id)}`);
     setPlaylistId(id);
   }, []);
@@ -94,22 +109,30 @@ export function Dashboard({ syncKey }: Props) {
   const overview = useLoad(syncKey, getOverview);
   const lifetime = useLoad(syncKey, getLifetime);
   const series = useLoad(`${syncKey}:${playlistId}`, () => getSeries(playlistId));
-  // Compare mode overlays the three main playlists, whichever one is selected.
-  const compare = useLoad(`${syncKey}:compare`, () =>
+  const withData =
+    overview.state === 'ready' ? overview.data.playlists.map((p) => p.playlistId) : [];
+  // The ticker shows every playlist with data and compare mode overlays the three main ones:
+  // both read the same series.
+  const wanted = [...new Set([...COMPARE_IDS, ...withData])];
+  const everything = useLoad(`${syncKey}:all:${wanted.join(',')}`, () =>
     Promise.all(
-      COMPARE_IDS.map(async (id): Promise<CompareSeries> => {
+      wanted.map(async (id): Promise<CompareSeries> => {
         const loaded = await getSeries(id);
         return { id, name: playlistName(id), points: loaded.points };
       }),
     ),
   );
-
-  const withData =
-    overview.state === 'ready' ? overview.data.playlists.map((p) => p.playlistId) : [];
+  const allSeries = everything.state === 'ready' ? everything.data : NO_SERIES;
+  const compareSeries = allSeries.filter((s) => (COMPARE_IDS as readonly number[]).includes(s.id));
   const more = morePlaylists(withData);
 
   return (
     <>
+      <Ticker
+        items={tickerItems(allSeries.toSorted(byOrder))}
+        selected={playlistId}
+        onSelect={select}
+      />
       <PlaylistTabs selected={playlistId} more={more} panelId={PANEL_ID} onSelect={select} />
       <div
         id={PANEL_ID}
@@ -135,8 +158,14 @@ export function Dashboard({ syncKey }: Props) {
               playlistName={playlistName(playlistId)}
               points={series.data.points}
               seasonMarkers={series.data.seasonMarkers}
-              compareSeries={compare.state === 'ready' ? compare.data : NO_SERIES}
+              compareSeries={compareSeries}
+              goTo={goTo}
               onPickDay={(date, opener) => setDay({ date, opener })}
+            />
+            <RecordsPanel
+              playlistName={playlistName(playlistId)}
+              points={series.data.points}
+              onGo={(date) => setGoTo((prev) => ({ date, n: (prev?.n ?? 0) + 1 }))}
             />
             <Heatmap
               playlistName={playlistName(playlistId)}

@@ -1,6 +1,7 @@
 import type { IChartApi } from 'lightweight-charts';
 import { rankEvents } from '../core/analytics/rankEvents.ts';
-import { useCallback, useMemo, useEffect, useRef, useState } from 'react';
+import { useCallback, useMemo, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { daysBetween } from '../core/analytics/dates.ts';
 import type { DailyPoint } from '../core/analytics/types.ts';
 import type { SeasonMarker } from '../core/api/types.ts';
 import { DEFAULT_RANGE, MODES, RANGES, type ChartMode, type Range } from './chartData.ts';
@@ -11,6 +12,7 @@ import { DrawdownChart } from './DrawdownChart.tsx';
 import { linkCharts } from './linkCharts.ts';
 import { CompareChart } from './CompareChart.tsx';
 import { compareColor, comparable, type CompareSeries } from './compareData.ts';
+import { viewAround } from './recordsLogic.ts';
 import { keyOf, shortcutFor } from './shortcuts.ts';
 import { Navigator } from './Navigator.tsx';
 import { Choice } from './theme/Choice.tsx';
@@ -24,6 +26,8 @@ type Props = {
   seasonMarkers: readonly SeasonMarker[];
   /** The main playlists, for compare mode. */
   compareSeries: readonly CompareSeries[];
+  /** A request to move the view to a day; `n` makes a repeated request count. */
+  goTo: { date: string; n: number } | null;
   /** A click on the charts: the day to open, and the element to give focus back to. */
   onPickDay: (date: string, opener: Opener | null) => void;
 };
@@ -33,6 +37,7 @@ export function ChartPanel({
   points,
   seasonMarkers,
   compareSeries,
+  goTo,
   onPickDay,
 }: Props) {
   const [range, setRange] = useState<Range | null>(DEFAULT_RANGE);
@@ -77,6 +82,49 @@ export function ChartPanel({
     },
     [points],
   );
+
+  // A record asks to move the chart: the view keeps its width and centres on the day.
+  const moveTo = useEffectEvent((request: { date: string; n: number }) => {
+    if (!main) return undefined;
+    const first = points[0]?.date;
+    const last = points.at(-1)?.date;
+    if (!first || !last) return undefined;
+    const view = main.timeScale().getVisibleRange();
+    const span =
+      view && typeof view.from === 'string' && typeof view.to === 'string'
+        ? daysBetween(view.from, view.to)
+        : 90;
+    const next = viewAround(first, last, request.date, span);
+    main.timeScale().setVisibleRange(next);
+    stack.current?.scrollIntoView({
+      block: 'center',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
+    // Let go of the range buttons and mark the day on both charts, once the view has moved.
+    const frame = requestAnimationFrame(() => {
+      setRange(null);
+      const day = snapPoint(points, request.date);
+      const x = day ? main.timeScale().timeToCoordinate(day.date) : null;
+      if (day && x !== null && !comparing)
+        onHover({
+          date: day.date,
+          source: 'pin',
+          x,
+          width: stack.current?.clientWidth ?? 0,
+          y: null,
+          height: 0,
+          trendRight: 0,
+          trendLeft: 0,
+        });
+    });
+    return frame;
+  });
+  useEffect(() => {
+    if (!goTo) return;
+    const frame = moveTo(goTo);
+    return () => (frame === undefined ? undefined : cancelAnimationFrame(frame));
+    // Only a new request moves the chart.
+  }, [goTo]);
 
   // The C key turns compare mode on and off.
   useEffect(() => {

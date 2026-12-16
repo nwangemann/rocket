@@ -71,3 +71,22 @@ export type RankEvent = {
 };
 
 export type DailyChange = { date: string; change: number; gapDays: number };
+
+export type Records = {
+  /** The biggest rise between two points, or null when no point rose. */
+  bestDay: DailyChange | null;
+  /** The biggest fall between two points, or null when no point fell. */
+  worstDay: DailyChange | null;
+  /** The longest run of points that each rose from the one before: its length and first and last day. */
+  longestRise: { length: number; from: string; to: string } | null;
+  /** The deepest dip below a peak: how deep, the day of the low, and when the peak was won back. */
+  deepestDrawdown: {
+    depth: number;
+    date: string;
+    recoveredOn: string | null;
+    /** Calendar days from the low to the recovery. */
+    recoveryDays: number | null;
+  } | null;
+  /** The highest rating and the first day it was reached. */
+  highest: { rating: number; date: string } | null;
+};

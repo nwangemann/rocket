@@ -2,6 +2,7 @@
 
 import { relative } from '../core/analytics/relative.ts';
 import type { DailyPoint } from '../core/analytics/types.ts';
+import { signed as signedWhole } from './tilesLogic.ts';
 import { CHART_COLORS } from './chartTheme.ts';
 
 /** The playlists compare mode overlays, in legend order. */
@@ -69,10 +70,7 @@ export function compareRows(
   });
 }
 
-/** A change with its sign: +12, −8 (a true minus), 0. */
+/** A change with its sign: +12, \u22128 (a true minus), 0. */
 export function signed(value: number): string {
-  const rounded = Math.round(value);
-  if (rounded > 0) return `+${rounded}`;
-  if (rounded < 0) return `−${Math.abs(rounded)}`;
-  return '0';
+  return signedWhole(Math.round(value));
 }

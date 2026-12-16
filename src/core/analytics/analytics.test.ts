@@ -8,6 +8,7 @@ import { ema } from './ema.ts';
 import { series, WORKED } from './fixture.ts';
 import { periodDelta } from './periodDelta.ts';
 import { rankEvents } from './rankEvents.ts';
+import { records } from './records.ts';
 import { relative } from './relative.ts';
 import { sma } from './sma.ts';
 import { tierFloors } from './tierFloors.ts';
@@ -335,5 +336,64 @@ describe('relative (worked example)', () => {
     expect(relative(WORKED, '2025-12-01')).toEqual(relative(WORKED, '2026-01-05'));
     expect(relative(WORKED, '2026-02-01')).toEqual([]);
     expect(relative([], '2026-01-05')).toEqual([]);
+  });
+});
+
+describe('records (worked example)', () => {
+  it('finds the five records', () => {
+    expect(records(WORKED)).toEqual({
+      bestDay: { date: '2026-01-14', change: 18, gapDays: 2 },
+      worstDay: { date: '2026-01-08', change: -18, gapDays: 2 },
+      longestRise: { length: 2, from: '2026-01-12', to: '2026-01-14' },
+      deepestDrawdown: {
+        depth: -18,
+        date: '2026-01-08',
+        recoveredOn: '2026-01-14',
+        recoveryDays: 6,
+      },
+      highest: { rating: 1018, date: '2026-01-14' },
+    });
+  });
+
+  it('has no best day, run or drawdown in a series that only falls or is flat', () => {
+    const falling = series([
+      ['2026-01-01', 10],
+      ['2026-01-02', 8],
+      ['2026-01-03', 8],
+    ]);
+    const result = records(falling);
+    expect(result.bestDay).toBeNull();
+    expect(result.longestRise).toBeNull();
+    expect(result.worstDay).toEqual({ date: '2026-01-02', change: -2, gapDays: 1 });
+    expect(result.highest).toEqual({ rating: 10, date: '2026-01-01' });
+    // Still down at the end: the dip has no recovery yet.
+    expect(result.deepestDrawdown).toEqual({
+      depth: -2,
+      date: '2026-01-02',
+      recoveredOn: null,
+      recoveryDays: null,
+    });
+  });
+
+  it('is empty or nearly so for no points and for one point', () => {
+    expect(records([])).toEqual({
+      bestDay: null,
+      worstDay: null,
+      longestRise: null,
+      deepestDrawdown: null,
+      highest: null,
+    });
+    expect(records(WORKED.slice(0, 1)).highest).toEqual({ rating: 1000, date: '2026-01-05' });
+    expect(records(WORKED.slice(0, 1)).bestDay).toBeNull();
+  });
+
+  it('picks the earlier of two equal rises', () => {
+    const tie = series([
+      ['2026-01-01', 10],
+      ['2026-01-02', 15],
+      ['2026-01-03', 12],
+      ['2026-01-04', 17],
+    ]);
+    expect(records(tie).bestDay?.date).toBe('2026-01-02');
   });
 });

@@ -149,7 +149,8 @@ export function trendBy(points: readonly DailyPoint[], date: string, offset: num
 /** The day under the shared crosshair, which chart it came from, and where to put the tooltip. */
 export type Hover = {
   date: string;
-  source: 'main' | 'drawdown';
+  /** `pin` is a day chosen from outside the charts (a record): both charts draw their crosshair. */
+  source: 'main' | 'drawdown' | 'pin';
   /** Pixels from the left edge of the chart. */
   x: number;
   /** Width of the chart, for flipping the tooltip near the right edge. */
