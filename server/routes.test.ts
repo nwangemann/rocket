@@ -84,6 +84,8 @@ describe('config', () => {
     expect(readConfig({ ROCKET_DATA_DIR: 'other' }, '/r').dataDir).toBe('/r/other');
     expect(readConfig({ ROCKET_DATA_DIR: '~/r' }, '/r').dataDir).toBe(join(homedir(), 'r'));
     expect(() => readConfig({ ROCKET_API_PORT: 'x' }, '/r')).toThrow();
+    expect(readConfig({}, '/r').openPage).toBe(true);
+    expect(readConfig({ ROCKET_OPEN: '0' }, '/r').openPage).toBe(false);
   });
 });
 

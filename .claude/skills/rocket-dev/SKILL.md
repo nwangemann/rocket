@@ -12,15 +12,18 @@ Load the `web-stack` skill first (a user-level skill, kept outside this reposito
 ## Commands
 
 - `npm run check`: types, lint, formatting, unit tests and docs. Required before finishing.
-- `npm run test:e2e`: builds, serves on port 4190 and runs the Playwright browser tests.
+- `npm run test:e2e`: builds, serves the demo on port 4190 and runs the Playwright browser tests. Stop `rocket-build` first: it uses the same port.
+- `ROCKET_OPEN=0 ROCKET_API_PORT=4190 npm run demo`: the built app with demo data, in one process. Without `ROCKET_OPEN=0` a start opens the default browser.
 - `npx prettier --write <files>`: fixes formatting failures.
 
 ## Ports
 
-Vite dev 5180, build preview and Playwright 4190, API 3100. The repo's `.claude/launch.json` defines `rocket-web` and `rocket-build`.
+The app (page and API) 3100, build preview and Playwright 4190, Vite dev 5180 with its demo API on 3190. The repo's `.claude/launch.json` defines `rocket-web` (Vite, hot reload) and `rocket-build` (the built app); both run demo data.
 
 ## Rules that bite
 
 - Never contact tracker.gg or tracker.network (no curl, fetch, or browser automation). Use `fixtures/` and demo data.
 - Nothing real in committed files: fixtures and demo data use `DemoPlayer`.
+- The server reads `dist/` at start and does not watch `server/`: restart it after a build or a server change.
+- Never start the app without `ROCKET_DEMO=1` unless `ROCKET_DATA_DIR` and `ROCKET_DOWNLOADS` point at scratch folders: a start imports and moves files from the real downloads folder.
 - `server/` and `src/core` run under Node directly: erasable syntax only, relative `.ts` imports, no `@/` alias.

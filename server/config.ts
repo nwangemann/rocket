@@ -14,6 +14,8 @@ export type Config = {
   rawRoot: string;
   /** Where a browser saves files: `~/Downloads`, or `ROCKET_DOWNLOADS`. */
   downloads: string;
+  /** Whether a start opens the page in the browser; `ROCKET_OPEN=0` stops it. */
+  openPage: boolean;
 };
 
 /** Oldest collector the server still accepts (design section 9). */
@@ -45,6 +47,7 @@ export function readConfig(env: Record<string, string | undefined>, root: string
     dbPath: join(dataDir, demo ? 'demo.db' : 'rocket.db'),
     rawRoot: join(dataDir, 'raw'),
     downloads: folderFrom(env.ROCKET_DOWNLOADS, root, join(homedir(), 'Downloads')),
+    openPage: env.ROCKET_OPEN?.trim() !== '0',
   };
 }
 

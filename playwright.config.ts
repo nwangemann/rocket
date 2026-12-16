@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Smoke tests run against the production build, served by `vite preview`.
+// Smoke tests run against the production build, served by Rocket itself in demo mode.
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
@@ -8,21 +8,13 @@ export default defineConfig({
   timeout: process.env.CI ? 120_000 : 30_000,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? 'github' : 'list',
-  use: { baseURL: 'http://localhost:4190' },
+  use: { baseURL: 'http://127.0.0.1:4190' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  // Demo mode, with the API on port 3190 (design section 12); the preview proxies /api to it.
-  webServer: [
-    {
-      command: 'ROCKET_DEMO=1 ROCKET_API_PORT=3190 node server/index.ts',
-      url: 'http://127.0.0.1:3190/api/status',
-      reuseExistingServer: !process.env.CI,
-      timeout: 120_000,
-    },
-    {
-      command: 'npm run build && ROCKET_API_PORT=3190 npm run preview -- --port 4190 --strictPort',
-      url: 'http://localhost:4190',
-      reuseExistingServer: !process.env.CI,
-      timeout: 120_000,
-    },
-  ],
+  // Always a fresh build, and never a server left running: it would hold an older page in memory.
+  webServer: {
+    command: 'npm run build && ROCKET_OPEN=0 ROCKET_API_PORT=4190 npm run demo',
+    url: 'http://127.0.0.1:4190',
+    reuseExistingServer: false,
+    timeout: 120_000,
+  },
 });

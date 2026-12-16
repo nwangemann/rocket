@@ -52,10 +52,12 @@ You need Node 24 or newer.
 ```bash
 npm install
 cp .env.example .env   # then put your platform and player name in it
-npm start              # http://localhost:5180
+npm start              # opens http://127.0.0.1:3100
 ```
 
-To look around without syncing anything, run the demo player instead: `npm run demo`.
+The first start takes a little longer, because it builds the page. If Rocket is already running, `npm start` just opens it again. Ctrl-C in the terminal stops it.
+
+To look around without syncing anything, run the demo player instead: `npm run demo`. It uses the same address, so stop one before you start the other.
 
 To sync, drag the Rocket Sync link from the app's setup panel to your bookmarks bar, click Sync in the app, then click the bookmark on the Tracker page that opens. If the bookmark cannot reach the app, it saves a file to your downloads, which the app imports by itself the next time you click Sync or start it; Import file in the setup panel takes a file kept anywhere else. The app also asks for a sync when the last one is more than 24 hours old and it is open.
 

@@ -15,12 +15,14 @@ The Husky pre-commit hook runs `npm run check`, and commitlint enforces Conventi
 
 ## Ports
 
-| Use                          | Port |
-| ---------------------------- | ---- |
-| Vite dev server              | 5180 |
-| Build preview and Playwright | 4190 |
-| API server                   | 3100 |
-| API server in browser tests  | 3190 |
+| Use                                        | Port |
+| ------------------------------------------ | ---- |
+| Rocket (page and API)                      | 3100 |
+| Browser tests and build preview, demo mode | 4190 |
+| Vite dev server                            | 5180 |
+| API behind the Vite preview, demo mode     | 3190 |
+
+The preview entries are in `.claude/launch.json`: `rocket-web` is Vite with the demo API, `rocket-build` the built app in demo mode. `ROCKET_API_PORT` moves the API port of any command; the bookmark always sends to 3100.
 
 ## Tests never touch Tracker Network
 
@@ -28,22 +30,39 @@ Unit and browser tests use the synthetic files in `fixtures/` and generated demo
 
 ## Configuration
 
-Copy `.env.example` to `.env` (git-ignored) and set the platform and player name. Optional settings: `ROCKET_API_PORT` (3100), `ROCKET_DATA_DIR`, which moves the whole `data/` folder (databases, raw files and imported files), and `ROCKET_DOWNLOADS`, the folder where saved sync files are looked for (`~/Downloads`). In both folders `~/` and paths relative to the project work.
+Copy `.env.example` to `.env` (git-ignored) and set the platform and player name. Optional settings: `ROCKET_API_PORT` (3100), `ROCKET_DATA_DIR`, which moves the whole `data/` folder (databases, raw files and imported files), `ROCKET_DOWNLOADS`, the folder where saved sync files are looked for (`~/Downloads`), and `ROCKET_OPEN=0`, which stops a start from opening the page in the browser. In both folder settings `~/` and paths relative to the project work.
 
 ## Running
 
 ```bash
-npm start          # API (127.0.0.1:3100) and Vite (5180) together, real data in data/rocket.db
+npm start          # the built page and the API in one process on 127.0.0.1:3100, real data in data/rocket.db
 npm run demo       # the same with ROCKET_DEMO=1: data/demo.db, no sync controls
+npm run dev        # the API and Vite (5180) together, with hot reload, real data
+npm run dev:demo   # the same with demo data
+npm run api        # the API alone
 npm run seed:demo  # recreates data/demo.db from the seeded generator
 npm run rebuild    # drops data/rocket.db and replays data/raw/ in order
 ```
 
-Vite proxies `/api` to the API port (`ROCKET_API_PORT`, read from the environment, then `.env`). The browser tests start the API in demo mode on port 3190 and a Vite preview on 4190 that proxies to it.
+A start first asks the port who is there, by the shape of `GET /api/status`, before it builds, opens the database or looks in the downloads folder:
+
+| On the port                                                  | `npm start` and `npm run demo`        |
+| ------------------------------------------------------------ | ------------------------------------- |
+| Nothing                                                      | Build if needed, serve, open the page |
+| Rocket in the same mode                                      | Open that one and exit                |
+| Rocket in the other mode (demo or real)                      | Stop with a message                   |
+| Rocket's API without the page (`npm run dev`, `npm run api`) | Stop with a message                   |
+| Another program                                              | Stop with a message                   |
+
+`npm run dev` and `npm run api` stop with a message on any port that is taken.
+
+The page is built when `dist/index.html` is missing or older than anything the build reads: `src/`, `public/`, `index.html`, the Vite and TypeScript configs, `package.json`, the lockfile or the installed packages (`server/build.ts`). The server reads `dist/` into memory at start, so a new build shows after a restart.
+
+In development Vite proxies `/api` to the API port (`ROCKET_API_PORT`, read from the environment, then `.env`). The browser tests make a fresh build and run `npm run demo` on port 4190; they do not start while something else is using that port.
 
 ## API
 
-All routes are under `/api` and answer JSON. The server listens on 127.0.0.1 only and takes bodies up to 10 MB. Errors are `{ "error": "<message>" }`.
+All routes are under `/api` and answer JSON, an unknown one with a 404. Every other path is a file of the built page (`npm start`, `npm run demo`) or a 404. The server listens on 127.0.0.1 only and takes bodies up to 10 MB. Errors are `{ "error": "<message>" }`.
 
 | Route                              | Does                                                                                                                                                                                                                                                                               |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

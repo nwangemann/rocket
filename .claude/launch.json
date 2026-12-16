@@ -6,7 +6,7 @@
       "runtimeExecutable": "/bin/zsh",
       "runtimeArgs": [
         "-c",
-        "export PATH=$HOME/.local/node/bin:$PATH && npx vite --port 5180 --strictPort"
+        "export PATH=$HOME/.local/node/bin:$PATH && ROCKET_API_PORT=3190 npm run dev:demo"
       ],
       "port": 5180
     },
@@ -15,7 +15,7 @@
       "runtimeExecutable": "/bin/zsh",
       "runtimeArgs": [
         "-c",
-        "export PATH=$HOME/.local/node/bin:$PATH && npm run build && npx vite preview --port 4190 --strictPort"
+        "export PATH=$HOME/.local/node/bin:$PATH && ROCKET_OPEN=0 ROCKET_API_PORT=4190 npm run demo"
       ],
       "port": 4190
     }

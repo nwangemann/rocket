@@ -1,6 +1,6 @@
 # Architecture
 
-One package: a Vite and React page, and a small Node server that stores data in SQLite.
+One package: a Vite and React page, and a small Node server that stores data in SQLite and serves the built page.
 
 ## Layers
 
@@ -45,6 +45,8 @@ Vitest for unit tests next to the code, Playwright for browser tests against the
 ## Server
 
 `server/config.ts` reads `.env` and the demo flag. `server/routes.ts` builds the Fastify app (`buildApp`) from injected dependencies: the database, the config, a clock and the function that opens a browser. `server/overview.ts` holds the read queries for `/status`, `/syncs` and `/dashboard` and the missing-season query for `/sync/plan`; `server/series.ts` builds the daily series. `server/rebuild.ts` replays the raw folders into a fresh database. The response types are in `src/core/api/types.ts`, shared with the UI.
+
+One process serves the page and the API (`npm start`). `server/start.ts` is its entry: `server/launch.ts` finds out what is on the port and decides whether to serve, open the Rocket that runs already or stop with a message; `server/build.ts` decides whether the page must be built; `server/page.ts` reads `dist/` into a map in memory and serves only the names in that map, hashed assets with a long cache time and everything else with `no-cache`. `server/serve.ts` opens the database, imports waiting files and listens. `server/index.ts` is the API alone, for development behind Vite.
 
 The demo generator is in `src/core/demo/generate.ts` (pure); `server/seed.ts` writes its rows into the database.
 

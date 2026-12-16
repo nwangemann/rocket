@@ -12,6 +12,7 @@ import {
   recentSyncs,
   revision,
 } from './overview.ts';
+import { servePage, type Page } from './page.ts';
 import { allSeries } from './series.ts';
 import type { Waiting } from './waiting.ts';
 
@@ -30,12 +31,14 @@ export type Deps = {
   open: (url: string) => void;
   /** Sync files saved to the downloads folder; looked for while a sync is pending. */
   waiting?: Waiting;
+  /** The built page, served next to the API; without it only the API answers. */
+  page?: Page;
   now?: () => Date;
   /** IANA time zone for `local_date`; default is this machine's. */
   timeZone?: string;
 };
 
-/** The real `open`: macOS `open <url>`, detached. Only `index.ts` uses it. */
+/** The real `open`: macOS `open <url>`, detached. Only `serve.ts` and `start.ts` use it. */
 export function openInBrowser(url: string): void {
   const child = spawn('open', [url], { detached: true, stdio: 'ignore' });
   child.on('error', () => {});
@@ -61,8 +64,11 @@ const preflight = async (_request: FastifyRequest, reply: FastifyReply) =>
     .send();
 
 export function buildApp(deps: Deps): FastifyInstance {
-  const app = Fastify({ bodyLimit: BODY_LIMIT, logger: false });
+  // Browsers keep a spare connection open with no request on it, which Node does not count as
+  // idle: closing would wait for it, and Ctrl-C would hang while the page is open.
+  const app = Fastify({ bodyLimit: BODY_LIMIT, logger: false, forceCloseConnections: true });
   registerRoutes(app, deps);
+  if (deps.page) servePage(app, deps.page);
   return app;
 }
 
