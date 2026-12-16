@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getOverview, getSeries } from '../api.ts';
+import { playlistName } from '../core/tracker/constants.ts';
+import { ChartPanel } from './ChartPanel.tsx';
 import { PlaylistTabs } from './PlaylistTabs.tsx';
 import { Tiles } from './Tiles.tsx';
 import { morePlaylists, playlistFromSearch, searchFor } from './playlistLogic.ts';
@@ -48,13 +50,20 @@ export function Dashboard({ syncKey }: Props) {
         {overview.state === 'error' ? <p role="alert">{overview.message}</p> : null}
         {series.state === 'error' ? <p role="alert">{series.message}</p> : null}
         {overview.state === 'ready' && series.state === 'ready' ? (
-          <Tiles
-            tiles={buildTiles({
-              points: series.data.points,
-              snapshot: overview.data.playlists.find((p) => p.playlistId === playlistId) ?? null,
-              peak: overview.data.allTimePeaks.find((p) => p.playlistId === playlistId) ?? null,
-            })}
-          />
+          <>
+            <Tiles
+              tiles={buildTiles({
+                points: series.data.points,
+                snapshot: overview.data.playlists.find((p) => p.playlistId === playlistId) ?? null,
+                peak: overview.data.allTimePeaks.find((p) => p.playlistId === playlistId) ?? null,
+              })}
+            />
+            <ChartPanel
+              playlistName={playlistName(playlistId)}
+              points={series.data.points}
+              seasonMarkers={series.data.seasonMarkers}
+            />
+          </>
         ) : null}
       </div>
     </>

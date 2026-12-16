@@ -5,6 +5,7 @@
 | `react`                           | Interface                                 |
 | `react-dom`                       | Renders the interface in the browser      |
 | `@vitejs/plugin-react`            | React support in Vite                     |
+| `lightweight-charts`              | Rating charts (TradingView, Apache-2.0)   |
 | `fastify`                         | Local API server                          |
 | `concurrently`                    | Runs the API and Vite together            |
 | `vite`                            | Dev server and production build           |

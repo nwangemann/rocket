@@ -190,7 +190,7 @@ select.more {
 
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
   gap: 0.75rem;
   margin-bottom: 1.5rem;
 }
@@ -234,4 +234,40 @@ select.more {
   color: var(--muted);
   font-size: 1rem;
   cursor: help;
+}
+
+.chart-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.button-group {
+  display: flex;
+  gap: 0.25rem;
+}
+
+button[aria-pressed='true'] {
+  color: #06101f;
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.toggles {
+  display: flex;
+  gap: 1rem;
+}
+
+.chart {
+  width: 100%;
+}
+
+.chart-note {
+  margin: 0.6rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
 }
