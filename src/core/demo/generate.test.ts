@@ -28,8 +28,8 @@ describe('generateDemo', () => {
     expect(data.snapshots.length).toBeGreaterThan(0);
     expect(data.lifetimes.length).toBe(data.syncs.length);
     expect(data.historyPoints.length).toBeGreaterThan(0);
-    expect(data.seasonResults.length).toBe(12 * 3);
-    expect(new Set(data.seasonResults.map((r) => r.season)).size).toBe(12);
+    expect(data.seasonResults.length).toBe(13 * 3);
+    expect(new Set(data.seasonResults.map((r) => r.season)).size).toBe(13);
     expect(data.allTimePeaks.map((p) => p.playlistId)).toEqual([10, 11, 13]);
   });
 
@@ -70,6 +70,29 @@ describe('generateDemo', () => {
       expect(data.lifetimes[i]!.goals!).toBeGreaterThanOrEqual(data.lifetimes[i - 1]!.goals!);
     expect(new Set(data.syncs.map((s) => s.season)).size).toBe(2);
     expect(data.syncs.every((s) => s.via === 'demo' && s.rawDir === null)).toBe(true);
+  });
+
+  it('has season results that climb into the daily series and end at the latest snapshot', () => {
+    for (const playlistId of [10, 11, 13]) {
+      const results = data.seasonResults
+        .filter((r) => r.playlistId === playlistId)
+        .toSorted((a, b) => a.season - b.season);
+      const first = data.historyPoints.find((p) => p.playlistId === playlistId)!.rating;
+      const past = results.filter((r) => r.season < 38);
+      // Gradual: no jump above 40 between seasons, and the last season before the series
+      // starts within 25 of its first rating.
+      for (let i = 1; i < past.length; i += 1)
+        expect(Math.abs(past[i]!.rating! - past[i - 1]!.rating!)).toBeLessThanOrEqual(40);
+      expect(past.at(-1)!.rating! - first).toBeLessThanOrEqual(10);
+      expect(first - past.at(-1)!.rating!).toBeLessThanOrEqual(25);
+      expect(past[0]!.rating!).toBeLessThan(past.at(-1)!.rating!);
+      const latest = data.snapshots.findLast((s) => s.playlistId === playlistId)!;
+      const current = results.at(-1)!;
+      expect(current.season).toBe(39);
+      expect(current.rating).toBe(latest.rating);
+      expect(current.seasonPeak).toBe(latest.seasonPeak);
+      for (const r of results) expect(r.seasonPeak!).toBeGreaterThanOrEqual(r.rating!);
+    }
   });
 
   it('puts nothing real in the data', () => {

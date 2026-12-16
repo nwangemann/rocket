@@ -35,7 +35,7 @@ describe('demo seed', () => {
     ]);
     expect(overview.lifetime.wins).toBeGreaterThan(1200);
     expect(overview.allTimePeaks).toHaveLength(3);
-    expect(overview.seasonResults).toHaveLength(36);
+    expect(overview.seasonResults).toHaveLength(39);
     const status = (await app.inject('/api/status')).json();
     expect(status).toMatchObject({ demo: true, player: 'DemoPlayer', stale: false });
     expect((await app.inject({ method: 'POST', url: '/api/sync/start' })).statusCode).toBe(409);

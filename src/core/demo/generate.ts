@@ -199,16 +199,21 @@ export function generateDemo(seed: number): DemoData {
     });
   }
 
-  // Past seasons: the last demo season before the current one comes from the walk, earlier
-  // ones step down from it with some noise.
+  // Past seasons: the last one before the current season comes from the walk. Earlier ones
+  // climb gradually towards where the daily series starts, so the results lead into it. The
+  // current season's row is the latest snapshot.
   const previous = DEMO_CURRENT_SEASON - 1;
+  const lastBeforeWalk = previous - 1;
   for (let season = FIRST_PAST_SEASON; season <= previous; season += 1) {
     for (const playlistId of RANKED) {
       const walked = seasonEnd.get(playlistId * 1000 + season);
       const base = START_RATING[playlistId] ?? 600;
       const rating =
         walked?.rating ??
-        Math.min(MAX_RATING, Math.max(MIN_RATING, base - (previous - season) * 12 + int(-30, 30)));
+        Math.min(
+          MAX_RATING,
+          Math.max(MIN_RATING, base - (lastBeforeWalk - season) * 14 + int(-6, 6)),
+        );
       const { tierId, divisionId } = ladder(rating);
       data.seasonResults.push({
         season,
@@ -217,9 +222,22 @@ export function generateDemo(seed: number): DemoData {
         tierId,
         divisionId,
         matchesPlayed: walked?.matches ?? int(120, 520),
-        seasonPeak: walked?.peak ?? rating + int(0, 55),
+        seasonPeak: walked?.peak ?? rating + int(0, 25),
       });
     }
+  }
+  for (const playlistId of RANKED) {
+    const latest = data.snapshots.findLast((snap) => snap.playlistId === playlistId);
+    if (!latest || latest.rating === null) continue;
+    data.seasonResults.push({
+      season: DEMO_CURRENT_SEASON,
+      playlistId,
+      rating: latest.rating,
+      tierId: latest.tierId,
+      divisionId: latest.divisionId,
+      matchesPlayed: latest.matchesPlayed,
+      seasonPeak: latest.seasonPeak,
+    });
   }
 
   for (const playlistId of RANKED) {
