@@ -20,11 +20,36 @@ body {
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   background-color: var(--bg-0);
-  background-image:
-    radial-gradient(60rem 40rem at 0% 0%, rgb(47 155 255 / 0.16), transparent 70%),
-    radial-gradient(60rem 40rem at 100% 100%, rgb(255 138 31 / 0.12), transparent 70%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100M28 34L0 50M28 34L56 50M0 84L28 100L56 84' fill='none' stroke='%238fa3c8' stroke-opacity='0.06' stroke-width='1'/%3E%3C/svg%3E");
-  background-attachment: fixed, fixed, scroll;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100M28 34L0 50M28 34L56 50M0 84L28 100L56 84' fill='none' stroke='%238fa3c8' stroke-opacity='0.06' stroke-width='1'/%3E%3C/svg%3E");
+  position: relative;
+  isolation: isolate;
+}
+
+/*
+ * The two glows belong to the document, not the window: each is a box that fades to nothing at
+ * its own edge (closest-side), pinned to the top-left and the bottom-right of the page, so no
+ * edge shows at any scroll position or page height.
+ */
+body::before,
+body::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: min(60rem, 100%);
+  height: 40rem;
+  pointer-events: none;
+}
+
+body::before {
+  top: 0;
+  left: 0;
+  background: radial-gradient(closest-side, rgb(47 155 255 / 0.16), transparent);
+}
+
+body::after {
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(closest-side, rgb(255 138 31 / 0.12), transparent);
 }
 
 main {
