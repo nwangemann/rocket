@@ -1,5 +1,6 @@
 import { useId, useState, type ChangeEvent } from 'react';
 import { Panel } from './theme/Panel.tsx';
+import { SyncHistory } from './SyncHistory.tsx';
 import { BOOKMARKLET_HREF } from './bookmarklet.generated.ts';
 
 /** Shown instead of the app when `ROCKET_PLAYER` is not set. */
@@ -22,9 +23,11 @@ ROCKET_PLAYER=YourEpicName`}
 type Props = {
   /** Reads a chosen file and imports it; resolves to a message to show. */
   onImport: (text: string) => Promise<string>;
+  /** Changes when a new sync lands. */
+  syncKey: string;
 };
 
-export function SetupPanel({ onImport }: Props) {
+export function SetupPanel({ onImport, syncKey }: Props) {
   const inputId = useId();
   const [message, setMessage] = useState<string | null>(null);
 
@@ -60,6 +63,7 @@ export function SetupPanel({ onImport }: Props) {
         <input id={inputId} type="file" accept=".json,application/json" onChange={chosen} />
       </p>
       {message ? <p role="status">{message}</p> : null}
+      <SyncHistory syncKey={syncKey} />
     </Panel>
   );
 }

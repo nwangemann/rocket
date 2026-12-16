@@ -42,6 +42,33 @@ test('a configured app shows Sync, the last sync time and the setup panel on dem
   );
 });
 
+test('the setup panel lists past syncs and marks a gap', async ({ page }) => {
+  await mockStatus(page, status({}));
+  const record = {
+    id: 2,
+    receivedAt: '2026-12-16T12:00:00.000Z',
+    localDate: '2026-12-16',
+    via: 'file',
+    playlists: 4,
+    rated: 4,
+    historyPoints: 120,
+    seasons: 1,
+    hasLifetime: true,
+    failed: ['history'],
+    warnings: ['The history request failed.'],
+    gapDays: 3,
+  };
+  const first = { ...record, id: 1, via: 'bookmarklet', failed: [], warnings: [], gapDays: null };
+  await page.route('**/api/syncs', (route) => route.fulfill({ json: [record, first] }));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Setup' }).click();
+  const rows = page.getByRole('region', { name: 'Past syncs' }).getByRole('row');
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(1)).toContainText('3 days');
+  await expect(rows.nth(1)).toContainText('The history request failed.');
+  await expect(rows.nth(2)).toContainText('Complete');
+});
+
 test('before the first sync the setup panel is the page', async ({ page }) => {
   await mockStatus(page, status({ lastSync: null, stale: true }));
   await page.route('**/api/sync/start', (route) =>

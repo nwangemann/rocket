@@ -4,7 +4,7 @@ import type { SeasonRow } from './seasonsLogic.ts';
 /** The plain table of past seasons, for dense reading and screen readers. */
 export function SeasonsTable({ playlistName, rows }: { playlistName: string; rows: SeasonRow[] }) {
   return (
-    <table className="seasons">
+    <table className="data-table">
       <caption className="sr-only">Past seasons, {playlistName}, newest first</caption>
       <thead>
         <tr>

@@ -56,7 +56,7 @@ The demo generator is in `src/core/demo/generate.ts` (pure); `server/seed.ts` wr
 
 ## Interface shell
 
-`src/api.ts` holds the typed fetch helpers. `src/ui/App.tsx` reads `/status` through `useStatus` (on load, every 10 minutes, and every 3 seconds while a sync is pending) and renders the header, the banner and the setup panel. What the banner says, the "last synced" text and the once-per-page automatic sync prompt are pure functions in `src/ui/statusLogic.ts`. Demo mode shows a "Demo data" badge in place of the sync controls. Without `ROCKET_PLAYER` the page tells the user to create `.env`. The bookmark link is set on the element directly, because React refuses `javascript:` URLs as a prop.
+`src/api.ts` holds the typed fetch helpers. `src/ui/App.tsx` reads `/status` through `useStatus` (on load, every 10 minutes, and every 3 seconds while a sync is pending) and renders the header, the banner and the setup panel. What the banner says, the "last synced" text and the once-per-page automatic sync prompt are pure functions in `src/ui/statusLogic.ts`. The setup panel lists the newest syncs from `/syncs` (`SyncHistory.tsx`, row text in `syncLogic.ts`): where each came from, what it brought, what is missing, and a mark when more than a day passed since the one before. Demo mode shows a "Demo data" badge in place of the sync controls. Without `ROCKET_PLAYER` the page tells the user to create `.env`. The bookmark link is set on the element directly, because React refuses `javascript:` URLs as a prop.
 
 ## Dashboard
 

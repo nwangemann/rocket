@@ -91,7 +91,7 @@ export function App() {
       />
       <main>
         {banner ? <Banner banner={banner} /> : null}
-        {setupOpen ? <SetupPanel onImport={importFile} /> : null}
+        {setupOpen ? <SetupPanel onImport={importFile} syncKey={String(status.revision)} /> : null}
         {status.lastSync ? <Dashboard syncKey={String(status.revision)} /> : null}
       </main>
       <Footer />

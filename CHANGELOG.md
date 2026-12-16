@@ -30,3 +30,4 @@
 - A sync that came back thin or partly failed says so in a banner: no ratings, a shortened history, missing lifetime totals or failed requests. New `GET /syncs` route.
 - A sync file the bookmark saved to `~/Downloads` (or `ROCKET_DOWNLOADS`) is imported at start and while a sync is pending, then moved to `data/imported/`. A file that cannot be imported stays, and a banner says why.
 - When Rocket refuses a sync, the bookmark shows the reason and saves no file.
+- The setup panel lists past syncs: when, what each brought, what was missing, and gaps of more than a day.

@@ -1,6 +1,12 @@
 // Typed fetch helpers for the local API (design section 8).
 
-import type { LifetimeDay, Overview, SeriesResponse, Status } from './core/api/types.ts';
+import type {
+  LifetimeDay,
+  Overview,
+  SeriesResponse,
+  Status,
+  SyncRecord,
+} from './core/api/types.ts';
 
 export class ApiError extends Error {
   status: number;
@@ -30,6 +36,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const getStatus = () => request<Status>('/status');
+
+export const getSyncs = () => request<SyncRecord[]>('/syncs');
 
 export const getOverview = () => request<Overview>('/overview');
 
