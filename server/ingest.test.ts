@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openDb, type Db } from './db.ts';
 import { IngestError, ingest, localDate, type IngestPayload } from './ingest.ts';
 import { lastSync, lifetimeRows, overview, recentSyncs, revision } from './overview.ts';
+import { populations } from './population.ts';
 import { replayRaw } from './rebuild.ts';
 import { dailySeries, seasonMarkers } from './series.ts';
 
@@ -747,5 +748,55 @@ describe('distributions', () => {
       { failed: '[]' },
     ]);
     rebuilt.close();
+  });
+
+  it('gives the population of each playlist with a distribution, with the trail from earlier syncs', () => {
+    ingest(db, withDistribution(), 'bookmarklet', rawRoot, at(16));
+    ingest(db, payload(), 'bookmarklet', rawRoot, at(17));
+    ingest(db, withDistribution(), 'bookmarklet', rawRoot, at(18));
+    const snap = db
+      .prepare(
+        'SELECT tier_id, division_id, percentile FROM snapshot WHERE playlist_id = 11 AND sync_id = 3',
+      )
+      .get() as { tier_id: number; division_id: number; percentile: number };
+    const [view, ...others] = populations(db);
+    expect(others).toEqual([]);
+    expect(view).toMatchObject({
+      playlistId: 11,
+      localDate: '2026-12-18',
+      total: (
+        fixture('distribution.shape.json').data.tiers as { divisions: { players: number }[] }[]
+      )
+        .flatMap((t) => t.divisions)
+        .reduce((sum, d) => sum + d.players, 0),
+      marker: { tierId: snap.tier_id, division: snap.division_id, localDate: '2026-12-18' },
+      percentile: snap.percentile,
+      trail: [{ localDate: '2026-12-16', tierId: snap.tier_id, division: snap.division_id }],
+    });
+    expect(view?.rows).toHaveLength(85);
+    expect(view?.marker?.shareBelow).toBeGreaterThan(0);
+  });
+
+  it('gives no population without a distribution', () => {
+    ingest(db, payload(), 'bookmarklet', rawRoot, at(16));
+    expect(populations(db)).toEqual([]);
+  });
+
+  it('places the marker by the last rank known when the sync does not list the playlist', () => {
+    ingest(db, payload(), 'bookmarklet', rawRoot, at(16));
+    const p = withDistribution();
+    p.payloads.profile.data.segments = p.payloads.profile.data.segments.filter(
+      (s: { attributes?: { playlistId?: number } }) => s.attributes?.playlistId !== 11,
+    );
+    ingest(db, p, 'bookmarklet', rawRoot, at(17));
+    expect(count(db, 'snapshot')).toBe(4 + 3);
+    const known = db
+      .prepare('SELECT tier_id, division_id FROM snapshot WHERE playlist_id = 11 AND sync_id = 1')
+      .get() as { tier_id: number; division_id: number };
+    expect(populations(db)[0]?.marker).toMatchObject({
+      localDate: '2026-12-17',
+      tierId: known.tier_id,
+      division: known.division_id,
+    });
   });
 });

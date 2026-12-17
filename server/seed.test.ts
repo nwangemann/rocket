@@ -38,6 +38,15 @@ describe('demo seed', () => {
     expect(series.points.some((p: { source: string }) => p.source === 'sync')).toBe(true);
     expect(series.points.some((p: { source: string }) => p.source === 'tracker')).toBe(true);
     expect(series.seasonMarkers).toHaveLength(2);
+    expect(dashboard.populations.map((p: { playlistId: number }) => p.playlistId)).toEqual([
+      10, 11, 13,
+    ]);
+    for (const p of dashboard.populations) {
+      // A demo sync lists only the playlists played that day; the rank known then is used.
+      expect(p.trail).toHaveLength(29);
+      expect(p.marker.shareBelow).toBeGreaterThan(0);
+      expect(p.marker.shareBelow).toBeLessThan(100);
+    }
     const { overview } = dashboard;
     expect(overview.playlists.map((p: { playlistId: number }) => p.playlistId)).toEqual([
       0, 10, 11, 13,

@@ -1,6 +1,7 @@
 // Shapes the API answers with. Shared by the server and the UI.
 
 import type { CleanInterval } from '../analytics/playstyle.ts';
+import type { Population } from '../analytics/population.ts';
 import type { IntervalResult, Step } from '../analytics/results.ts';
 import type { SessionReport } from '../analytics/sessionReport.ts';
 import type { DailyPoint } from '../analytics/types.ts';
@@ -95,4 +96,6 @@ export type DashboardData = {
   report: SessionReport | null;
   /** Clean intervals for the playstyle profile, oldest first. */
   clean: CleanInterval[];
+  /** The population curve of each ranked playlist with a distribution: 1v1, 2v2, 3v3. */
+  populations: Population[];
 };
