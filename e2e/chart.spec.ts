@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test';
 
+// These tests measure the charts by position: load the dashboard without the session report card.
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/dashboard*', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as Record<string, unknown>;
+    await route.fulfill({ response, json: { ...body, report: null } });
+  });
+});
+
 test('the rating chart draws, keeps its attribution link and has range and overlay controls', async ({
   page,
 }) => {

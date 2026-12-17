@@ -48,3 +48,4 @@
 - The day panel shows wins and losses beside the matches ("4–2") with where they come from, and the points per match used for an estimate.
 - A fifth indicator, the win rate over the last 30 days, with a guide at 50% and the rate in the tooltip, marked when it rests on estimates.
 - A session report for each sync against the one before it: per playlist the rating change, matches, wins and losses, rank change and streak, and the lifetime counts that moved with their rate per match beside the 30-day rate. The dashboard answer carries the latest one; new `GET /report?sync=<id>` route for a past sync.
+- The session report shows as a card above the ticker after a sync. Close or Escape hides it until the next sync, and a Report button on each row of the sync list opens the report of that sync.

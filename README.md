@@ -14,6 +14,7 @@ It runs on your own computer and nothing leaves it. It holds no data about anyon
 
 ## What it shows
 
+- **Session report** above the ticker after each sync: per playlist the rating change, matches, wins and losses, rank change and streak, and the lifetime counts that moved with their rate per match. Close it, or press Escape, and it stays closed until the next sync; the Report button on each row of the setup panel's sync list opens the report of that sync.
 - **Ticker** of every playlist with its rating and latest change; click one to select it. It stops when you point at it or focus it, and has a pause button.
 - **Playlist tabs** for 1v1, 2v2 and 3v3, and a menu for the other playlists that have data. The choice is kept in the address (`?p=11` for 2v2).
 - **Current rating** at display size with a rank badge, where it stands among players, the current winning or losing streak, a boost-style gauge for how far the rating sits between its tier and the next (an estimate) and a short headline on what stands out, and tiles for change over 7, 30, 90 and 365 days, drawdown from the highest point, and the all-time peak. Up is blue and down is orange everywhere. A dagger marks a change that counts from the first point because the history is shorter than the period.

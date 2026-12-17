@@ -77,13 +77,13 @@ export function SessionReport({ report, takeFocus, onClose }: Props) {
                       {p.source ? <small className="report-source"> {p.source}</small> : null}
                     </span>
                   ) : null}
-                  {p.rank ? <span className="report-rank">{p.rank}</span> : null}
                   {p.streak ? (
                     <span className={`report-streak tone-${p.streak.tone}`}>
                       <span aria-hidden="true">{p.streak.text}</span>
                       <span className="sr-only">{p.streak.spoken}</span>
                     </span>
                   ) : null}
+                  {p.rank ? <span className="report-rank">{p.rank}</span> : null}
                 </li>
               ))}
             </ul>
