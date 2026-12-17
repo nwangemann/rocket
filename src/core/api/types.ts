@@ -70,6 +70,8 @@ export type LifetimeDay = {
   saves: number | null;
   assists: number | null;
   shots: number | null;
+  /** Matches all playlists counted since the previous row; null when not known. */
+  matchesSince: number | null;
 };
 
 /** Everything the dashboard draws (`GET /api/dashboard`), in one answer. */

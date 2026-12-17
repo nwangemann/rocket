@@ -13,6 +13,7 @@ const row = (localDate: string, goals: number, wins = 10): LifetimeDay => ({
   saves: goals * 2,
   assists: 3,
   shots: goals * 3,
+  matchesSince: 2,
 });
 
 const sync = (date: string, rating: number, matches: number | null): DailyPoint => ({

@@ -7,6 +7,7 @@ import type {
   SyncVia,
 } from '../src/core/api/types.ts';
 import { daysBetween } from '../src/core/analytics/dates.ts';
+import { matchesBetween, type PlaylistCount } from '../src/core/analytics/perMatch.ts';
 import { syncWarnings } from '../src/core/sync/health.ts';
 import type { AllTimePeakRow, LifetimeRow, SeasonResultRow } from '../src/core/tracker/types.ts';
 import type { Db } from './db.ts';
@@ -61,24 +62,56 @@ function latestLifetime(db: Db): Overview['lifetime'] {
   return { ...lifetime, localDate: r.local_date as string };
 }
 
-/** One row per sync with the lifetime counts the day drawer compares, ascending. */
+/** The match counts of every sync that brought snapshots, by sync id. */
+function playlistCounts(db: Db): Map<number, PlaylistCount[]> {
+  const rows = db
+    .prepare('SELECT sync_id, playlist_id, season, matches_played FROM snapshot')
+    .all() as Row[];
+  const bySync = new Map<number, PlaylistCount[]>();
+  for (const r of rows) {
+    const id = r.sync_id as number;
+    const list = bySync.get(id) ?? [];
+    list.push({
+      playlistId: r.playlist_id as number,
+      season: r.season as number | null,
+      matchesPlayed: r.matches_played as number | null,
+    });
+    bySync.set(id, list);
+  }
+  return bySync;
+}
+
+/** One row per sync with the lifetime counts and the matches since the row before, ascending. */
 export function lifetimeRows(db: Db): LifetimeDay[] {
-  return (
-    db
-      .prepare(
-        `SELECT sync.local_date AS local_date, l.wins, l.goals, l.mvps, l.saves, l.assists, l.shots
-         FROM lifetime l JOIN sync ON sync.id = l.sync_id ORDER BY sync.received_at, sync.id`,
-      )
-      .all() as Row[]
-  ).map((r) => ({
-    localDate: r.local_date as string,
-    wins: r.wins as number | null,
-    goals: r.goals as number | null,
-    mvps: r.mvps as number | null,
-    saves: r.saves as number | null,
-    assists: r.assists as number | null,
-    shots: r.shots as number | null,
-  }));
+  const rows = db
+    .prepare(
+      `SELECT sync.id, sync.local_date, l.sync_id AS lifetime, l.wins, l.goals, l.mvps, l.saves,
+              l.assists, l.shots
+       FROM sync LEFT JOIN lifetime l ON l.sync_id = sync.id ORDER BY sync.received_at, sync.id`,
+    )
+    .all() as Row[];
+  const counts = playlistCounts(db);
+  // The latest count of each playlist, carried forward over syncs that do not list it.
+  const latest = new Map<number, PlaylistCount>();
+  let previous: PlaylistCount[] = [];
+  const out: LifetimeDay[] = [];
+  for (const r of rows) {
+    for (const count of counts.get(r.id as number) ?? []) latest.set(count.playlistId, count);
+    if (r.lifetime === null) continue;
+    const now = [...latest.values()];
+    out.push({
+      localDate: r.local_date as string,
+      wins: r.wins as number | null,
+      goals: r.goals as number | null,
+      mvps: r.mvps as number | null,
+      saves: r.saves as number | null,
+      assists: r.assists as number | null,
+      shots: r.shots as number | null,
+      matchesSince: out.length === 0 ? null : matchesBetween(previous, now),
+    });
+    previous = now;
+  }
+  return out;
 }
 
 function allTimePeaks(db: Db): AllTimePeakRow[] {

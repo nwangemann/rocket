@@ -414,9 +414,20 @@ describe('GET /api/dashboard, lifetime', () => {
     expect(rows).toHaveLength(2);
     expect(rows.map((r: any) => r.localDate)).toEqual(['2026-12-16', '2026-12-17']);
     expect(Object.keys(rows[0]).toSorted()).toEqual(
-      ['assists', 'goals', 'localDate', 'mvps', 'saves', 'shots', 'wins'].toSorted(),
+      [
+        'assists',
+        'goals',
+        'localDate',
+        'matchesSince',
+        'mvps',
+        'saves',
+        'shots',
+        'wins',
+      ].toSorted(),
     );
     expect(rows[0].goals).toBeTypeOf('number');
+    // The same payload twice: nothing was played in between.
+    expect(rows.map((r: any) => r.matchesSince)).toEqual([null, 0]);
   });
 });
 
