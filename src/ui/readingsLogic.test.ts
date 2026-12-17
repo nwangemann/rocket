@@ -6,6 +6,7 @@ import {
   reportReadings,
   rivalryReadings,
   splitReadings,
+  yearReadings,
 } from './readingsLogic.ts';
 
 const series = (ratings: readonly number[]) =>
@@ -168,6 +169,39 @@ describe('reportReadings', () => {
       ['Ranked Duel 1v1', 'D', 'No season before · peak 900 · 40 matches · score 52'],
       ['Ranked Standard 3v3', 'A', '+80 on the season before · peak 1085 · 200 matches · score 90'],
       ['Rumble', 'C', 'No season before · peak 700 · 1 match · score 60'],
+    ]);
+  });
+});
+
+describe('yearReadings', () => {
+  it('has nothing without a point', () => {
+    expect(yearReadings([])).toEqual([]);
+  });
+
+  it('reads the change, the months, the longest rise, the tiers and the days', () => {
+    // From 5 Jan 2026: three days up in January, then two days down at the start of February.
+    const dates = [
+      '2026-01-05',
+      '2026-01-06',
+      '2026-01-07',
+      '2026-01-08',
+      '2026-02-02',
+      '2026-02-03',
+    ];
+    const ratings = [1000, 1010, 1025, 1030, 1020, 1015];
+    const tiers = [13, 13, 14, 15, 14, 14];
+    const points = dates.map((date, i) => ({
+      date,
+      rating: ratings[i] ?? 0,
+      tierId: tiers[i] ?? null,
+    }));
+    expect(yearReadings(points).map((r) => [r.label, r.value, r.detail])).toEqual([
+      ['Change', '+15', '4 Feb 2025 to 3 Feb 2026'],
+      ['Best month', 'January 2026', '+30 over 3 days played'],
+      ['Worst month', 'February 2026', '−15 over 2 days played'],
+      ['Longest rise', '3 days', 'Played in a row and each up, ending 8 Jan 2026'],
+      ['Tiers reached', '2', 'For the first time: Diamond II, Diamond III'],
+      ['Days played', '6', 'Of the last 365'],
     ]);
   });
 });

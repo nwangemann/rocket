@@ -31,7 +31,8 @@ import {
   type WeekdaySplit,
 } from '../core/analytics/splits.ts';
 import type { RatingPoint } from '../core/analytics/types.ts';
-import { MAIN_PLAYLIST_IDS, playlistName } from '../core/tracker/constants.ts';
+import { yearReview, type MonthChange } from '../core/analytics/yearReview.ts';
+import { MAIN_PLAYLIST_IDS, playlistName, tierName } from '../core/tracker/constants.ts';
 import { dayText } from './crosshair.ts';
 import { signed } from './tilesLogic.ts';
 
@@ -294,4 +295,70 @@ export function reportReadings(rows: readonly SeasonRow[], season: number | null
         `score ${line.score}`,
       ].join(' · '),
     }));
+}
+
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+function month(id: string, label: string, none: string, found: MonthChange | null): Reading {
+  if (!found) return { id, label, value: '—', detail: none };
+  const [year, number] = found.month.split('-').map(Number);
+  return {
+    id,
+    label,
+    value: `${MONTHS[(number ?? 1) - 1] ?? ''} ${year}`,
+    detail: `${signed(found.change)} over ${days(found.days)} played`,
+  };
+}
+
+/** The twelve months up to the latest point of a series, as readings. */
+export function yearReadings(points: Parameters<typeof yearReview>[0]): Reading[] {
+  const year = yearReview(points);
+  if (!year) return [];
+  const tiers = year.tiersReached;
+  return [
+    {
+      id: 'change',
+      label: 'Change',
+      value: signed(year.change),
+      detail: `${dayText(year.from, false)} to ${dayText(year.to, false)}`,
+    },
+    month('best-month', 'Best month', 'No month ended up', year.best),
+    month('worst-month', 'Worst month', 'No month ended down', year.worst),
+    year.longestRise
+      ? {
+          id: 'rise',
+          label: 'Longest rise',
+          value: days(year.longestRise.length),
+          detail: `Played in a row and each up, ending ${dayText(year.longestRise.to, false)}`,
+        }
+      : { id: 'rise', label: 'Longest rise', value: '—', detail: 'No day ended up' },
+    {
+      id: 'tiers',
+      label: 'Tiers reached',
+      value: String(tiers.length),
+      detail:
+        tiers.length === 0
+          ? 'No tier reached for the first time'
+          : `For the first time: ${tiers.map((tier) => tierName(tier)).join(', ')}`,
+    },
+    {
+      id: 'days',
+      label: 'Days played',
+      value: String(year.days),
+      detail: 'Of the last 365',
+    },
+  ];
 }

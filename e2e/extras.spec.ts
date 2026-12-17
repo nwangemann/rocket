@@ -123,3 +123,14 @@ test('the season report card grades each playlist and states the rule', async ({
   await expect(standard.locator('.reading-value')).toHaveText(/^[A-E]$/);
   await expect(standard.locator('.reading-detail')).toHaveText(/\d+ matches · score \d+$/);
 });
+
+test('the year in review gives the change, the best month and the days played', async ({
+  page,
+}) => {
+  await page.goto('/?p=13');
+  const panel = page.getByRole('region', { name: 'Year in review' });
+  await expect(panel.locator('.reading')).toHaveCount(6);
+  await expect(panel.getByText(/^\d+ \w+ \d{4} to \d+ \w+ 2026$/)).toBeVisible();
+  await expect(panel.getByText(/^[A-Z][a-z]+ 202\d$/).first()).toBeVisible();
+  await expect(panel.getByText('Of the last 365', { exact: true })).toBeVisible();
+});

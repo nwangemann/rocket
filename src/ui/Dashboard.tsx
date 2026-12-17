@@ -23,6 +23,7 @@ import {
   ReportCardPanel,
   RivalryPanel,
   SplitsPanel,
+  YearPanel,
 } from './ReadingsPanel.tsx';
 import { CharacterPanel } from './CharacterPanel.tsx';
 import { useExtras } from './useExtras.ts';
@@ -329,6 +330,9 @@ export function Dashboard({ syncKey, reportRequest = null, player = null }: Prop
             ) : null}
             {extras.includes('pace') ? (
               <PacePanel playlistName={playlistName(playlistId)} points={points} />
+            ) : null}
+            {extras.includes('year') ? (
+              <YearPanel playlistName={playlistName(playlistId)} points={points} />
             ) : null}
             {extras.includes('card') && latestSync ? (
               <PlayerCard
