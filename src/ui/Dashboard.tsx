@@ -14,6 +14,7 @@ import { tickerItems } from './tickerLogic.ts';
 import { Heatmap } from './Heatmap.tsx';
 import { AllocationPanel } from './AllocationPanel.tsx';
 import { PlaystylePanel } from './PlaystylePanel.tsx';
+import { PopulationPanel } from './PopulationPanel.tsx';
 import { LifetimeTiles } from './LifetimeTiles.tsx';
 import { SeasonsPanel } from './SeasonsPanel.tsx';
 import { ChartPanel } from './ChartPanel.tsx';
@@ -178,6 +179,7 @@ export function Dashboard({ syncKey, reportRequest = null }: Props) {
   const loaded = useLoad(syncKey, getDashboard);
   const data = loaded.state === 'ready' ? loaded.data : null;
   const series = data?.series.find((s) => s.playlistId === playlistId);
+  const population = data?.populations.find((p) => p.playlistId === playlistId);
   const points = series?.points ?? NO_POINTS;
   // The ticker shows every playlist with data; compare mode overlays the three main ones.
   const latestSync = data?.lifetime.at(-1)?.localDate ?? null;
@@ -318,6 +320,7 @@ export function Dashboard({ syncKey, reportRequest = null }: Props) {
         ) : null}
       </div>
       {sheet ? <ShortcutsSheet onClose={() => setSheet(false)} /> : null}
+      {population ? <PopulationPanel population={population} /> : null}
       {data && latestSync ? <PlaystylePanel clean={data.clean} asOf={latestSync} /> : null}
       {data && allocationInput ? (
         <AllocationPanel input={allocationInput} current={currentSeason(data.overview.playlists)} />

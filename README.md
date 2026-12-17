@@ -25,6 +25,7 @@ It runs on your own computer and nothing leaves it. It holds no data about anyon
 - **Records**: best and worst day, longest rise, deepest drawdown and how long recovery took, highest rating. Each moves the chart to its day.
 - **Calendar**: one hexagon per day for the last 12 months, coloured by that day's change.
 - **Seasons** as a career chart (final rating, peak and matches of every season) over a shelf of cards for the selected playlist (a Table switch gives the plain table) and **lifetime totals** (wins, goals, assists, saves, shots, MVPs, goals per shot), each count with its rate per match over the last 30 days.
+- **Where you stand**: how many players sit in each tier and division of the selected ranked playlist, where you are among them, and the share of players below you beside Tracker's own figure. Faint dots show where you stood at earlier syncs. It appears once a sync has brought these counts.
 - **Playstyle**: goals, assists, saves, shots and MVPs per match and shooting %, the last 30 days against the long run on a radar, and how the rating moved on days each stat was high. Lifetime totals cover every mode, so it reads only days when one ranked playlist was played, and needs 20 of them.
 - **Where the time goes**, above the lifetime totals: for the current season or any past one, each ranked playlist's share of the matches beside its rating change over the season and per match.
 

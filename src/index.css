@@ -2122,6 +2122,7 @@ kbd {
       .records-panel,
       .heatmap-panel,
       .seasons-panel,
+      .population-panel,
       .playstyle-panel,
       .allocation-panel,
       .tiles-lifetime > *
@@ -2176,6 +2177,10 @@ kbd {
 
   html[data-intro] .seasons-panel {
     --i: 12;
+  }
+
+  html[data-intro] .population-panel {
+    --i: 13;
   }
 
   html[data-intro] .playstyle-panel {
@@ -2335,6 +2340,72 @@ kbd {
 
 .choice-note {
   color: var(--text-dim);
+}
+
+/* Where you stand: the playlist's population by tier and division, and the player's place in it. */
+.population-share {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  align-items: baseline;
+  margin: 0 0 0.75rem;
+}
+
+.population-share strong {
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.population-tracker,
+.population-source {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+}
+
+.population-curve {
+  margin: 0;
+}
+
+.population-curve svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.population-band {
+  fill-opacity: 0.28;
+}
+
+.population-line {
+  fill: none;
+  stroke: var(--text-dim);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.population-trail {
+  fill: var(--text);
+}
+
+.population-marker line {
+  stroke: var(--blue);
+  stroke-dasharray: 3 3;
+}
+
+.population-marker circle {
+  fill: var(--blue);
+  stroke: var(--bg-1);
+  stroke-width: 2;
+}
+
+.population-tick {
+  fill: var(--text-dim);
+  font-size: 12px;
+}
+
+.population-source {
+  margin-top: 0.4rem;
 }
 
 /* Where the time goes: share of matches beside rating change, per playlist. */
