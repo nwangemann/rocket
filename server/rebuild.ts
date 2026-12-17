@@ -1,4 +1,4 @@
-import { rmSync } from 'node:fs';
+import { renameSync, rmSync } from 'node:fs';
 import { openDb, type Db } from './db.ts';
 import { ingest } from './ingest.ts';
 import { folderToReceivedAt, rawFolders, readRaw } from './raw.ts';
@@ -16,18 +16,37 @@ export function replayRaw(db: Db, rawRoot: string, player: string, timeZone?: st
   return folders.length;
 }
 
-/** Deletes the database file and rebuilds it from the raw folders. */
+/** Removes a database file and its write-ahead files. */
+function remove(path: string): void {
+  for (const suffix of ['', '-wal', '-shm']) rmSync(`${path}${suffix}`, { force: true });
+}
+
+/**
+ * Rebuilds the database from the raw folders. The replay goes into a file beside the database,
+ * which takes its place only when every folder was read: a replay that fails leaves the old
+ * database as it was.
+ */
 export function rebuildDatabase(
   dbPath: string,
   rawRoot: string,
   player: string,
   timeZone?: string,
 ): number {
-  for (const suffix of ['', '-wal', '-shm']) rmSync(`${dbPath}${suffix}`, { force: true });
-  const db = openDb(dbPath);
+  const fresh = `${dbPath}.rebuild`;
+  remove(fresh);
+  const db = openDb(fresh);
+  let count: number;
   try {
-    return replayRaw(db, rawRoot, player, timeZone);
-  } finally {
+    count = replayRaw(db, rawRoot, player, timeZone);
+    db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+  } catch (error) {
     db.close();
+    remove(fresh);
+    throw error;
   }
+  db.close();
+  remove(dbPath);
+  renameSync(fresh, dbPath);
+  remove(fresh);
+  return count;
 }

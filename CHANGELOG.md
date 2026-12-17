@@ -60,3 +60,4 @@
 - Background lights: the two glows breathe slowly and a faint beam crosses the window now and then, with a switch in the footer; still under reduced motion.
 - The demo player is on the way up: a steady climb, a slump and a surge to new highs, with percentiles that agree with the demo population and enough single-playlist days for the playstyle profile.
 - Where the time goes names seasons as the rest of the page does.
+- The server refuses requests addressed to another host name and changes asked for by other sites, refuses a sync whose season or playlist keys are not numbers, keeps the stored all-time peaks when a profile brings none, and a rebuild that fails leaves the database as it was.

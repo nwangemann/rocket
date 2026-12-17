@@ -3,6 +3,9 @@ import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import type { IngestPayload } from './ingest.ts';
 
+/** A season or playlist number as it may appear in a raw file name. */
+export const RAW_KEY = /^\d{1,5}$/;
+
 /** `meta.json` of a raw folder. `historyFrom` names the folder that holds an unchanged history. */
 type RawMeta = {
   collectorVersion?: number;
@@ -97,9 +100,10 @@ export function writeRaw(rawRoot: string, receivedAt: string, body: IngestPayloa
   write('profile', profile);
   if (history !== undefined && historyFrom === null) write('history', history);
   if (sessions !== undefined) write('sessions', sessions);
-  for (const [season, value] of Object.entries(seasons ?? {})) write(`season-${season}`, value);
+  for (const [season, value] of Object.entries(seasons ?? {}))
+    if (RAW_KEY.test(season)) write(`season-${season}`, value);
   for (const [playlist, value] of Object.entries(distribution ?? {}))
-    if (/^\d+$/.test(playlist)) write(`distribution-${playlist}`, value);
+    if (RAW_KEY.test(playlist)) write(`distribution-${playlist}`, value);
   return folder;
 }
 

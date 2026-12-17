@@ -7,9 +7,9 @@ import { dailyMatches } from '../core/analytics/dailyMatches.ts';
 import { addDays, daysBetween } from '../core/analytics/dates.ts';
 import { drawdown } from '../core/analytics/drawdown.ts';
 import { sma } from '../core/analytics/sma.ts';
-import type { DailyPoint, TierFloor } from '../core/analytics/types.ts';
+import type { DailyPoint } from '../core/analytics/types.ts';
 import type { DayResult, SeasonMarker } from '../core/api/types.ts';
-import { seasonLabel, tierName } from '../core/tracker/constants.ts';
+import { seasonLabel } from '../core/tracker/constants.ts';
 import { slotOf } from './calendarAxis.ts';
 
 export type ChartMode = 'line' | 'week' | 'month';
@@ -116,10 +116,6 @@ export function seasonChartMarkers(
     if (at) out.push({ time: at.date, text: seasonLabel(marker.season) });
   }
   return out.toSorted((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
-}
-
-export function floorLabel(floor: TierFloor): string {
-  return tierName(floor.tierId);
 }
 
 /** The text alternative of the canvas. */

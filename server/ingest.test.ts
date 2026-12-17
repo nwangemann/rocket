@@ -712,7 +712,7 @@ describe('distributions', () => {
     const shape = fixture('distribution.shape.json');
     ingest(
       db,
-      withDistribution({ '0': shape, x: shape, '27': { error: '403' } }),
+      withDistribution({ '0': shape, '27': { error: '403' } }),
       'bookmarklet',
       rawRoot,
       at(16),

@@ -9,7 +9,7 @@ import type {
   SeasonResultRow,
 } from '../src/core/tracker/types.ts';
 import { transaction, type Db } from './db.ts';
-import { writeRaw } from './raw.ts';
+import { RAW_KEY, writeRaw } from './raw.ts';
 
 export type IngestVia = 'bookmarklet' | 'file' | 'demo' | 'rebuild';
 
@@ -67,6 +67,14 @@ function isFailure(value: unknown): boolean {
   return isRecord(value) && 'error' in value;
 }
 
+/**
+ * An object keyed by season or playlist number only. The keys become file names in the raw
+ * folder, so anything else (a path, above all) is refused before a byte is written.
+ */
+function hasNumberKeys(value: unknown): boolean {
+  return isRecord(value) && Object.keys(value).every((key) => RAW_KEY.test(key));
+}
+
 function validate(body: unknown): IngestPayload {
   if (!isRecord(body)) throw new IngestError(400, 'This is not a Rocket sync file');
   if (typeof body.collectorVersion !== 'number')
@@ -79,9 +87,9 @@ function validate(body: unknown): IngestPayload {
   if (!isRecord(payloads)) throw new IngestError(400, 'The sync holds no data');
   if (!isRecord(payloads.profile) || 'error' in payloads.profile)
     throw new IngestError(400, 'The profile is missing or failed');
-  if (payloads.seasons !== undefined && !isRecord(payloads.seasons))
+  if (payloads.seasons !== undefined && !hasNumberKeys(payloads.seasons))
     throw new IngestError(400, 'The past seasons are not readable');
-  if (payloads.distribution !== undefined && !isRecord(payloads.distribution))
+  if (payloads.distribution !== undefined && !hasNumberKeys(payloads.distribution))
     throw new IngestError(400, 'The distributions are not readable');
   return body as unknown as IngestPayload;
 }
@@ -346,7 +354,8 @@ export function ingest(
         d.players,
       );
 
-    if (older) return id;
+    // A profile without peaks (a thin sync) keeps the stored ones.
+    if (older || profile.allTimePeaks.length === 0) return id;
     run('DELETE FROM all_time_peak');
     for (const p of profile.allTimePeaks)
       run(

@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -6,7 +14,7 @@ import type { FastifyInstance } from 'fastify';
 import { readConfig, type Config } from './config.ts';
 import { openDb, type Db } from './db.ts';
 import { rebuildDatabase } from './rebuild.ts';
-import { TRACKER_ORIGIN, buildApp } from './routes.ts';
+import { TRACKER_ORIGIN, allowed, buildApp } from './routes.ts';
 import { createWaiting } from './waiting.ts';
 
 const FIXTURES = new URL('../fixtures/tracker/', import.meta.url);
@@ -321,7 +329,64 @@ describe('CORS', () => {
   });
 });
 
+describe('where a request comes from', () => {
+  it('refuses a Host that is not this machine', async () => {
+    const res = await app.inject({ url: '/api/status', headers: { host: 'evil.example:3100' } });
+    expect(res.statusCode).toBe(403);
+    const own = await app.inject({ url: '/api/status', headers: { host: '127.0.0.1:3100' } });
+    expect(own.statusCode).toBe(200);
+  });
+
+  it('refuses a change asked for by another site, and opens nothing', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/sync/start',
+      headers: { origin: 'https://evil.example' },
+    });
+    expect(res.statusCode).toBe(403);
+    expect(opened).toEqual([]);
+  });
+
+  it('lets Tracker post to ingest only', () => {
+    expect(allowed('POST', '/api/ingest', 'localhost:3100', TRACKER_ORIGIN)).toBe(true);
+    expect(allowed('POST', '/api/import', 'localhost:3100', TRACKER_ORIGIN)).toBe(false);
+    expect(allowed('POST', '/api/sync/start', 'localhost:3100', TRACKER_ORIGIN)).toBe(false);
+    expect(allowed('POST', '/api/import', '127.0.0.1:3100', 'http://127.0.0.1:3100')).toBe(true);
+    expect(allowed('POST', '/api/import', 'localhost:5180', 'http://localhost:5180')).toBe(true);
+    expect(allowed('POST', '/api/import', '[::1]:3100', undefined)).toBe(true);
+    expect(allowed('GET', '/api/status', undefined, undefined)).toBe(false);
+  });
+});
+
 describe('POST /api/ingest and /api/import', () => {
+  it('refuses a season or playlist key that is not a number and writes nothing', async () => {
+    const base = payload();
+    for (const part of ['seasons', 'distribution']) {
+      const res = await post('/api/ingest', {
+        ...base,
+        payloads: { ...base.payloads, [part]: { '../../escape': { data: [] } } },
+      });
+      expect(res.statusCode).toBe(400);
+    }
+    expect(readdirSync(rawRoot)).toEqual([]);
+    expect(db.prepare('SELECT count(*) AS n FROM sync').get()).toEqual({ n: 0 });
+  });
+
+  it('keeps the stored peaks when a later profile has none', async () => {
+    await post('/api/ingest', payload());
+    const before = db.prepare('SELECT count(*) AS n FROM all_time_peak').get() as { n: number };
+    expect(before.n).toBeGreaterThan(0);
+    clock = new Date('2026-12-17T19:00:00.000Z');
+    const thin = payload();
+    const profile = structuredClone(thin.payloads.profile);
+    profile.data.segments = profile.data.segments.filter(
+      (segment: { type: string }) => segment.type !== 'peak-rating',
+    );
+    await post('/api/ingest', { ...thin, payloads: { ...thin.payloads, profile } });
+    expect(db.prepare('SELECT count(*) AS n FROM sync').get()).toEqual({ n: 2 });
+    expect(db.prepare('SELECT count(*) AS n FROM all_time_peak').get()).toEqual(before);
+  });
+
   it('stores a sync and reports counts', async () => {
     const res = await post('/api/ingest', payload());
     expect(res.statusCode).toBe(200);
@@ -652,6 +717,22 @@ describe('rebuild', () => {
       }
     } finally {
       for (const s of ['', '-wal', '-shm']) rmSync(`${dbPath}${s}`, { force: true });
+    }
+  });
+});
+
+describe('a rebuild that fails', () => {
+  it('leaves the database as it was', async () => {
+    await post('/api/ingest', payload());
+    const dbPath = join(rawRoot, '..', `kept-${Date.now()}.db`);
+    try {
+      expect(rebuildDatabase(dbPath, rawRoot, 'DemoPlayer', 'UTC')).toBe(1);
+      const size = readFileSync(dbPath).length;
+      expect(() => rebuildDatabase(dbPath, rawRoot, 'SomeoneElse', 'UTC')).toThrow();
+      expect(readFileSync(dbPath).length).toBe(size);
+      expect(existsSync(`${dbPath}.rebuild`)).toBe(false);
+    } finally {
+      for (const suffix of ['', '-wal', '-shm']) rmSync(`${dbPath}${suffix}`, { force: true });
     }
   });
 });

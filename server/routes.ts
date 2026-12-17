@@ -76,8 +76,40 @@ export function buildApp(deps: Deps): FastifyInstance {
   return app;
 }
 
+const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]']);
+
+/** The host name of a `Host` header or an origin, without the port; null when unreadable. */
+function hostName(value: string): string | null {
+  try {
+    return new URL(value.includes('://') ? value : `http://${value}`).hostname;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether a request may be served. The server listens on this machine only, but a page on any
+ * site can still send requests here, so two things are checked. The `Host` must name this
+ * machine: another name pointed at 127.0.0.1 (DNS rebinding) is refused. A request that changes
+ * something must come from the app's own page, from no page at all, or, for the two bookmarklet
+ * routes, from Tracker.
+ */
+export function allowed(method: string, path: string, host?: string, origin?: string): boolean {
+  if (!host || !LOOPBACK.has(hostName(host) ?? '')) return false;
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS' || !origin) return true;
+  if (LOOPBACK.has(hostName(origin) ?? '')) return true;
+  return origin === TRACKER_ORIGIN && path.startsWith('/api/ingest');
+}
+
 export function registerRoutes(app: FastifyInstance, deps: Deps): void {
   const { db, config } = deps;
+
+  app.addHook('onRequest', async (request, reply) => {
+    const { host, origin } = request.headers;
+    if (!allowed(request.method, request.url, host, origin))
+      return reply.code(403).send({ error: 'This request did not come from Rocket' });
+  });
+
   const now = () => (deps.now ?? (() => new Date()))();
   /** When Sync was last started, until a sync arrives. In memory only. */
   let pendingSince: Date | null = null;
