@@ -1,5 +1,6 @@
 // What the summary tiles say, as plain data.
 
+import type { FormResult } from '../core/analytics/form.ts';
 import type { OverviewSnapshot } from '../core/api/types.ts';
 import { drawdown } from '../core/analytics/drawdown.ts';
 import { headline } from '../core/analytics/headline.ts';
@@ -31,6 +32,8 @@ export type Tile = {
   top?: string | null;
   /** The current run of wins or losses; null when there is none. */
   streak?: Streak | null;
+  /** The latest results, oldest first, as pips; null with fewer than `FORM_MIN`. */
+  form?: Form | null;
   /** What stands out, in up to three sentences. */
   headline?: readonly string[];
 };
@@ -92,8 +95,34 @@ export function rankText(tierId: number | null, divisionId: number | null): stri
   return `${tierName(tierId)}, ${DIVISION_NAMES[divisionId] ?? `Division ${divisionId + 1}`}`;
 }
 
+/** Fewer results than this are not shown as a form guide. */
+export const FORM_MIN = 3;
+
+export type Form = {
+  results: readonly FormResult[];
+  /** `Last 5 matches, oldest first: win, win, loss, win, win. 4 wins, 1 loss.` */
+  spoken: string;
+};
+
+const count = (n: number, word: string, many: string) => `${n} ${n === 1 ? word : many}`;
+
+/** The form guide of the hero; null with fewer than `FORM_MIN` results. */
+export function formOf(results: readonly FormResult[]): Form | null {
+  if (results.length < FORM_MIN) return null;
+  const wins = results.filter((r) => r === 'win').length;
+  const losses = results.length - wins;
+  return {
+    results,
+    spoken:
+      `Last ${results.length} matches, oldest first: ${results.join(', ')}. ` +
+      `${count(wins, 'win', 'wins')}, ${count(losses, 'loss', 'losses')}.`,
+  };
+}
+
 export type TileInput = {
   points: readonly DailyPoint[];
+  /** The latest results of this playlist, oldest first. */
+  form?: readonly FormResult[];
   /** The latest sync's snapshot of this playlist, when there is one. */
   snapshot: OverviewSnapshot | null;
   peak: AllTimePeakRow | null;
@@ -103,7 +132,7 @@ export type TileInput = {
  * The tiles of one playlist. Periods count back from the date of the last point, not from the
  * clock, so a series that has not been synced for a while still reads as of its own last day.
  */
-export function buildTiles({ points, snapshot, peak }: TileInput): Tile[] {
+export function buildTiles({ points, snapshot, peak, form }: TileInput): Tile[] {
   const last = points.at(-1);
   const rating = snapshot?.rating ?? last?.rating ?? null;
   const tierId = snapshot ? snapshot.tierId : (last?.tierId ?? null);
@@ -134,6 +163,7 @@ export function buildTiles({ points, snapshot, peak }: TileInput): Tile[] {
       partial: false,
       top: topPercent(snapshot?.percentile ?? null),
       streak: streakOf(snapshot?.winStreak ?? null),
+      form: formOf(form ?? []),
       headline: sentences,
       ...(rating !== null && tierId !== null
         ? { badge: { tierId, divisionId }, progress, floors }

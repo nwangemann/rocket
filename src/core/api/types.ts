@@ -1,5 +1,6 @@
 // Shapes the API answers with. Shared by the server and the UI.
 
+import type { FormResult } from '../analytics/form.ts';
 import type { CleanInterval } from '../analytics/playstyle.ts';
 import type { Population } from '../analytics/population.ts';
 import type { IntervalResult, Step } from '../analytics/results.ts';
@@ -61,6 +62,8 @@ export type SeriesResponse = {
   results: DayResult[];
   /** The rating step per match used for estimates; null without any sync interval. */
   step: Step | null;
+  /** The latest results up to the last match, oldest first; empty when that match is not stored. */
+  form: FormResult[];
 };
 
 export type OverviewSnapshot = SnapshotRow & { localDate: string };

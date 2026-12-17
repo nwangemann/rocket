@@ -54,3 +54,12 @@ test('a headline under the hero says what stands out', async ({ page }) => {
     /New highest rating|in 30 days\.|below your peak|of the way to|in a row\./,
   );
 });
+
+test('the hero shows the latest results as a form guide', async ({ page }) => {
+  await page.goto('/?p=11');
+  const form = page.getByRole('region', { name: 'Current rating' }).locator('.form');
+  await expect(form).toHaveAccessibleName(
+    /^Last 10 matches, oldest first: .+\. \d+ wins?, \d+ loss(es)?\.$/,
+  );
+  await expect(form.locator('.form-pip')).toHaveCount(10);
+});

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { OverviewSnapshot } from '../core/api/types.ts';
 import { WORKED } from '../core/analytics/fixture.ts';
-import { buildTiles, rankText, signed, streakOf, topPercent } from './tilesLogic.ts';
+import { buildTiles, formOf, rankText, signed, streakOf, topPercent } from './tilesLogic.ts';
 
 const snapshot: OverviewSnapshot = {
   playlistId: 13,
@@ -113,5 +113,17 @@ describe('streakOf', () => {
     expect(streakOf(-2)).toEqual({ text: 'L2', spoken: '2 losses in a row', tone: 'down' });
     expect(streakOf(0)).toBeNull();
     expect(streakOf(null)).toBeNull();
+  });
+});
+
+describe('formOf', () => {
+  it('is null with fewer than three results', () => {
+    expect(formOf(['win', 'loss'])).toBeNull();
+  });
+
+  it('says the run and the record in words', () => {
+    expect(formOf(['win', 'loss', 'win'])?.spoken).toBe(
+      'Last 3 matches, oldest first: win, loss, win. 2 wins, 1 loss.',
+    );
   });
 });

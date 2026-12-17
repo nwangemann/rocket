@@ -4,7 +4,7 @@ A local dashboard for one Rocket League player. It keeps a daily rating history 
 
 It runs on your own computer and nothing leaves it. It holds no data about anyone until you sync your own, and a built-in demo player shows what it looks like.
 
-![The dashboard for the demo player: the report of the latest sync, a ticker of every playlist, the current rating with its rank badge and boost gauge, change tiles, a headline, the rating chart with events and a navigator, the indicator chart, records, a calendar of every day, a career chart over a shelf of past seasons, where the player stands among all players, playstyle, where the season's matches went, and lifetime totals with rates per match](docs/images/dashboard.png)
+![The dashboard for the demo player: the report of the latest sync, a ticker of every playlist, the current rating with its rank badge, boost gauge and form guide, change tiles, a headline, the rating chart with events and a navigator, the indicator chart, records, achievements, a calendar of every day, a career chart over a shelf of past seasons, where the player stands among all players, playstyle, where the season's matches went, and lifetime totals with rates per match](docs/images/dashboard.png)
 
 ![The three main playlists compared on one chart, as change in rating since the start of the visible range, with a row above the plot giving each value on the day under the pointer](docs/images/compare.png)
 
@@ -26,6 +26,7 @@ Up is blue and down is orange everywhere.
 - **Ticker.** Every playlist with its rating, latest change and current streak. Click one to select it. It stops when you point at it and has a pause button.
 - **Playlist tabs.** 1v1, 2v2 and 3v3, and a menu for the other playlists that have data. The choice is kept in the address (`?p=11` for 2v2).
 - **Current rating.** The rating at display size with its rank badge, your place among players (`Top 4%`), the current winning or losing streak, and a short headline on what stands out. A boost-style gauge shows how far the rating sits between its tier and the next; it is an estimate from your own history.
+- **Form guide.** The last ten results as a row of W and L pips under the rank, when Tracker listed them.
 - **Change tiles.** Change over 7, 30, 90 and 365 days, drawdown from the highest point, and the all-time peak. A dagger marks a change counted from the first point because the history is shorter than the period.
 
 **Charts**
@@ -41,6 +42,7 @@ Up is blue and down is orange everywhere.
 **History**
 
 - **Records.** Best and worst day, longest rise, deepest drawdown with the time it took to recover, and the highest rating. Each moves the chart to its day.
+- **Achievements.** Marks earned once, each with the day it was first earned: every tier reached, feats such as 100 points in a month or a peak won back, and lifetime counts. The ones still open say how far along they are.
 - **Calendar.** One hexagon per day for the last 12 months, coloured by that day's change.
 - **Seasons.** A career chart of every season's final rating, peak and matches, over a shelf of season cards. A switch gives the plain table.
 

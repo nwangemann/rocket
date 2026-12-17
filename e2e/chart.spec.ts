@@ -84,7 +84,7 @@ test('one crosshair and one tooltip follow the mouse over both charts', async ({
   const tooltip = page.locator('.chart-tooltip');
   await expect(tooltip).toHaveCount(0);
 
-  await page.setViewportSize({ width: 1280, height: 1400 });
+  await page.setViewportSize({ width: 1280, height: 1500 });
   await expect(charts.first().locator('canvas').first()).toBeVisible();
   const main = await charts.first().boundingBox();
   if (!main) throw new Error('no main chart');
@@ -109,7 +109,7 @@ test('one crosshair and one tooltip follow the mouse over both charts', async ({
 test('the navigator follows the range buttons and sets the range by mouse and keyboard', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1280, height: 1400 });
+  await page.setViewportSize({ width: 1280, height: 1500 });
   await page.goto('/');
   const window = page.getByRole('slider', { name: 'Visible range' });
   await expect(window).toBeVisible();
@@ -159,7 +159,7 @@ test('the navigator follows the range buttons and sets the range by mouse and ke
 });
 
 test('every day has a slot, and a day without a point reads the nearest one', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 1400 });
+  await page.setViewportSize({ width: 1280, height: 1500 });
   await page.goto('/');
   await page.getByRole('button', { name: '1M', exact: true }).click();
   const window = page.getByRole('slider', { name: 'Visible range' });
@@ -238,7 +238,7 @@ test('the indicator chart offers four series and keeps the choice across playlis
     if (message.type() === 'error') errors.push(message.text());
   });
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.setViewportSize({ width: 1280, height: 1400 });
+  await page.setViewportSize({ width: 1280, height: 1500 });
   await page.goto('/');
   await expect(page.getByRole('radio', { name: 'Drawdown' })).toBeChecked();
   const window = page.getByRole('slider', { name: 'Visible range' });

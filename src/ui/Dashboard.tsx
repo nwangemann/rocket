@@ -12,6 +12,7 @@ import { RecordsPanel } from './RecordsPanel.tsx';
 import { Ticker } from './Ticker.tsx';
 import { tickerItems } from './tickerLogic.ts';
 import { Heatmap } from './Heatmap.tsx';
+import { AchievementsPanel } from './AchievementsPanel.tsx';
 import { AllocationPanel } from './AllocationPanel.tsx';
 import { PlaystylePanel } from './PlaystylePanel.tsx';
 import { PopulationPanel } from './PopulationPanel.tsx';
@@ -260,6 +261,7 @@ export function Dashboard({ syncKey, reportRequest = null }: Props) {
             <Overview
               tiles={buildTiles({
                 points: points,
+                form: series?.form ?? [],
                 snapshot: data.overview.playlists.find((p) => p.playlistId === playlistId) ?? null,
                 peak: data.overview.allTimePeaks.find((p) => p.playlistId === playlistId) ?? null,
               })}
@@ -285,6 +287,12 @@ export function Dashboard({ syncKey, reportRequest = null }: Props) {
             <RecordsPanel
               playlistName={playlistName(playlistId)}
               points={points}
+              onGo={(date) => setGoTo((prev) => ({ date, n: (prev?.n ?? 0) + 1 }))}
+            />
+            <AchievementsPanel
+              playlistName={playlistName(playlistId)}
+              points={points}
+              lifetime={data.lifetime}
               onGo={(date) => setGoTo((prev) => ({ date, n: (prev?.n ?? 0) + 1 }))}
             />
             <Heatmap

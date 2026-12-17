@@ -85,6 +85,8 @@ Pure functions over a daily series (`DailyPoint[]`). Dates are `YYYY-MM-DD` stri
 | `headline.ts`      | Up to three sentences on what stands out.                                                                                |
 | `relative.ts`      | Each point as its rating minus the rating at a base date (compare mode).                                                 |
 | `records.ts`       | Best and worst day, longest rising run, deepest drawdown with its recovery, highest rating (ties go to the earlier day). |
+| `form.ts`          | The form guide: the latest results up to the last match, oldest first, stopping at the first match that is not stored.   |
+| `achievements.ts`  | Marks earned once, each with its first day: tier families reached, five feats of a series, lifetime counts.              |
 | `rankEvents.ts`    | Rank up, rank down and new-high events.                                                                                  |
 
 The modules with rules a reader needs:
@@ -284,6 +286,7 @@ Components:
 | `Navigator.tsx`, `TierShare.tsx`    | The overview strip and the tier share bar under the main chart.                   |
 | `DayDrawer.tsx`                     | The details of one day.                                                           |
 | `RecordsPanel.tsx`                  | The five records.                                                                 |
+| `AchievementsPanel.tsx`             | The achievements cabinet.                                                         |
 | `Heatmap.tsx`                       | The calendar of daily changes.                                                    |
 | `SeasonsPanel.tsx`                  | Past seasons: `CareerArc.tsx`, `SeasonShelf.tsx` and `SeasonsTable.tsx`.          |
 | `PopulationPanel.tsx`               | Where you stand.                                                                  |
@@ -319,6 +322,7 @@ Logic, hooks and chart helpers (plain TypeScript, unit tested where there is ari
 | `navigatorLogic.ts`, `timeAtRatingLogic.ts` | The navigator's window arithmetic; the days in view for time at rating.                     |
 | `dayLogic.ts`                               | `dayDetails`: the numbers in the day drawer.                                                |
 | `recordsLogic.ts`, `heatmapLogic.ts`        | The records list; the heatmap grid and colours.                                             |
+| `achievementsLogic.ts`                      | The title, requirement, status and badge of each achievement.                               |
 | `careerLogic.ts`, `seasonsLogic.ts`         | The career arc layout; the text of the season table and lifetime tiles.                     |
 | `populationLogic.ts`, `playstyleLogic.ts`   | The population curve; the radar and sparklines.                                             |
 | `allocationLogic.ts`, `reportLogic.ts`      | The allocation bars and line; the text of the session report.                               |
@@ -357,6 +361,13 @@ Logic, hooks and chart helpers (plain TypeScript, unit tested where there is ari
 - **Streak chip.** The current run (`W3`, `L2`) from the latest sync, left out at zero or when Tracker gave none. The ticker carries the same chip.
 - **Headline.** Along the foot of the hero, `headline` says in up to three sentences what stands out.
 - **Count-up.** Whole numbers in the hero and the tiles count up from zero over 600 ms. Screen readers get the final value at once.
+
+### Form guide
+
+The hero shows the latest results of the playlist as a row of W and L pips, oldest first (`formGuide`, carried as `form` on each series of `/dashboard`).
+
+- It walks back from the season's current match count through the stored match results and stops at the first match that is missing or has no result, so the row is an unbroken run up to the last match played.
+- At most ten results; fewer than three are not shown. The row has one text alternative that reads the run and the record.
 
 ### Rating chart
 
@@ -438,6 +449,15 @@ The Compare toggle, or the `C` key, swaps the main chart for `CompareChart`.
 
 - Each is a button that moves the main chart to that day. The view keeps its width and centres on the day, and the range buttons let go.
 - The crosshair and tooltip are pinned on both charts until the pointer moves over one.
+
+### Achievements
+
+`AchievementsPanel.tsx` shows the marks of `achievements` for the selected playlist's series and the lifetime counts, with how many are earned.
+
+- **Tiers.** One mark per tier family from the one the history starts in up to the highest reached, dated from the first day at or above it, and the next family above as the one still open.
+- **Feats.** A gain of 30 in a day, five rising days running, 100 points within 30 days, a peak won back after a fall of 50, and 100 days with a point.
+- **Lifetime.** Counts of wins, goals, assists, saves and MVPs. One already passed at the first sync is earned without a date.
+- An earned tier or feat is a button that moves the chart to its day, as a record does. An open mark says how far along it is, in words as well as by its dimmed badge.
 
 ### Calendar
 

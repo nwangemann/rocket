@@ -31,13 +31,24 @@ export function Hero({ tile }: { tile: Tile }) {
               {divisionPart ? <span className="hero-division">{divisionPart}</span> : null}
             </p>
           ) : null}
-          {tile.top || tile.streak ? (
+          {tile.top || tile.streak || tile.form ? (
             <p className="hero-marks">
               {tile.top ? <span className="hero-top">{tile.top}</span> : null}
               {tile.streak ? (
                 <span className={`streak tone-${tile.streak.tone}`}>
                   <span aria-hidden="true">{tile.streak.text}</span>
                   <span className="sr-only">{tile.streak.spoken}</span>
+                </span>
+              ) : null}
+              {tile.form ? (
+                <span className="form" role="img" aria-label={tile.form.spoken}>
+                  {tile.form.results.map((result, i) => (
+                    // The pips never reorder: a result's place in the run is its identity.
+                    // oxlint-disable-next-line react/no-array-index-key
+                    <span key={i} className={`form-pip form-${result}`}>
+                      {result === 'win' ? 'W' : 'L'}
+                    </span>
+                  ))}
                 </span>
               ) : null}
             </p>

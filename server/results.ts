@@ -1,5 +1,6 @@
 // Wins and losses per sync interval of each playlist's day series, for the dashboard.
 
+import { formGuide } from '../src/core/analytics/form.ts';
 import { RANKED_PLAYLIST_IDS } from '../src/core/analytics/allocation.ts';
 import { dailyMatches } from '../src/core/analytics/dailyMatches.ts';
 import type { PlaylistCount } from '../src/core/analytics/perMatch.ts';
@@ -147,25 +148,24 @@ export function intervalsOf(
 /** Adds the wins and losses of every sync interval, and the playlist's step, to each series. */
 export function withResults(
   db: Db,
-  series: readonly Omit<SeriesResponse, 'results' | 'step'>[],
+  series: readonly Omit<SeriesResponse, 'results' | 'step' | 'form'>[],
 ): SeriesResponse[] {
   const states = dateStates(db);
   const stored = storedMatches(db);
   return series.map((s) => {
-    const intervals = intervalsOf(
-      s.playlistId,
-      s.points,
-      s.seasonMarkers,
-      states,
-      seasonsByDate(db, s.playlistId),
-    );
+    const seasons = seasonsByDate(db, s.playlistId);
+    const intervals = intervalsOf(s.playlistId, s.points, s.seasonMarkers, states, seasons);
+    const latest = s.points.findLast((p) => p.source === 'sync');
+    const form = latest
+      ? formGuide(stored, s.playlistId, seasons.get(latest.date) ?? null, latest.matches)
+      : [];
     const { results, steps } = resultsFor(intervals, stored);
     const days: DayResult[] = [];
     intervals.forEach((interval, i) => {
       const result = results[i];
       if (result) days.push({ date: interval.date, ...result });
     });
-    return { ...s, results: days, step: steps.get(s.playlistId) ?? null };
+    return { ...s, results: days, step: steps.get(s.playlistId) ?? null, form };
   });
 }
 

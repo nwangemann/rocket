@@ -10,6 +10,8 @@ The first version.
 - Tiles for change over 7, 30, 90 and 365 days, drawdown from the peak and the all-time peak.
 - Playlist tabs for 1v1, 2v2 and 3v3 with a menu for the others, kept in the address, and a ticker of every playlist.
 - A session report after each sync: per playlist the rating change, matches, wins and losses, rank change and streak, and the lifetime counts that moved. It can be reopened for any past sync.
+- A form guide in the hero: the last ten results as W and L pips.
+- Achievements: tiers reached, feats and lifetime counts, each with the day it was first earned, and the open ones with their progress.
 - Records (best and worst day, longest rise, deepest drawdown and recovery, highest rating), each of which moves the chart to its day.
 - A calendar of the last 12 months, one hexagon per day, coloured by the day's change.
 - Seasons as a career chart over a shelf of cards, with a plain table behind a switch.
