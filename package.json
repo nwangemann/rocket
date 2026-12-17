@@ -53,6 +53,14 @@
   },
   "description": "A local dashboard that keeps a daily Rocket League rating history per playlist and charts it like a market.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nwangemann/rocket.git"
+  },
+  "homepage": "https://github.com/nwangemann/rocket#readme",
+  "bugs": {
+    "url": "https://github.com/nwangemann/rocket/issues"
+  },
   "engines": {
     "node": ">=24"
   }
