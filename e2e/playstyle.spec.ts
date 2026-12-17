@@ -60,4 +60,7 @@ test('the playstyle panel draws the radar and the table', async ({ page }) => {
   const goals = table.getByRole('row', { name: /^Goals/ });
   await expect(goals.getByLabel(/^Rating change per match \+9\.0 above the median/)).toBeVisible();
   await expect(table.getByRole('row', { name: /^Assists/ })).toContainText('—');
+  const trends = panel.getByRole('list');
+  await expect(trends.getByRole('img')).toHaveCount(6);
+  await expect(trends.getByRole('img', { name: /^Goals, 30-day rate: / })).toBeVisible();
 });

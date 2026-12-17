@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { type CleanInterval, playstyle } from '../core/analytics/playstyle.ts';
-import { AXIS_LABELS, needsLine, playstyleRows, radarShape } from './playstyleLogic.ts';
+import { AXIS_LABELS, needsLine, playstyleRows, radarShape, sparks } from './playstyleLogic.ts';
 import { Panel } from './theme/Panel.tsx';
 
 type Props = {
@@ -10,6 +10,8 @@ type Props = {
 };
 
 const SIZE = 260;
+const SPARK_W = 190;
+const SPARK_H = 40;
 /** Room on each side for the labels of the side spokes. */
 const PAD = 50;
 
@@ -24,6 +26,8 @@ export function PlaystylePanel({ clean, asOf }: Props) {
   const profile = useMemo(() => playstyle(clean, asOf), [clean, asOf]);
   const rows = useMemo(() => playstyleRows(profile), [profile]);
   const shape = useMemo(() => radarShape(profile.radar, SIZE), [profile]);
+  const from = clean[0]?.date ?? asOf;
+  const lines = useMemo(() => sparks(profile, from, asOf, SPARK_W, SPARK_H), [profile, from, asOf]);
 
   return (
     <Panel className="playstyle-panel" aria-labelledby="playstyle-title">
@@ -119,6 +123,33 @@ export function PlaystylePanel({ clean, asOf }: Props) {
               ))}
             </tbody>
           </table>
+          <div className="playstyle-trends">
+            <h3>30-day rolling rate</h3>
+            <ul>
+              {lines.map((spark) => (
+                <li key={spark.axis}>
+                  <span className="spark-label">
+                    {spark.label} <span className="spark-last">{spark.last}</span>
+                  </span>
+                  <svg
+                    viewBox={`0 0 ${SPARK_W} ${SPARK_H}`}
+                    preserveAspectRatio="none"
+                    role="img"
+                    aria-label={spark.description}
+                  >
+                    <line
+                      className="spark-guide"
+                      x1={0}
+                      x2={SPARK_W}
+                      y1={spark.guideY}
+                      y2={spark.guideY}
+                    />
+                    {spark.line ? <polyline className="spark-line" points={spark.line} /> : null}
+                  </svg>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       )}
       <p className="playstyle-limit">{LIMIT}</p>

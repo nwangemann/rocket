@@ -7,6 +7,7 @@ import {
   radar,
   ratesOf,
   recentOf,
+  trends,
 } from './playstyle.ts';
 
 const counts = (c: Partial<CleanInterval['counts']>): CleanInterval['counts'] => ({
@@ -129,5 +130,25 @@ describe('playstyle', () => {
     const profile = playstyle(split, '2026-03-15');
     expect(profile.compared).toBe(false);
     expect(profile.radar[0]?.ratio).toBeNull();
+  });
+});
+
+describe('trends', () => {
+  it('gives the 30-day rate at each date with at least 5 intervals in the window', () => {
+    const days = Array.from({ length: 7 }, (_, i) =>
+      interval(addDays('2026-01-01', i * 10), 2, 0, { goals: i < 5 ? 2 : 0 }),
+    );
+    const lines = trends(days);
+    // Every window of 30 days holds at most 3 intervals ten days apart.
+    expect(lines.goals).toEqual([]);
+    const dense = Array.from({ length: 7 }, (_, i) =>
+      interval(addDays('2026-01-01', i), 2, 0, { goals: i < 5 ? 2 : 0 }),
+    );
+    expect(trends(dense).goals).toEqual([
+      { date: '2026-01-05', value: 1 },
+      { date: '2026-01-06', value: 10 / 12 },
+      { date: '2026-01-07', value: 10 / 14 },
+    ]);
+    expect(trends(dense).saves).toEqual([]);
   });
 });

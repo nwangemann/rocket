@@ -8,6 +8,8 @@ import {
   type PlaystyleAxis,
   type RadarAxis,
 } from '../core/analytics/playstyle.ts';
+import { daysBetween } from '../core/analytics/dates.ts';
+import type { TrendPoint } from '../core/analytics/playstyle.ts';
 import { signedTenths } from './allocationLogic.ts';
 
 export const AXIS_LABELS: Record<PlaystyleAxis, string> = {
@@ -115,4 +117,60 @@ export function radarShape(axes: readonly RadarAxis[], size: number): RadarShape
     outer: polygon(axes.map((_, i) => at(i, 2))),
     recent: compared ? polygon(axes.map((a, i) => at(i, a.ratio ?? 0))) : null,
   };
+}
+
+export type Spark = {
+  axis: PlaystyleAxis;
+  label: string;
+  /** The line as SVG points; empty with fewer than two points. */
+  line: string;
+  /** Height of the long-run guide. */
+  guideY: number;
+  /** The last rolling value as text. */
+  last: string;
+  /** Read-out for assistive technology. */
+  description: string;
+};
+
+/**
+ * One sparkline per axis with a long-run above 0, on a shared calendar x axis from `from` to `to`
+ * in a box of `width` by `height`; each line has its own y range, which takes in the long run.
+ */
+export function sparks(
+  profile: Playstyle,
+  from: string,
+  to: string,
+  width: number,
+  height: number,
+): Spark[] {
+  const span = Math.max(1, daysBetween(from, to));
+  const pad = 3;
+  const x = (date: string) => (daysBetween(from, date) / span) * width;
+  return PLAYSTYLE_AXES.flatMap((axis) => {
+    const longRun = profile.longRun.rates[axis];
+    if (longRun === null || longRun <= 0) return [];
+    const points: readonly TrendPoint[] = profile.trends[axis];
+    const values = [longRun, ...points.map((p) => p.value)];
+    const low = Math.min(...values);
+    const high = Math.max(...values);
+    const range = high - low || 1;
+    const y = (v: number) => pad + (height - 2 * pad) * (1 - (v - low) / range);
+    const lastPoint = points.at(-1);
+    const last = rateText(axis, lastPoint?.value ?? null);
+    return [
+      {
+        axis,
+        label: AXIS_LABELS[axis],
+        line:
+          points.length < 2
+            ? ''
+            : points.map((p) => `${x(p.date).toFixed(1)},${y(p.value).toFixed(1)}`).join(' '),
+        guideY: y(longRun),
+        last,
+        description: lastPoint
+          ? `${AXIS_LABELS[axis]}, 30-day rate: ${last} on ${lastPoint.date}, long run ${rateText(axis, longRun)}`
+          : `${AXIS_LABELS[axis]}: no 30-day window with 5 days yet`,
+      },
+    ];
+  });
 }

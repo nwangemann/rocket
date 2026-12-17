@@ -152,6 +152,30 @@ export function medianSplit(
   };
 }
 
+export type TrendPoint = { date: string; value: number };
+
+/**
+ * Each axis's rate over the `RECENT_DAYS` days up to every date with a clean interval, a point
+ * only where the window holds at least `PLAYSTYLE_RECENT_MIN` intervals and the rate is known.
+ */
+export function trends(intervals: readonly CleanInterval[]): Record<PlaystyleAxis, TrendPoint[]> {
+  const lines = Object.fromEntries(PLAYSTYLE_AXES.map((axis) => [axis, []])) as unknown as Record<
+    PlaystyleAxis,
+    TrendPoint[]
+  >;
+  const dates = [...new Set(intervals.map((i) => i.date))].toSorted();
+  for (const date of dates) {
+    const window = recentOf(intervals, date);
+    if (window.length < PLAYSTYLE_RECENT_MIN) continue;
+    const { rates } = ratesOf(window);
+    for (const axis of PLAYSTYLE_AXES) {
+      const value = rates[axis];
+      if (value !== null) lines[axis].push({ date, value });
+    }
+  }
+  return lines;
+}
+
 export type Playstyle = {
   /** Clean intervals in all. */
   intervals: number;
@@ -163,6 +187,8 @@ export type Playstyle = {
   compared: boolean;
   radar: RadarAxis[];
   splits: MedianSplit[];
+  /** The 30-day rolling rate of each axis (see `trends`). */
+  trends: Record<PlaystyleAxis, TrendPoint[]>;
 };
 
 /** The whole profile from the clean intervals, as of the latest sync date. */
@@ -181,5 +207,6 @@ export function playstyle(intervals: readonly CleanInterval[], asOf: string): Pl
       const split = medianSplit(intervals, stat);
       return split ? [split] : [];
     }),
+    trends: trends(intervals),
   };
 }

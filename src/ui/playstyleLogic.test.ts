@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from '../core/analytics/dates.ts';
 import { type CleanInterval, playstyle } from '../core/analytics/playstyle.ts';
-import { needsLine, playstyleRows, radarShape, rateText, ratioText } from './playstyleLogic.ts';
+import {
+  needsLine,
+  playstyleRows,
+  radarShape,
+  rateText,
+  ratioText,
+  sparks,
+} from './playstyleLogic.ts';
 
 const day = (i: number, matches: number, change: number, goals: number): CleanInterval => ({
   date: addDays('2026-01-01', i),
@@ -58,5 +65,18 @@ describe('radarShape', () => {
     expect(radarShape([{ axis: 'goals', longRun: 1, recent: null, ratio: null }], 100).recent).toBe(
       null,
     );
+  });
+});
+
+describe('sparks', () => {
+  it('draws each rolling rate across the shared dates with the long run as a guide', () => {
+    const lines = sparks(playstyle(days, '2026-01-20'), '2026-01-01', '2026-01-20', 190, 40);
+    expect(lines.map((l) => l.axis)).toEqual(['goals', 'assists', 'saves', 'shots', 'shooting']);
+    const goals = lines[0];
+    // Windows from 5 days: the first point is 2026-01-05, at x = 4 / 19 of the width.
+    expect(goals?.line.startsWith('40.0,')).toBe(true);
+    expect(goals?.line.endsWith('190.0,37.0')).toBe(true);
+    expect(goals?.last).toBe('0.33');
+    expect(goals?.description).toBe('Goals, 30-day rate: 0.33 on 2026-01-20, long run 0.33');
   });
 });
