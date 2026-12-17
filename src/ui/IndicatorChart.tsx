@@ -4,6 +4,7 @@ import {
   createChart,
   HistogramSeries,
   LineSeries,
+  LineStyle,
   type IChartApi,
   type ISeriesApi,
   type SeriesType,
@@ -14,7 +15,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { DailyPoint } from '../core/analytics/types.ts';
 import { fillSlots, type CalendarAxis } from './calendarAxis.ts';
 import { INDICATORS, indicatorLine, type Indicator, type LinePoint } from './chartData.ts';
-import type { SeasonMarker } from '../core/api/types.ts';
+import type { DayResult, SeasonMarker } from '../core/api/types.ts';
 import {
   CHART_COLORS,
   CROSSHAIR_OPTIONS,
@@ -27,6 +28,8 @@ type Props = {
   indicator: Indicator;
   points: readonly DailyPoint[];
   seasonMarkers: readonly SeasonMarker[];
+  /** Wins and losses per sync point, for the win rate. */
+  results: readonly DayResult[];
   /** One slot for every day, in every chart mode. */
   axis: CalendarAxis;
   onChart?: (chart: IChartApi | null) => void;
@@ -64,16 +67,25 @@ function addIndicator(
     series.setData(fillSlots(axis, line));
     return series;
   }
-  if (id === 'percentile') {
+  if (id === 'percentile' || id === 'winrate') {
     const series = chart.addSeries(LineSeries, {
       ...COMMON,
       color: CHART_COLORS.line,
       lineWidth: 2,
       // A single value has no line to be seen on.
       pointMarkersVisible: line.length === 1,
-      priceFormat: { type: 'price', precision: 1, minMove: 0.1 },
+      priceFormat: id === 'winrate' ? WHOLE : { type: 'price', precision: 1, minMove: 0.1 },
     });
     series.setData(fillSlots(axis, line));
+    // Even: half the matches won, as a faint guide.
+    if (id === 'winrate' && line.length > 0)
+      series.createPriceLine({
+        price: 50,
+        color: CHART_COLORS.crosshair,
+        lineWidth: 1,
+        lineStyle: LineStyle.Dotted,
+        axisLabelVisible: false,
+      });
     return series;
   }
   const series = chart.addSeries(HistogramSeries, { ...COMMON, priceFormat: WHOLE });
@@ -93,6 +105,7 @@ export function IndicatorChart({
   indicator,
   points,
   seasonMarkers,
+  results,
   axis,
   onChart,
   hover,
@@ -103,8 +116,8 @@ export function IndicatorChart({
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<SeriesType> | null>(null);
   const line = useMemo(
-    () => indicatorLine(indicator, points, seasonMarkers),
-    [indicator, points, seasonMarkers],
+    () => indicatorLine(indicator, points, seasonMarkers, results),
+    [indicator, points, seasonMarkers, results],
   );
   const latest = useRef(line);
   const applying = useRef(false);

@@ -239,6 +239,7 @@ test('the indicator chart offers four series and keeps the choice across playlis
   for (const [name, heading] of [
     ['Matches', 'Matches played'],
     ['Percentile', 'Percentile'],
+    ['Win rate', 'Win rate, last 30 days'],
     ['Daily change', 'Daily change'],
   ] as const) {
     await page.getByRole('radio', { name }).check();

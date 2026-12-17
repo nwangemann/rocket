@@ -46,3 +46,4 @@
 - Recent match results from the `sessions` response: playlist, win or loss, season match count and rating, stored per match (also on a rebuild), with demo results for the last days.
 - Wins and losses between syncs, counted from match results, read from lifetime wins when only one playlist was played, or estimated from the rating change with a step per match calibrated from the player's own results.
 - The day panel shows wins and losses beside the matches ("4–2") with where they come from, and the points per match used for an estimate.
+- A fifth indicator, the win rate over the last 30 days, with a guide at 50% and the rate in the tooltip, marked when it rests on estimates.

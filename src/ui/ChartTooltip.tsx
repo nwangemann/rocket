@@ -1,6 +1,6 @@
 import type { DailyPoint, RankEvent } from '../core/analytics/types.ts';
-import type { ChartMode } from './chartData.ts';
-import { tooltipFor, type Hover } from './crosshair.ts';
+import { winRateText, type ChartMode, type WinRatePoint } from './chartData.ts';
+import { snapPoint, tooltipFor, type Hover } from './crosshair.ts';
 import { RankBadge } from './RankBadge.tsx';
 
 type Props = {
@@ -8,6 +8,8 @@ type Props = {
   points: readonly DailyPoint[];
   mode: ChartMode;
   events: readonly RankEvent[];
+  /** The win rate line while the indicator shows it, for a line under the rank; else null. */
+  winRates: readonly WinRatePoint[] | null;
 };
 
 const GAP = 18;
@@ -18,9 +20,11 @@ const TOOLTIP_HEIGHT = 128;
  * crosshair. It sits beside the crosshair, on the side with more room. The charts are a
  * picture for assistive technology, so the tooltip is hidden from it.
  */
-export function ChartTooltip({ hover, points, mode, events }: Props) {
+export function ChartTooltip({ hover, points, mode, events, winRates }: Props) {
   const info = hover ? tooltipFor(points, mode, hover.date, events) : null;
   if (!hover || !info) return null;
+  const day = mode === 'line' ? snapPoint(points, hover.date) : null;
+  const winRate = winRates && day ? winRateText(winRates, day.date) : null;
   const right = hover.x > hover.width / 2;
   const horizontal = right ? { right: hover.width - hover.x + GAP } : { left: hover.x + GAP };
   // Keep clear of the rating line: on the tooltip's side the line runs up or down away from the
@@ -54,6 +58,7 @@ export function ChartTooltip({ hover, points, mode, events }: Props) {
       {info.events.length > 0 ? (
         <div className="tooltip-events">{info.events.join(' · ')}</div>
       ) : null}
+      {winRate ? <div className="tooltip-winrate">{winRate}</div> : null}
       {info.range ? (
         <div className="tooltip-range">
           High {info.range.high} · Low {info.range.low}

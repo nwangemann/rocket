@@ -2,7 +2,7 @@ import type { IChartApi } from 'lightweight-charts';
 import { rankEvents } from '../core/analytics/rankEvents.ts';
 import { useCallback, useMemo, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { DailyPoint } from '../core/analytics/types.ts';
-import type { SeasonMarker } from '../core/api/types.ts';
+import type { DayResult, SeasonMarker } from '../core/api/types.ts';
 import {
   DEFAULT_RANGE,
   INDICATORS,
@@ -11,6 +11,7 @@ import {
   type ChartMode,
   type Indicator,
   type Range,
+  winRateLine,
 } from './chartData.ts';
 import { calendarAxis, datesToLogical, logicalToWindow, slotOf } from './calendarAxis.ts';
 import { currentRange, showRange } from './chartRange.ts';
@@ -32,6 +33,8 @@ type Props = {
   playlistName: string;
   points: readonly DailyPoint[];
   seasonMarkers: readonly SeasonMarker[];
+  /** Wins and losses per sync point, for the win rate. */
+  results: readonly DayResult[];
   /** The main playlists, for compare mode. */
   compareSeries: readonly CompareSeries[];
   /** A request to move the view to a day; `n` makes a repeated request count. */
@@ -52,6 +55,7 @@ export function ChartPanel({
   playlistName,
   points,
   seasonMarkers,
+  results,
   compareSeries,
   goTo,
   mode,
@@ -71,6 +75,7 @@ export function ChartPanel({
   const [showFloors, setShowFloors] = useState(true);
   const [showEvents, setShowEvents] = useState(true);
   const events = useMemo(() => rankEvents(points), [points]);
+  const winRates = useMemo(() => winRateLine(results), [results]);
   const [hover, setHover] = useState<Hover | null>(null);
   const overlayed = useMemo(() => comparable(compareSeries), [compareSeries]);
   const canCompare = overlayed.length >= 2;
@@ -273,13 +278,20 @@ export function ChartPanel({
               indicator={indicator}
               points={points}
               seasonMarkers={seasonMarkers}
+              results={results}
               axis={dayAxis}
               onChart={setLower}
               hover={hover}
               onHover={onHover}
               onPick={pick}
             />
-            <ChartTooltip hover={hover} points={points} mode={mode} events={events} />
+            <ChartTooltip
+              hover={hover}
+              points={points}
+              mode={mode}
+              events={events}
+              winRates={indicator === 'winrate' ? winRates : null}
+            />
           </>
         )}
       </div>

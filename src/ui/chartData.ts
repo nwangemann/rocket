@@ -8,7 +8,7 @@ import { addDays, daysBetween } from '../core/analytics/dates.ts';
 import { drawdown } from '../core/analytics/drawdown.ts';
 import { sma } from '../core/analytics/sma.ts';
 import type { DailyPoint, TierFloor } from '../core/analytics/types.ts';
-import type { SeasonMarker } from '../core/api/types.ts';
+import type { DayResult, SeasonMarker } from '../core/api/types.ts';
 import { seasonLabel, tierName } from '../core/tracker/constants.ts';
 import { slotOf } from './calendarAxis.ts';
 
@@ -202,8 +202,45 @@ export function percentileLine(points: readonly DailyPoint[]): LinePoint[] {
   );
 }
 
+/** Days a win rate looks back over, and the matches it needs in them. */
+const WIN_RATE_DAYS = 30;
+const WIN_RATE_MIN_MATCHES = 20;
+
+export type WinRatePoint = LinePoint & { matches: number; estimated: boolean };
+
+/**
+ * At each sync point, the wins over the matches of the intervals ending in the last 30 days, as a
+ * whole percentage. Left out with fewer than 20 matches in the window; `estimated` when any
+ * interval in it was estimated.
+ */
+export function winRateLine(results: readonly DayResult[]): WinRatePoint[] {
+  const sorted = results.toSorted((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  return sorted.flatMap(({ date }) => {
+    const from = addDays(date, -WIN_RATE_DAYS);
+    const window = sorted.filter((r) => r.date > from && r.date <= date);
+    const wins = window.reduce((sum, r) => sum + r.wins, 0);
+    const matches = window.reduce((sum, r) => sum + r.wins + r.losses, 0);
+    if (matches < WIN_RATE_MIN_MATCHES) return [];
+    return [
+      {
+        time: date,
+        value: Math.round((100 * wins) / matches),
+        matches,
+        estimated: window.some((r) => r.source === 'estimated'),
+      },
+    ];
+  });
+}
+
+/** The tooltip line for a day of the win rate, or null when that day has none. */
+export function winRateText(line: readonly WinRatePoint[], date: string): string | null {
+  const at = line.find((p) => p.time === date);
+  if (!at) return null;
+  return `Win rate ${at.value}% over ${at.matches} matches${at.estimated ? ', estimated' : ''}`;
+}
+
 /** What the chart under the rating chart can show. */
-export type Indicator = 'drawdown' | 'matches' | 'change' | 'percentile';
+export type Indicator = 'drawdown' | 'matches' | 'change' | 'percentile' | 'winrate';
 
 export const INDICATORS: readonly {
   id: Indicator;
@@ -235,13 +272,21 @@ export const INDICATORS: readonly {
     heading: 'Percentile',
     summary: 'the share of players rated lower at each sync, higher is better',
   },
+  {
+    id: 'winrate',
+    label: 'Win rate',
+    heading: 'Win rate, last 30 days',
+    summary: 'the share of matches won over the 30 days up to each sync, partly estimated',
+  },
 ];
 
 export function indicatorLine(
   id: Indicator,
   points: readonly DailyPoint[],
   markers: readonly SeasonMarker[],
+  results: readonly DayResult[] = [],
 ): LinePoint[] {
+  if (id === 'winrate') return winRateLine(results);
   if (id === 'matches') return matchesLine(points, markers);
   if (id === 'change') return changeLine(points);
   if (id === 'percentile') return percentileLine(points);

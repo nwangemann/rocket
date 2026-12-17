@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { WORKED } from '../core/analytics/fixture.ts';
+import type { DayResult } from '../core/api/types.ts';
 import {
+  winRateLine,
+  winRateText,
   bandLines,
   candleData,
   changeLine,
@@ -159,5 +162,52 @@ describe('indicator series', () => {
       { time: '2026-01-02', value: 62.5 },
       { time: '2026-01-06', value: 63 },
     ]);
+  });
+});
+
+const day = (
+  date: string,
+  wins: number,
+  losses: number,
+  source: DayResult['source'],
+): DayResult => ({
+  date,
+  wins,
+  losses,
+  source,
+  known: source === 'estimated' ? 0 : wins + losses,
+});
+
+describe('winRateLine', () => {
+  it('needs 20 matches in the 30 days up to a sync point', () => {
+    const results = [
+      day('2026-03-01', 6, 4, 'matches'),
+      day('2026-03-10', 5, 4, 'lifetime'),
+      day('2026-03-20', 1, 0, 'matches'),
+    ];
+    expect(winRateLine(results)).toEqual([
+      { time: '2026-03-20', value: 60, matches: 20, estimated: false },
+    ]);
+  });
+
+  it('drops intervals that ended 30 days or more before, and marks an estimated window', () => {
+    const results = [
+      day('2026-03-01', 20, 0, 'matches'),
+      day('2026-03-15', 3, 7, 'estimated'),
+      day('2026-03-31', 7, 3, 'matches'),
+    ];
+    const line = winRateLine(results);
+    expect(line.map((p) => [p.time, p.value, p.estimated])).toEqual([
+      ['2026-03-01', 100, false],
+      ['2026-03-15', 77, true],
+      ['2026-03-31', 50, true],
+    ]);
+    expect(winRateText(line, '2026-03-31')).toBe('Win rate 50% over 20 matches, estimated');
+    expect(winRateText(line, '2026-03-01')).toBe('Win rate 100% over 20 matches');
+    expect(winRateText(line, '2026-03-02')).toBeNull();
+  });
+
+  it('counts a day with no matches toward nothing', () => {
+    expect(winRateLine([day('2026-03-01', 0, 0, 'none')])).toEqual([]);
   });
 });

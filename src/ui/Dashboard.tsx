@@ -192,6 +192,7 @@ export function Dashboard({ syncKey }: Props) {
               playlistName={playlistName(playlistId)}
               points={points}
               seasonMarkers={series?.seasonMarkers ?? NO_MARKERS}
+              results={series?.results ?? NO_RESULTS.results}
               compareSeries={compareSeries}
               goTo={goTo}
               mode={mode}

@@ -708,6 +708,10 @@ input[type='file']::file-selector-button {
   font-weight: 400;
 }
 
+.tooltip-winrate {
+  margin-top: 0.3rem;
+}
+
 .tooltip-events {
   margin-top: 0.3rem;
   color: var(--boost);
