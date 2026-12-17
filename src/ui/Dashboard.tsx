@@ -27,6 +27,7 @@ import {
 } from './ReadingsPanel.tsx';
 import { CharacterPanel } from './CharacterPanel.tsx';
 import { useExtras } from './useExtras.ts';
+import { applyMood, moodOf } from './lights.ts';
 import { AllocationPanel } from './AllocationPanel.tsx';
 import { PlaystylePanel } from './PlaystylePanel.tsx';
 import { PopulationPanel } from './PopulationPanel.tsx';
@@ -230,6 +231,13 @@ export function Dashboard({ syncKey, reportRequest = null, player = null }: Prop
     () => named.filter((s) => (COMPARE_IDS as readonly number[]).includes(s.id)),
     [named],
   );
+  // The background lights take the mood of the selected playlist's week while the extra is on.
+  const mood = extras.includes('lights') ? moodOf(points) : null;
+  useEffect(() => {
+    applyMood(mood);
+    return () => applyMood(null);
+  }, [mood]);
+
   const more = morePlaylists(named.map((s) => s.id));
   const season = data ? currentSeason(data.overview.playlists) : null;
   const seasonStart =

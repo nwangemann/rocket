@@ -59,6 +59,27 @@ body::after {
   background: radial-gradient(closest-side, rgb(255 138 31 / 0.12), transparent);
 }
 
+/*
+ * Mood lights, an optional extra: `data-mood` on the root is the selected playlist's change over
+ * 7 days. A week up turns the blue light up and the orange one down; a week down does the
+ * opposite. Only the colour strength changes, so the layers and their animation stay as they are.
+ */
+:root[data-mood='up'] body::before {
+  background: radial-gradient(closest-side, rgb(47 155 255 / 0.26), transparent);
+}
+
+:root[data-mood='up'] body::after {
+  background: radial-gradient(closest-side, rgb(255 138 31 / 0.06), transparent);
+}
+
+:root[data-mood='down'] body::before {
+  background: radial-gradient(closest-side, rgb(47 155 255 / 0.08), transparent);
+}
+
+:root[data-mood='down'] body::after {
+  background: radial-gradient(closest-side, rgb(255 138 31 / 0.2), transparent);
+}
+
 /* The beam: a soft slanted band, parked off the left edge until it sweeps. */
 .arena-light {
   top: -25vh;

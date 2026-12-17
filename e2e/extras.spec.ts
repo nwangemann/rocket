@@ -134,3 +134,13 @@ test('the year in review gives the change, the best month and the days played', 
   await expect(panel.getByText(/^[A-Z][a-z]+ 202\d$/).first()).toBeVisible();
   await expect(panel.getByText('Of the last 365', { exact: true })).toBeVisible();
 });
+
+test('mood lights mark the page with the week of the playlist until switched off', async ({
+  page,
+}) => {
+  await page.goto('/?p=13');
+  const root = page.locator('html');
+  await expect(root).toHaveAttribute('data-mood', /^(up|down)$/);
+  await page.getByRole('button', { name: 'Mood lights' }).click();
+  await expect(root).not.toHaveAttribute('data-mood');
+});

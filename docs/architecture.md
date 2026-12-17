@@ -342,6 +342,7 @@ Logic, hooks and chart helpers (plain TypeScript, unit tested where there is ari
 | `shortcuts.ts`                                                              | Maps keys to actions.                                                                                                                        |
 | `viewTransition.ts`                                                         | Runs a change inside a view transition where the browser has the API.                                                                        |
 | `ambient.ts`                                                                | Reads, applies and stores the background-lights choice.                                                                                      |
+| `lights.ts`                                                                 | The mood of the background lights, from the selected playlist's change over 7 days.                                                          |
 | `extras.ts`, `useExtras.ts`                                                 | Which optional panels are shown: read, stored, and shared between the footer and the dashboard.                                              |
 | `bookmarklet.generated.ts`                                                  | The built bookmarklet as a link target.                                                                                                      |
 
@@ -473,7 +474,7 @@ The Compare toggle, or the `C` key, swaps the main chart for `CompareChart`.
 
 ### Optional panels
 
-Boss fights, the character sheet, weekly quests, experience, the player card, market readings, splits, rivalry, pace, the season report card and the year in review are shown unless switched off in the footer. `extras.ts` keeps the ids switched off in `localStorage` (the value `all` switches every one off) and is a small store: the footer writes it, and `Dashboard.tsx` reads it through `useExtras`, so a switch shows or hides its panel at once.
+Boss fights, the character sheet, weekly quests, experience, the player card, market readings, splits, rivalry, pace, the season report card, the year in review and the mood lights are shown unless switched off in the footer. `extras.ts` keeps the ids switched off in `localStorage` (the value `all` switches every one off) and is a small store: the footer writes it, and `Dashboard.tsx` reads it through `useExtras`, so a switch shows or hides its panel at once.
 
 - **Boss fights.** `BossPanel.tsx` sits under the achievements and shows `bossFights` for the selected playlist: one boss per tier from the one above the first ranked point up to the one above the highest reached, highest first.
   - A boss falls on the first day a point sits in its tier or above, and stays fallen.
@@ -519,6 +520,7 @@ Boss fights, the character sheet, weekly quests, experience, the player card, ma
   - **Months.** A change between two days played counts in the month of the later day. The best month is the one that gained the most, the worst the one that lost the most; a year with no month up, or none down, says so.
   - **Longest rise.** The longest run of days played that each ended above the one before.
   - **Tiers reached.** The tiers entered in the year that were above every tier before it.
+- **Mood lights.** Not a panel: `lights.ts` gives the selected playlist's change over the 7 days up to its latest point as a mood, and `Dashboard.tsx` writes it to `data-mood` on the root (`up`, `down`, or no attribute when level or switched off). `index.css` turns the blue background light up and the orange one down after a week up, and the opposite after a week down. Only the strength of the two colours changes, so the lights keep their layers and their motion.
 
 ### Calendar
 

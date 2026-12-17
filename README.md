@@ -55,7 +55,7 @@ Up is blue and down is orange everywhere.
 
 **Optional panels**
 
-Eleven more panels can each be switched off at the foot of the page. The choice is remembered. The pictures here leave them out.
+Eleven more panels and the mood lights can each be switched off at the foot of the page. The choice is remembered. The pictures here leave them out.
 
 - **Boss fights.** Each tier is a boss: the day it fell, and how many times you reached Division IV of the tier below and dropped back first.
 - **Character sheet.** Your playstyle as six attributes from 1 to 20 (Striker, Playmaker, Keeper, Volume, Clutch, Accuracy), the last 30 days against your own long run, with a class named after the two strongest.
@@ -68,6 +68,7 @@ Eleven more panels can each be switched off at the foot of the page. The choice 
 - **Pace and projection.** Your rating change a week over the last 30 days, the range your own past four-week stretches would put you in four weeks from now, and about how long the way back to your peak is at that pace. A projection from your past, not a promise.
 - **Season report card.** A grade from A to E for each playlist you have played this season, from the rating gained on the season before, the matches played and how near you stand to the season's peak. The panel states the scoring rule.
 - **Year in review.** The last twelve months of the selected playlist: the rating change, your best and worst month, your longest run of rising days, the tiers you reached for the first time and the days you played.
+- **Mood lights.** The background lights lean blue when the selected playlist ended the last 7 days up, and orange when it ended them down.
 
 A day runs until 4 in the morning, so a session that goes past midnight counts to the evening it started. Days without a played match have no point but keep their place on the charts; nothing is filled in.
 
