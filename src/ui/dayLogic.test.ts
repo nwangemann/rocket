@@ -28,7 +28,7 @@ describe('dayDetails (worked example)', () => {
   const events = rankEvents(WORKED);
 
   it('gives the change, the gap and the neighbours', () => {
-    const details = dayDetails(WORKED, [], events, '2026-01-12');
+    const details = dayDetails(WORKED, [], events, [], '2026-01-12');
     expect(details).toMatchObject({ index: 3, change: 9, gapDays: 4 });
     expect(details?.previous?.date).toBe('2026-01-08');
     expect(details?.next?.date).toBe('2026-01-14');
@@ -36,17 +36,17 @@ describe('dayDetails (worked example)', () => {
   });
 
   it('has no change or previous day for the first point, and no next for the last', () => {
-    expect(dayDetails(WORKED, [], events, '2026-01-05')).toMatchObject({
+    expect(dayDetails(WORKED, [], events, [], '2026-01-05')).toMatchObject({
       change: null,
       gapDays: null,
       previous: null,
     });
-    expect(dayDetails(WORKED, [], events, '2026-01-20')?.next).toBeNull();
+    expect(dayDetails(WORKED, [], events, [], '2026-01-20')?.next).toBeNull();
   });
 
   it('is null for a day with no point', () => {
-    expect(dayDetails(WORKED, [], events, '2026-01-07')).toBeNull();
-    expect(dayDetails([], [], [], '2026-01-07')).toBeNull();
+    expect(dayDetails(WORKED, [], events, [], '2026-01-07')).toBeNull();
+    expect(dayDetails([], [], [], [], '2026-01-07')).toBeNull();
   });
 });
 
@@ -58,13 +58,13 @@ describe('matches since the previous sync point', () => {
       sync('2026-02-03', 505, null),
       sync('2026-02-04', 520, 47),
     ];
-    expect(dayDetails(points, [], [], '2026-02-04')?.matchesSince).toBe(7);
-    expect(dayDetails(points, [], [], '2026-02-02')?.matchesSince).toBeNull();
+    expect(dayDetails(points, [], [], [], '2026-02-04')?.matchesSince).toBe(7);
+    expect(dayDetails(points, [], [], [], '2026-02-02')?.matchesSince).toBeNull();
   });
 
   it('is null across a season change (the count went down)', () => {
     const points = [sync('2026-02-01', 500, 90), sync('2026-02-02', 510, 3)];
-    expect(dayDetails(points, [], [], '2026-02-02')?.matchesSince).toBeNull();
+    expect(dayDetails(points, [], [], [], '2026-02-02')?.matchesSince).toBeNull();
   });
 });
 

@@ -70,6 +70,8 @@ export type RankEvent = {
   divisionId: number | null;
 };
 
+export type DailyMatches = { date: string; matches: number | null };
+
 export type DailyChange = { date: string; change: number; gapDays: number };
 
 export type Records = {

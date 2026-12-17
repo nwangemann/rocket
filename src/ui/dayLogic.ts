@@ -1,8 +1,9 @@
 // What the day drawer shows for one point of the series, as plain data.
 
 import { dailyChanges } from '../core/analytics/dailyChanges.ts';
+import { dailyMatches } from '../core/analytics/dailyMatches.ts';
 import type { DailyPoint, RankEvent } from '../core/analytics/types.ts';
-import type { LifetimeDay } from '../core/api/types.ts';
+import type { LifetimeDay, SeasonMarker } from '../core/api/types.ts';
 import { eventNames } from './eventData.ts';
 import { addDays } from '../core/analytics/dates.ts';
 
@@ -59,21 +60,11 @@ export function lifetimeChanges(rows: readonly LifetimeDay[], date: string): Sta
   return changes;
 }
 
-/** The sync point before this one: the nearest earlier point that has a match count. */
-function matchesBetween(points: readonly DailyPoint[], index: number): number | null {
-  const point = points[index];
-  if (!point || point.matches === null) return null;
-  const before = points.slice(0, index).findLast((p) => p.matches !== null);
-  if (!before || before.matches === null) return null;
-  const played = point.matches - before.matches;
-  // A new season starts the count again: the difference is then meaningless.
-  return played >= 0 ? played : null;
-}
-
 export function dayDetails(
   points: readonly DailyPoint[],
   lifetime: readonly LifetimeDay[],
   events: readonly RankEvent[],
+  seasonMarkers: readonly SeasonMarker[],
   date: string,
 ): DayDetails | null {
   const index = points.findIndex((p) => p.date === date);
@@ -87,7 +78,7 @@ export function dayDetails(
     next: points[index + 1] ?? null,
     change: change?.change ?? null,
     gapDays: change?.gapDays ?? null,
-    matchesSince: matchesBetween(points, index),
+    matchesSince: dailyMatches(points, seasonMarkers).find((d) => d.date === date)?.matches ?? null,
     lifetime: lifetimeChanges(lifetime, date),
     events: eventNames(events, date, addDays(date, 1)),
   };

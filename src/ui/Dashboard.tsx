@@ -45,13 +45,15 @@ type DrawerProps = {
   playlist: string;
   points: readonly DailyPoint[];
   lifetime: readonly LifetimeDay[];
+  seasonMarkers: readonly SeasonMarker[];
   onClose: () => void;
   onSelect: (date: string) => void;
 };
 
 /** The day drawer for a date of the series; nothing when the date is not a point. */
-function DrawerFor({ date, opener, playlist, points, lifetime, onClose, onSelect }: DrawerProps) {
-  const details = dayDetails(points, lifetime, rankEvents(points), date);
+function DrawerFor({ date, opener, playlist, points, onClose, onSelect, ...data }: DrawerProps) {
+  const { lifetime, seasonMarkers } = data;
+  const details = dayDetails(points, lifetime, rankEvents(points), seasonMarkers, date);
   return details ? (
     <DayDrawer
       details={details}
@@ -217,6 +219,7 @@ export function Dashboard({ syncKey }: Props) {
                 playlist={playlistName(playlistId)}
                 points={points}
                 lifetime={data.lifetime}
+                seasonMarkers={series?.seasonMarkers ?? NO_MARKERS}
                 onClose={() => setDay(null)}
                 onSelect={(date) => setDay({ date, opener: day.opener })}
               />
