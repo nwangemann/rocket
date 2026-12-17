@@ -24,6 +24,7 @@ export const CHART_COLORS = {
   glow: 'rgba(47, 155, 255, 0.85)',
   crosshair: 'rgba(143, 163, 200, 0.55)',
   label: '#17223B',
+  timeAtRating: 'rgba(143, 163, 200, 0.14)',
 } as const;
 
 /** Tier family colours; the test compares them with the `--tier-*` tokens. */

@@ -1,5 +1,7 @@
 import type { IChartApi } from 'lightweight-charts';
 import { rankEvents } from '../core/analytics/rankEvents.ts';
+import { tierFloors } from '../core/analytics/tierFloors.ts';
+import { timeAtRating } from '../core/analytics/timeAtRating.ts';
 import { useCallback, useMemo, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { DailyPoint } from '../core/analytics/types.ts';
 import type { DayResult, SeasonMarker } from '../core/api/types.ts';
@@ -14,7 +16,7 @@ import {
   winRateLine,
 } from './chartData.ts';
 import { calendarAxis, datesToLogical, logicalToWindow, slotOf } from './calendarAxis.ts';
-import { currentRange, showRange } from './chartRange.ts';
+import { currentRange, showRange, watchRange } from './chartRange.ts';
 import { ChartTooltip } from './ChartTooltip.tsx';
 import type { Opener } from './dayLogic.ts';
 import { snapPoint, trendBy, type Hover } from './crosshair.ts';
@@ -28,6 +30,8 @@ import { Choice } from './theme/Choice.tsx';
 import { Button } from './theme/Button.tsx';
 import { Panel } from './theme/Panel.tsx';
 import { RatingChart, type RatingChartHandle } from './RatingChart.tsx';
+import { TierShare } from './TierShare.tsx';
+import { pointsShown, shownDays, type ShownDays } from './timeAtRatingLogic.ts';
 
 type Props = {
   playlistName: string;
@@ -46,6 +50,9 @@ type Props = {
   /** What the chart below shows; kept above so it survives a change of playlist. */
   indicator: Indicator;
   onIndicator: (indicator: Indicator) => void;
+  /** The time-at-rating histogram and tier share; kept above so it survives a change of playlist. */
+  showTime: boolean;
+  onShowTime: (on: boolean) => void;
   onCompare: (on: boolean) => void;
   /** A click on the charts: the day to open, and the element to give focus back to. */
   onPickDay: (date: string, opener: Opener | null) => void;
@@ -64,6 +71,8 @@ export function ChartPanel({
   onCompare,
   indicator,
   onIndicator,
+  showTime,
+  onShowTime,
   onPickDay,
 }: Props) {
   const [range, setRange] = useState<Range | null>(DEFAULT_RANGE);
@@ -77,6 +86,13 @@ export function ChartPanel({
   const events = useMemo(() => rankEvents(points), [points]);
   const winRates = useMemo(() => winRateLine(results), [results]);
   const [hover, setHover] = useState<Hover | null>(null);
+  // The days the main chart shows, followed as it moves, for the time at rating.
+  const [daysShown, setDaysShown] = useState<ShownDays | null>(null);
+  const floors = useMemo(() => tierFloors(points), [points]);
+  const time = useMemo(
+    () => timeAtRating(pointsShown(points, daysShown), floors),
+    [points, daysShown, floors],
+  );
   const overlayed = useMemo(() => comparable(compareSeries), [compareSeries]);
   const canCompare = overlayed.length >= 2;
   const comparing = compare && canCompare;
@@ -158,6 +174,19 @@ export function ChartPanel({
     // Only a new request moves the chart.
   }, [goTo]);
 
+  useEffect(() => {
+    if (!main || !mainAxis || comparing) return undefined;
+    const read = () => {
+      const view = currentRange(main);
+      const next = view ? shownDays(mainAxis, view) : null;
+      setDaysShown((prev) =>
+        prev && next && prev.from === next.from && prev.to === next.to ? prev : next,
+      );
+    };
+    read();
+    return watchRange(main, read);
+  }, [main, mainAxis, comparing]);
+
   useEffect(
     () =>
       main && lower && mainAxis && dayAxis && !comparing
@@ -214,6 +243,12 @@ export function ChartPanel({
               <Choice type="checkbox" checked={showEvents} onChange={setShowEvents}>
                 Events
               </Choice>
+              <Choice type="checkbox" checked={showTime} onChange={onShowTime}>
+                Time at rating
+                {showTime && !time.enough ? (
+                  <span className="choice-note"> · Needs 14 days</span>
+                ) : null}
+              </Choice>
             </div>
           </>
         )}
@@ -246,6 +281,7 @@ export function ChartPanel({
             showMa30={showMa30}
             showFloors={showFloors}
             showEvents={showEvents}
+            histogram={showTime && time.enough ? time.bands : null}
             events={events}
             handle={mainHandle}
             hover={hover}
@@ -254,6 +290,7 @@ export function ChartPanel({
           />
         )}
         <Navigator chart={main} axis={mainAxis} points={points} onChange={() => setRange(null)} />
+        {!comparing && showTime && time.enough ? <TierShare tiers={time.tiers} /> : null}
         {comparing ? null : (
           <>
             <div className="indicator-head">

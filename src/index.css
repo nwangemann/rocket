@@ -2300,3 +2300,29 @@ kbd {
 .report-lifetime li + li {
   margin-top: 0.2rem;
 }
+
+/* Time at rating: the tier share under the navigator. */
+.tier-share {
+  margin: 0.5rem 0 0.75rem;
+}
+
+.tier-share-bar {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+}
+
+.tier-share-bar span {
+  flex-basis: 0;
+  opacity: 0.85;
+}
+
+.tier-share-text {
+  margin: 0.35rem 0 0;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+}
+
+.choice-note {
+  color: var(--text-dim);
+}

@@ -16,6 +16,7 @@ import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 import type { RankEvent } from '../core/analytics/types.ts';
 import { tierName } from '../core/tracker/constants.ts';
 import { tierFloors } from '../core/analytics/tierFloors.ts';
+import type { BandDays } from '../core/analytics/timeAtRating.ts';
 import type { DailyPoint } from '../core/analytics/types.ts';
 import type { SeasonMarker } from '../core/api/types.ts';
 import {
@@ -38,6 +39,7 @@ import {
   FloorLabels,
   GlowLine,
   JourneyRibbon,
+  TimeHistogram,
   SeasonMarks,
 } from './chartPrimitives.ts';
 import { eventMarks, ribbonItems, tierChangeEvents } from './eventData.ts';
@@ -65,6 +67,8 @@ type Props = {
   showBands: boolean;
   showFloors: boolean;
   showEvents: boolean;
+  /** Days per 10-point band over the days shown, drawn from the right edge; null draws none. */
+  histogram: readonly BandDays[] | null;
   events: readonly RankEvent[];
   /** Called with the chart once it exists, and with null when it is removed. */
   onChart?: (chart: IChartApi | null) => void;
@@ -99,6 +103,7 @@ export function RatingChart({
   showBands,
   showFloors,
   showEvents,
+  histogram: bandsShown,
   events,
   onChart,
   handle,
@@ -111,10 +116,11 @@ export function RatingChart({
   const seriesRef = useRef<ISeriesApi<SeriesType>[]>([]);
   const barsRef = useRef<CandleBar[]>([]);
   const mainRef = useRef<ISeriesApi<SeriesType> | null>(null);
+  const histogramRef = useRef<TimeHistogram | null>(null);
   const axisRef = useRef(axis);
   const applying = useRef(false);
   const shown = useRef(false);
-  const latest = useRef({ points, mode });
+  const latest = useRef({ points, mode, histogram: bandsShown });
   const report = useRef(onChart);
   const hoverOut = useRef(onHover);
   const pickOut = useRef(onPick);
@@ -122,7 +128,7 @@ export function RatingChart({
     report.current = onChart;
     hoverOut.current = onHover;
     pickOut.current = onPick;
-    latest.current = { points, mode };
+    latest.current = { points, mode, histogram: bandsShown };
   });
   useImperativeHandle(handle, () => ({
     place: (date) => {
@@ -295,6 +301,10 @@ export function RatingChart({
       );
     }
 
+    const timeAtRating = new TimeHistogram();
+    main.attachPrimitive(timeAtRating);
+    timeAtRating.show(latest.current.histogram ?? []);
+    histogramRef.current = timeAtRating;
     main.attachPrimitive(new JourneyRibbon(ribbonItems(points, mode)));
     if (showEvents) main.attachPrimitive(new EventMarks(rankMarks, seasonTimes));
     const tops = new Map(
@@ -327,6 +337,11 @@ export function RatingChart({
     showEvents,
     events,
   ]);
+
+  // The histogram follows the days shown without rebuilding the series.
+  useEffect(() => {
+    histogramRef.current?.show(bandsShown ?? []);
+  }, [bandsShown]);
 
   // Draw the crosshair the other chart is reporting, and take it away when that stops.
   useEffect(() => {

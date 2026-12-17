@@ -1,5 +1,6 @@
-// Small drawing plug-ins for the main chart: a soft glow behind the rating line, and tier
-// names written on the floor lines inside the plot so the price axis keeps only its own ticks.
+// Small drawing plug-ins for the main chart: a soft glow behind the rating line, tier names
+// written on the floor lines inside the plot so the price axis keeps only its own ticks, rank
+// marks, the tier ribbon, season marks and the time-at-rating histogram.
 
 import type {
   IChartApiBase,
@@ -10,8 +11,10 @@ import type {
   SeriesType,
   Time,
 } from 'lightweight-charts';
+import type { BandDays } from '../core/analytics/timeAtRating.ts';
 import { CHART_COLORS, TIER_COLORS } from './chartTheme.ts';
 import type { EventMark, RibbonItem } from './eventData.ts';
+import { histogramBars } from './timeAtRatingLogic.ts';
 import {
   labelLeft,
   labelRight,
@@ -308,6 +311,36 @@ export class SeasonMarks extends Plugin {
         context.strokeStyle = CHART_COLORS.panel;
         context.strokeText(text, left, y - 17);
         context.fillText(text, left, y - 17);
+      }
+      context.restore();
+    });
+  }
+}
+
+/**
+ * Time at rating: one faint bar per 10-point band, growing left from the right edge of the plot,
+ * its length the days spent in that band over the days shown. Set new bands with `show`.
+ */
+export class TimeHistogram extends Plugin {
+  private bands: readonly BandDays[] = [];
+
+  show(bands: readonly BandDays[]): void {
+    this.bands = bands;
+    this.attachedTo?.requestUpdate();
+  }
+
+  protected paint(target: Target, { series }: Attached): void {
+    if (this.bands.length === 0) return;
+    target.useMediaCoordinateSpace(({ context, mediaSize }) => {
+      context.save();
+      context.fillStyle = CHART_COLORS.timeAtRating;
+      for (const bar of histogramBars(this.bands, mediaSize.width)) {
+        const top = series.priceToCoordinate(bar.high);
+        const bottom = series.priceToCoordinate(bar.low);
+        if (top === null || bottom === null) continue;
+        // A pixel apart, so neighbouring bands read as separate bars.
+        const height = Math.max(1, bottom - top - 1);
+        context.fillRect(mediaSize.width - bar.length, top, bar.length, height);
       }
       context.restore();
     });

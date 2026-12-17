@@ -49,4 +49,4 @@
 - A fifth indicator, the win rate over the last 30 days, with a guide at 50% and the rate in the tooltip, marked when it rests on estimates.
 - A session report for each sync against the one before it: per playlist the rating change, matches, wins and losses, rank change and streak, and the lifetime counts that moved with their rate per match beside the 30-day rate. The dashboard answer carries the latest one; new `GET /report?sync=<id>` route for a past sync.
 - The session report shows as a card above the ticker after a sync. Close or Escape hides it until the next sync, and a Report button on each row of the sync list opens the report of that sync.
-- Time at rating: the days spent in each 10-point band and the share of days in each tier, for the visible range.
+- Time at rating: the days spent in each 10-point band and the share of days in each tier, for the visible range, drawn as a faint histogram at the right edge of the rating chart with a tier share bar under the navigator (the Time at rating toggle, on by default).

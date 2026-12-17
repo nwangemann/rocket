@@ -117,6 +117,7 @@ export function Dashboard({ syncKey, reportRequest = null }: Props) {
   const [mode, setMode] = useState<ChartMode>('line');
   const [compare, setCompare] = useState(false);
   const [indicator, setIndicator] = useState<Indicator>('drawdown');
+  const [showTime, setShowTime] = useState(true);
   const [seasonTable, setSeasonTable] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [day, setDay] = useState<{ date: string; opener: Opener | null } | null>(null);
@@ -260,6 +261,8 @@ export function Dashboard({ syncKey, reportRequest = null }: Props) {
               onCompare={setCompare}
               indicator={indicator}
               onIndicator={setIndicator}
+              showTime={showTime}
+              onShowTime={setShowTime}
               onPickDay={(date, opener) => setDay({ date, opener })}
             />
             <RecordsPanel
