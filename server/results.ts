@@ -1,5 +1,6 @@
 // Wins and losses per sync interval of each playlist's day series, for the dashboard.
 
+import { RANKED_PLAYLIST_IDS } from '../src/core/analytics/allocation.ts';
 import { dailyMatches } from '../src/core/analytics/dailyMatches.ts';
 import type { PlaylistCount } from '../src/core/analytics/perMatch.ts';
 import {
@@ -8,6 +9,11 @@ import {
   type Interval,
   type StoredMatch,
 } from '../src/core/analytics/results.ts';
+import {
+  PLAYSTYLE_STATS,
+  type CleanInterval,
+  type PlaystyleStat,
+} from '../src/core/analytics/playstyle.ts';
 import type { DailyPoint } from '../src/core/analytics/types.ts';
 import type { DayResult, SeasonMarker, SeriesResponse } from '../src/core/api/types.ts';
 import type { Db } from './db.ts';
@@ -18,16 +24,24 @@ type DateState = {
   counts: PlaylistCount[];
   /** Lifetime wins of that sync; null when it brought no lifetime row. */
   wins: number | null;
+  /** The other lifetime totals of that sync; null when it brought no lifetime row. */
+  lifetime: Record<PlaystyleStat, number | null> | null;
 };
 
 /** The state after the last sync of each local date, by date. */
 function dateStates(db: Db): Map<string, DateState> {
   const syncs = db
     .prepare(
-      `SELECT sync.id, sync.local_date, l.sync_id AS lifetime, l.wins
+      `SELECT sync.id, sync.local_date, l.sync_id AS lifetime, l.wins,
+         l.goals, l.assists, l.saves, l.shots, l.mvps
        FROM sync LEFT JOIN lifetime l ON l.sync_id = sync.id ORDER BY sync.received_at, sync.id`,
     )
-    .all() as { id: number; local_date: string; lifetime: number | null; wins: number | null }[];
+    .all() as ({
+    id: number;
+    local_date: string;
+    lifetime: number | null;
+    wins: number | null;
+  } & Record<PlaystyleStat, number | null>)[];
   const snapshots = db
     .prepare('SELECT sync_id, playlist_id, season, matches_played FROM snapshot')
     .all() as {
@@ -49,6 +63,13 @@ function dateStates(db: Db): Map<string, DateState> {
     states.set(sync.local_date, {
       counts: [...latest.values()],
       wins: sync.lifetime === null ? null : sync.wins,
+      lifetime:
+        sync.lifetime === null
+          ? null
+          : (Object.fromEntries(PLAYSTYLE_STATS.map((stat) => [stat, sync[stat]])) as Record<
+              PlaystyleStat,
+              number | null
+            >),
     });
   }
   return states;
@@ -146,4 +167,38 @@ export function withResults(
     });
     return { ...s, results: days, step: steps.get(s.playlistId) ?? null };
   });
+}
+
+/**
+ * The clean intervals of the ranked playlists (one playlist alone played between two syncs, wins
+ * known), with the lifetime differences of the playstyle stats, oldest first.
+ */
+export function cleanIntervals(db: Db, series: readonly SeriesResponse[]): CleanInterval[] {
+  const states = dateStates(db);
+  const clean: CleanInterval[] = [];
+  for (const s of series) {
+    if (!RANKED_PLAYLIST_IDS.includes(s.playlistId)) continue;
+    const synced = s.points.filter((p) => p.source === 'sync');
+    const intervals = intervalsOf(s.playlistId, s.points, s.seasonMarkers, states, new Map());
+    intervals.forEach((interval, i) => {
+      const from = synced[i];
+      if (interval.cleanWins === null || interval.matches === null || interval.matches <= 0) return;
+      const before = from ? states.get(from.date)?.lifetime : null;
+      const after = states.get(interval.date)?.lifetime;
+      const counts = {} as Record<PlaystyleStat, number | null>;
+      for (const stat of PLAYSTYLE_STATS) {
+        const then = before?.[stat] ?? null;
+        const now = after?.[stat] ?? null;
+        counts[stat] = then === null || now === null ? null : now - then;
+      }
+      clean.push({
+        date: interval.date,
+        playlistId: s.playlistId,
+        matches: interval.matches,
+        change: interval.change,
+        counts,
+      });
+    });
+  }
+  return clean.toSorted((a, b) => a.date.localeCompare(b.date) || a.playlistId - b.playlistId);
 }

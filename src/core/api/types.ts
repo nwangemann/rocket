@@ -1,5 +1,6 @@
 // Shapes the API answers with. Shared by the server and the UI.
 
+import type { CleanInterval } from '../analytics/playstyle.ts';
 import type { IntervalResult, Step } from '../analytics/results.ts';
 import type { SessionReport } from '../analytics/sessionReport.ts';
 import type { DailyPoint } from '../analytics/types.ts';
@@ -92,4 +93,6 @@ export type DashboardData = {
   series: SeriesResponse[];
   /** The latest sync against the one before it; null before a second good sync. */
   report: SessionReport | null;
+  /** Clean intervals for the playstyle profile, oldest first. */
+  clean: CleanInterval[];
 };

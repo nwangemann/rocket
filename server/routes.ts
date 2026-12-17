@@ -14,6 +14,7 @@ import {
   revision,
 } from './overview.ts';
 import { reportFor, syncExists } from './report.ts';
+import { cleanIntervals } from './results.ts';
 import { servePage, type Page } from './page.ts';
 import { allSeries } from './series.ts';
 import type { Waiting } from './waiting.ts';
@@ -187,6 +188,7 @@ export function registerRoutes(app: FastifyInstance, deps: Deps): void {
       lifetime: lifetimeRows(db),
       series,
       report: reportFor(db, null, series),
+      clean: cleanIntervals(db, series),
     };
   });
 

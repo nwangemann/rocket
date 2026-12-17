@@ -373,11 +373,15 @@ async function secondSync(change: {
   counts: Record<number, [matches: number, rating: number]>;
   wins: number;
   sessionCount?: number;
+  lifetime?: Record<string, number>;
 }) {
   clock = new Date('2026-12-17T10:00:00.000Z');
   const next = payload({ collectedAt: '2026-12-17T09:50:00.000Z' });
   for (const seg of next.payloads.profile.data.segments as any[]) {
-    if (seg.type === 'overview') seg.stats.wins.value = change.wins;
+    if (seg.type === 'overview') {
+      seg.stats.wins.value = change.wins;
+      for (const [stat, add] of Object.entries(change.lifetime ?? {})) seg.stats[stat].value += add;
+    }
     const set = seg.type === 'playlist' ? change.counts[seg.attributes.playlistId] : undefined;
     if (set) {
       seg.stats.matchesPlayed.value = set[0];
@@ -484,6 +488,39 @@ describe('session report', () => {
     ).run();
     expect(await dashboardReport()).toMatchObject({ syncId: 2, previousSyncId: 1 });
     expect((await app.inject('/api/report?sync=3')).body).toBe('null');
+  });
+});
+
+const clean = async () => (await app.inject('/api/dashboard')).json().clean;
+
+describe('GET /api/dashboard, clean intervals', () => {
+  it('has none before a second sync', async () => {
+    await post('/api/ingest', payload());
+    expect(await clean()).toEqual([]);
+  });
+
+  it('gives the lifetime differences of a clean interval', async () => {
+    await post('/api/ingest', payload());
+    await secondSync({
+      counts: { 13: [43, 1028] },
+      wins: 1502,
+      lifetime: { goals: 4, assists: 2, saves: 5, shots: 9, mVPs: 1 },
+    });
+    expect(await clean()).toEqual([
+      {
+        date: '2026-12-17',
+        playlistId: 13,
+        matches: 3,
+        change: 18,
+        counts: { goals: 4, assists: 2, saves: 5, shots: 9, mvps: 1 },
+      },
+    ]);
+  });
+
+  it('leaves out an interval where two playlists moved', async () => {
+    await post('/api/ingest', payload());
+    await secondSync({ counts: { 13: [46, 1028], 11: [13, 896] }, wins: 1504 });
+    expect(await clean()).toEqual([]);
   });
 });
 
