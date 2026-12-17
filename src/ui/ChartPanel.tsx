@@ -3,13 +3,21 @@ import { rankEvents } from '../core/analytics/rankEvents.ts';
 import { useCallback, useMemo, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { DailyPoint } from '../core/analytics/types.ts';
 import type { SeasonMarker } from '../core/api/types.ts';
-import { DEFAULT_RANGE, MODES, RANGES, type ChartMode, type Range } from './chartData.ts';
+import {
+  DEFAULT_RANGE,
+  INDICATORS,
+  MODES,
+  RANGES,
+  type ChartMode,
+  type Indicator,
+  type Range,
+} from './chartData.ts';
 import { calendarAxis, datesToLogical, logicalToWindow, slotOf } from './calendarAxis.ts';
 import { currentRange, showRange } from './chartRange.ts';
 import { ChartTooltip } from './ChartTooltip.tsx';
 import type { Opener } from './dayLogic.ts';
 import { snapPoint, trendBy, type Hover } from './crosshair.ts';
-import { DrawdownChart } from './DrawdownChart.tsx';
+import { IndicatorChart } from './IndicatorChart.tsx';
 import { linkCharts } from './linkCharts.ts';
 import { CompareChart } from './CompareChart.tsx';
 import { compareColor, comparable, type CompareSeries } from './compareData.ts';
@@ -32,6 +40,9 @@ type Props = {
   mode: ChartMode;
   onMode: (mode: ChartMode) => void;
   compare: boolean;
+  /** What the chart below shows; kept above so it survives a change of playlist. */
+  indicator: Indicator;
+  onIndicator: (indicator: Indicator) => void;
   onCompare: (on: boolean) => void;
   /** A click on the charts: the day to open, and the element to give focus back to. */
   onPickDay: (date: string, opener: Opener | null) => void;
@@ -47,12 +58,14 @@ export function ChartPanel({
   onMode,
   compare,
   onCompare,
+  indicator,
+  onIndicator,
   onPickDay,
 }: Props) {
   const [range, setRange] = useState<Range | null>(DEFAULT_RANGE);
   const [showBands, setShowBands] = useState(false);
   const [main, setMain] = useState<IChartApi | null>(null);
-  const [drawdown, setDrawdown] = useState<IChartApi | null>(null);
+  const [lower, setLower] = useState<IChartApi | null>(null);
   const [showMa7, setShowMa7] = useState(false);
   const [showMa30, setShowMa30] = useState(false);
   const [showFloors, setShowFloors] = useState(true);
@@ -62,7 +75,7 @@ export function ChartPanel({
   const overlayed = useMemo(() => comparable(compareSeries), [compareSeries]);
   const canCompare = overlayed.length >= 2;
   const comparing = compare && canCompare;
-  // The main chart has a slot for every day, week or month; the drawdown chart always for every day.
+  // The main chart has a slot for every day, week or month; the indicator chart always for every day.
   const first = points[0]?.date ?? '';
   const last = points.at(-1)?.date ?? '';
   const dayAxis = useMemo(() => (first ? calendarAxis(first, last, 'line') : null), [first, last]);
@@ -142,10 +155,10 @@ export function ChartPanel({
 
   useEffect(
     () =>
-      main && drawdown && mainAxis && dayAxis && !comparing
-        ? linkCharts({ chart: main, axis: mainAxis }, { chart: drawdown, axis: dayAxis })
+      main && lower && mainAxis && dayAxis && !comparing
+        ? linkCharts({ chart: main, axis: mainAxis }, { chart: lower, axis: dayAxis })
         : undefined,
-    [main, drawdown, comparing, mainAxis, dayAxis],
+    [main, lower, comparing, mainAxis, dayAxis],
   );
 
   if (points.length < 2 || !mainAxis || !dayAxis)
@@ -247,11 +260,30 @@ export function ChartPanel({
         <Navigator chart={main} axis={mainAxis} points={points} onChange={() => setRange(null)} />
         {comparing ? null : (
           <>
-            <h3 className="chart-heading">Drawdown from peak</h3>
-            <DrawdownChart
+            <div className="indicator-head">
+              <h3 className="chart-heading">
+                {INDICATORS.find((i) => i.id === indicator)?.heading}
+              </h3>
+              <div className="button-group" role="radiogroup" aria-label="Indicator">
+                {INDICATORS.map((i) => (
+                  <Choice
+                    key={i.id}
+                    type="radio"
+                    name="indicator"
+                    checked={i.id === indicator}
+                    onChange={() => onIndicator(i.id)}
+                  >
+                    {i.label}
+                  </Choice>
+                ))}
+              </div>
+            </div>
+            <IndicatorChart
+              indicator={indicator}
               points={points}
+              seasonMarkers={seasonMarkers}
               axis={dayAxis}
-              onChart={setDrawdown}
+              onChart={setLower}
               hover={hover}
               onHover={onHover}
               onPick={pick}

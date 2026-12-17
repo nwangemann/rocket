@@ -4,7 +4,7 @@ import { WORKED } from '../core/analytics/fixture.ts';
 import { candleData } from './chartData.ts';
 import {
   dayText,
-  drawdownTarget,
+  indicatorTarget,
   mainTarget,
   readSlot,
   snapPoint,
@@ -36,14 +36,17 @@ describe('targets', () => {
     });
   });
 
-  it('puts the drawdown crosshair on the point nearest to the day', () => {
-    const dd = new Map([
-      ['2026-01-08', -18],
-      ['2026-01-12', -9],
-    ]);
-    expect(drawdownTarget(WORKED, dd, '2026-01-08')).toEqual({ time: '2026-01-08', price: -18 });
-    expect(drawdownTarget(WORKED, dd, '2026-01-11')).toEqual({ time: '2026-01-12', price: -9 });
-    expect(drawdownTarget(WORKED, dd, '2026-01-20')).toBeNull();
+  it('puts the indicator crosshair on the value nearest to the day, among its own days', () => {
+    const line = [
+      { time: '2026-01-08', value: -18 },
+      { time: '2026-01-12', value: -9 },
+    ];
+    expect(indicatorTarget(line, '2026-01-08')).toEqual({ time: '2026-01-08', price: -18 });
+    expect(indicatorTarget(line, '2026-01-11')).toEqual({ time: '2026-01-12', price: -9 });
+    // None is drawn for a day outside the values: the nearest one would be another time.
+    expect(indicatorTarget(line, '2026-01-07')).toBeNull();
+    expect(indicatorTarget(line, '2026-01-20')).toBeNull();
+    expect(indicatorTarget([], '2026-01-08')).toBeNull();
   });
 });
 

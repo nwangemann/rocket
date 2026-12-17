@@ -220,3 +220,42 @@ test('changing the chart type quickly keeps the days in view', async ({ page }) 
   await expect(window).toHaveAttribute('aria-valuetext', days);
   expect(errors).toEqual([]);
 });
+
+test('the indicator chart offers four series and keeps the choice across playlists', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await page.goto('/');
+  await expect(page.getByRole('radio', { name: 'Drawdown' })).toBeChecked();
+  const window = page.getByRole('slider', { name: 'Visible range' });
+  const days = await window.getAttribute('aria-valuetext');
+  const tooltip = page.locator('.chart-tooltip');
+
+  for (const [name, heading] of [
+    ['Matches', 'Matches played'],
+    ['Percentile', 'Percentile'],
+    ['Daily change', 'Daily change'],
+  ] as const) {
+    await page.getByRole('radio', { name }).check();
+    await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+    const figure = page.getByRole('figure', { name: new RegExp(`^${name} chart`) });
+    await expect(figure.locator('canvas').first()).toBeVisible();
+    await expect(page.getByText('Needs syncs')).toHaveCount(0);
+    // The days in view stay, and the crosshair is still shared.
+    await expect(window).toHaveAttribute('aria-valuetext', days ?? '');
+    const box = await figure.boundingBox();
+    if (!box) throw new Error('no indicator chart');
+    await page.mouse.move(box.x + box.width * 0.6, box.y + 80);
+    await expect(tooltip).toHaveCount(1);
+  }
+
+  await page.getByRole('tab', { name: '2v2' }).click();
+  await expect(page.getByRole('radio', { name: 'Daily change' })).toBeChecked();
+  await expect(page.getByRole('figure', { name: /^Daily change chart/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});

@@ -3,7 +3,7 @@
 
 import type { DailyPoint, RankEvent } from '../core/analytics/types.ts';
 import { addDays, daysBetween } from '../core/analytics/dates.ts';
-import { candleData, type CandleBar, type ChartMode } from './chartData.ts';
+import { candleData, type CandleBar, type ChartMode, type LinePoint } from './chartData.ts';
 import { eventNames } from './eventData.ts';
 import { rankText, signed, toneOf, type Tone } from './tilesLogic.ts';
 
@@ -57,15 +57,16 @@ export function readSlot(
   return point ? { date: point.date, time: bar.time, price: bar.close } : null;
 }
 
-/** Where the crosshair goes on the drawdown chart: the point nearest to the day. */
-export function drawdownTarget(
-  points: readonly DailyPoint[],
-  drawdownByDate: ReadonlyMap<string, number>,
-  date: string,
-): CrosshairTarget | null {
-  const point = snapPoint(points, date);
-  const price = point ? drawdownByDate.get(point.date) : undefined;
-  return point && price !== undefined ? { time: point.date, price } : null;
+/**
+ * Where the crosshair goes on the indicator chart: its value nearest to the day. An indicator may
+ * have values for only some days, and none is read outside them.
+ */
+export function indicatorTarget(line: readonly LinePoint[], date: string): CrosshairTarget | null {
+  const first = line[0];
+  const last = line.at(-1);
+  if (!first || !last || date < first.time || date > last.time) return null;
+  const at = nearest(line, (p) => p.time, date, daysBetween);
+  return at ? { time: at.time, price: at.value } : null;
 }
 
 /** Where the crosshair goes on the main chart: a point on a line, the candle holding the day. */
@@ -193,7 +194,7 @@ export function trendBy(points: readonly DailyPoint[], date: string, offset: num
 export type Hover = {
   date: string;
   /** `pin` is a day chosen from outside the charts (a record): both charts draw their crosshair. */
-  source: 'main' | 'drawdown' | 'pin';
+  source: 'main' | 'indicator' | 'pin';
   /** Pixels from the left edge of the chart. */
   x: number;
   /** Width of the chart, for flipping the tooltip near the right edge. */

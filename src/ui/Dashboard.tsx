@@ -18,7 +18,7 @@ import { PlaylistTabs } from './PlaylistTabs.tsx';
 import { COMPARE_IDS, type CompareSeries } from './compareData.ts';
 import { ShortcutsSheet } from './ShortcutsSheet.tsx';
 import { keyOf, shortcutFor } from './shortcuts.ts';
-import type { ChartMode } from './chartData.ts';
+import type { ChartMode, Indicator } from './chartData.ts';
 import { canTransition, transition } from './viewTransition.ts';
 import { Button } from './theme/Button.tsx';
 import { Hero } from './Hero.tsx';
@@ -91,6 +91,7 @@ export function Dashboard({ syncKey }: Props) {
   const [goTo, setGoTo] = useState<{ date: string; n: number } | null>(null);
   const [mode, setMode] = useState<ChartMode>('line');
   const [compare, setCompare] = useState(false);
+  const [indicator, setIndicator] = useState<Indicator>('drawdown');
   const [seasonTable, setSeasonTable] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [day, setDay] = useState<{ date: string; opener: Opener | null } | null>(null);
@@ -195,6 +196,8 @@ export function Dashboard({ syncKey }: Props) {
               onMode={setMode}
               compare={compare}
               onCompare={setCompare}
+              indicator={indicator}
+              onIndicator={setIndicator}
               onPickDay={(date, opener) => setDay({ date, opener })}
             />
             <RecordsPanel

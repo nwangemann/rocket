@@ -201,3 +201,49 @@ export function percentileLine(points: readonly DailyPoint[]): LinePoint[] {
     percentile === null ? [] : [{ time: date, value: percentile }],
   );
 }
+
+/** What the chart under the rating chart can show. */
+export type Indicator = 'drawdown' | 'matches' | 'change' | 'percentile';
+
+export const INDICATORS: readonly {
+  id: Indicator;
+  label: string;
+  heading: string;
+  summary: string;
+}[] = [
+  {
+    id: 'drawdown',
+    label: 'Drawdown',
+    heading: 'Drawdown from peak',
+    summary: 'how far the rating is below its highest point so far',
+  },
+  {
+    id: 'matches',
+    label: 'Matches',
+    heading: 'Matches played',
+    summary: 'matches played between one sync and the next',
+  },
+  {
+    id: 'change',
+    label: 'Daily change',
+    heading: 'Daily change',
+    summary: 'the rating change from the previous point',
+  },
+  {
+    id: 'percentile',
+    label: 'Percentile',
+    heading: 'Percentile',
+    summary: 'the share of players rated lower at each sync, higher is better',
+  },
+];
+
+export function indicatorLine(
+  id: Indicator,
+  points: readonly DailyPoint[],
+  markers: readonly SeasonMarker[],
+): LinePoint[] {
+  if (id === 'matches') return matchesLine(points, markers);
+  if (id === 'change') return changeLine(points);
+  if (id === 'percentile') return percentileLine(points);
+  return drawdownLine(points);
+}

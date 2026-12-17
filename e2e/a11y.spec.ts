@@ -25,6 +25,13 @@ test('the dashboard has no accessibility violations', async ({ page }) => {
   expect(await violations(page)).toEqual([]);
 });
 
+test('the indicator choices have none', async ({ page }) => {
+  await ready(page);
+  await page.getByRole('radio', { name: 'Percentile' }).check();
+  await expect(page.getByRole('figure', { name: /^Percentile chart/ })).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+});
+
 test('every playlist, the table view and compare mode have none', async ({ page }) => {
   await ready(page, '/?p=10');
   expect(await violations(page)).toEqual([]);
