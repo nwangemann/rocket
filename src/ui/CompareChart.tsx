@@ -40,7 +40,6 @@ type Props = {
 };
 
 const HEIGHT = 420;
-const GAP = 18;
 
 const SIGNED = {
   type: 'custom',
@@ -65,7 +64,7 @@ export function CompareChart({ series, reference, range, axis, onChart }: Props)
   });
   const initial = visibleRange(reference, range)?.from ?? reference[0]?.date ?? '';
   const [from, setFrom] = useState(initial);
-  const [hover, setHover] = useState<{ date: string; x: number; width: number } | null>(null);
+  const [hover, setHover] = useState<string | null>(null);
 
   useEffect(() => {
     const element = container.current;
@@ -94,14 +93,12 @@ export function CompareChart({ series, reference, range, axis, onChart }: Props)
         typeof param.time === 'string' && param.point
           ? nearestDay(latest.current.series, param.time)
           : null;
-      const x = day ? chart.timeScale().timeToCoordinate(day) : null;
       // Over a day with no point in any line the crosshair goes to the day that is read.
       const line = drawn.values().next().value;
       const price = param.point && line ? line.coordinateToPrice(param.point.y) : null;
       if (day && day !== param.time && line && price !== null)
         chart.setCrosshairPosition(price, day, line);
-      if (!day || x === null) setHover(null);
-      else setHover({ date: day, x, width: element.clientWidth });
+      setHover(day);
     };
     // The left edge of the view is the base of every line.
     const onRange = () => {
@@ -175,8 +172,13 @@ export function CompareChart({ series, reference, range, axis, onChart }: Props)
     if (chart && view) showRange(chart, datesToLogical(axis, view.from, view.to));
   }, [reference, range, axis]);
 
-  const rows = hover ? compareRows(series, from, hover.date) : [];
-  const right = hover ? hover.x > hover.width / 2 : false;
+  // The row reads the day under the crosshair, and the latest day when there is none.
+  const latestDay = series.reduce((last, s) => {
+    const day = s.points.at(-1)?.date ?? '';
+    return day > last ? day : last;
+  }, '');
+  const day = hover ?? latestDay;
+  const rows = compareRows(series, from, day);
   const summary = `Change in rating since ${from}: ${series
     .map((s) => {
       const last = compareRows([s], from, s.points.at(-1)?.date ?? from)[0];
@@ -186,6 +188,23 @@ export function CompareChart({ series, reference, range, axis, onChart }: Props)
 
   return (
     <div className="compare-stack">
+      <div className="compare-values">
+        <span className="compare-date">{day ? dayText(day) : '—'}</span>
+        <ul className="compare-rows" aria-label="Lines">
+          {series.map((line) => {
+            // A line with no point yet on that day keeps its place, so the row never reflows.
+            const row = rows.find((r) => r.id === line.id);
+            return (
+              <li key={line.id}>
+                <span className="swatch" style={{ background: compareColor(line.id) }} />
+                <span className="compare-name">{line.name}</span>
+                <span className="compare-change">{row ? signed(row.change) : '—'}</span>
+                <span className="compare-rating">{row ? row.rating : '—'}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
       <div
         ref={container}
         className="chart"
@@ -193,25 +212,6 @@ export function CompareChart({ series, reference, range, axis, onChart }: Props)
         role="figure"
         aria-label={summary}
       />
-      {hover && rows.length > 0 ? (
-        <div
-          className="chart-tooltip compare-tooltip"
-          style={right ? { right: hover.width - hover.x + GAP } : { left: hover.x + GAP }}
-          aria-hidden="true"
-        >
-          <div className="tooltip-title">{dayText(hover.date)}</div>
-          <ul className="compare-rows">
-            {rows.map((row) => (
-              <li key={row.id}>
-                <span className="swatch" style={{ background: compareColor(row.id) }} />
-                <span className="compare-name">{row.name}</span>
-                <span className="compare-change">{signed(row.change)}</span>
-                <span className="compare-rating">{row.rating}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
     </div>
   );
 }

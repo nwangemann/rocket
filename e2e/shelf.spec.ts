@@ -16,9 +16,15 @@ test('the season shelf shows cards, newest first, and the Table toggle swaps to 
   const toggle = page.getByRole('checkbox', { name: 'Table' });
   await toggle.check();
   await expect(shelf).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Scroll to .* seasons/ })).toHaveCount(0);
   await expect(page.getByRole('table', { name: /Past seasons/ })).toBeVisible();
   await toggle.uncheck();
   await expect(shelf).toBeVisible();
+
+  // The arrows sit in the panel header, clear of the cards.
+  const arrow = await page.getByRole('button', { name: 'Scroll to older seasons' }).boundingBox();
+  const cardRow = await shelf.boundingBox();
+  expect(arrow!.y + arrow!.height).toBeLessThanOrEqual(cardRow!.y);
 
   // The arrows scroll the row; the row itself takes the arrow keys.
   const left = () => page.evaluate("document.querySelector('.shelf-row').scrollLeft");

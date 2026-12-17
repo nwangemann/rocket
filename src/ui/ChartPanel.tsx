@@ -20,7 +20,7 @@ import { snapPoint, trendBy, type Hover } from './crosshair.ts';
 import { IndicatorChart } from './IndicatorChart.tsx';
 import { linkCharts } from './linkCharts.ts';
 import { CompareChart } from './CompareChart.tsx';
-import { compareColor, comparable, type CompareSeries } from './compareData.ts';
+import { comparable, type CompareSeries } from './compareData.ts';
 import { viewAround } from './recordsLogic.ts';
 import { Navigator } from './Navigator.tsx';
 import { Choice } from './theme/Choice.tsx';
@@ -178,16 +178,7 @@ export function ChartPanel({
             </Button>
           ))}
         </div>
-        {comparing ? (
-          <ul className="compare-legend" aria-label="Lines">
-            {overlayed.map((line) => (
-              <li key={line.id}>
-                <span className="swatch" style={{ background: compareColor(line.id) }} />
-                {line.name}
-              </li>
-            ))}
-          </ul>
-        ) : (
+        {comparing ? null : (
           <>
             <div className="button-group" role="radiogroup" aria-label="Chart type">
               {MODES.map((m) => (
