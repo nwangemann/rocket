@@ -103,3 +103,14 @@ test('rivalry gives the gap between 2v2 and 3v3 and the playlist carrying the se
   await expect(panel.getByText(/ahead$|^Level$/).first()).toBeVisible();
   await expect(panel.getByText(/since the season began on \d+ \w+ 2026/)).toBeVisible();
 });
+
+test('pace gives the change a week, a range four weeks on and the way to the peak', async ({
+  page,
+}) => {
+  await page.goto('/?p=13');
+  const panel = page.getByRole('region', { name: 'Pace and projection' });
+  await expect(panel.locator('.reading')).toHaveCount(3);
+  await expect(panel.getByText(/^[+−]?\d+ a week$/)).toBeVisible();
+  await expect(panel.getByText(/^\d+–\d+$/)).toBeVisible();
+  await expect(panel.getByText(/reached on \d+ \w+ \d{4}$/)).toBeVisible();
+});

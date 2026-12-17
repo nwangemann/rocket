@@ -11,6 +11,15 @@ import {
   VOLATILITY_DAYS,
   type Level,
 } from '../core/analytics/market.ts';
+import {
+  fan,
+  FAN_MIN,
+  HORIZON_DAYS,
+  PACE_DAYS,
+  pacePerWeek,
+  peakOf,
+  weeksTo,
+} from '../core/analytics/pace.ts';
 import { changeSince, rivalry, RIVALRY_DAYS } from '../core/analytics/rivalry.ts';
 import {
   afterBigDays,
@@ -205,5 +214,57 @@ export function rivalryReadings(series: readonly Series[], seasonStart: string |
       detail: `${leader(widest.gap)}, on ${dayText(widest.date, false)}`,
     },
     carrying(series, seasonStart),
+  ];
+}
+
+const weeks = (n: number) => `${n} week${n === 1 ? '' : 's'}`;
+
+/** The pace of a series, where its own past puts it four weeks on, and the weeks to its peak. */
+export function paceReadings(points: readonly RatingPoint[]): Reading[] {
+  const last = points.at(-1);
+  const peak = peakOf(points);
+  if (!last || !peak) return [];
+  const pace = pacePerWeek(points);
+  const range = fan(points);
+  const horizon = HORIZON_DAYS / 7;
+  const toPeak = weeksTo(last.rating, peak.rating, pace);
+  const top = `${peak.rating}, reached on ${dayText(peak.date, false)}`;
+  return [
+    pace === null
+      ? { id: 'pace', label: 'Pace', value: '—', detail: `Needs ${PACE_DAYS} days of history` }
+      : {
+          id: 'pace',
+          label: 'Pace',
+          value: `${signed(Math.round(pace))} a week`,
+          detail: `${signed(Math.round((pace * PACE_DAYS) / 7))} over the last ${PACE_DAYS} days`,
+        },
+    range
+      ? {
+          id: 'projection',
+          label: `In ${horizon} weeks`,
+          value: `${Math.round(last.rating + range.low)}–${Math.round(last.rating + range.high)}`,
+          detail: `Near ${Math.round(last.rating + range.middle)} most likely: the middle half of ${range.samples} past stretches of ${horizon} weeks`,
+        }
+      : {
+          id: 'projection',
+          label: `In ${horizon} weeks`,
+          value: '—',
+          detail: `Needs ${FAN_MIN} past stretches of ${horizon} weeks`,
+        },
+    last.rating >= peak.rating
+      ? { id: 'peak', label: 'Back to the peak', value: 'At the peak', detail: top }
+      : toPeak === null
+        ? {
+            id: 'peak',
+            label: 'Back to the peak',
+            value: '—',
+            detail: pace === null ? `The peak is ${top}` : `Not at this pace. The peak is ${top}`,
+          }
+        : {
+            id: 'peak',
+            label: 'Back to the peak',
+            value: `About ${weeks(toPeak)}`,
+            detail: `At this pace. The peak is ${top}`,
+          },
   ];
 }

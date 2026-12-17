@@ -1,10 +1,16 @@
 import { useMemo } from 'react';
 import type { RatingPoint } from '../core/analytics/types.ts';
-import { marketReadings, rivalryReadings, splitReadings, type Reading } from './readingsLogic.ts';
+import {
+  marketReadings,
+  paceReadings,
+  rivalryReadings,
+  splitReadings,
+  type Reading,
+} from './readingsLogic.ts';
 import { Panel } from './theme/Panel.tsx';
 
 type Props = {
-  /** The panel's id, as in its switch: `market`, `splits`, `rivalry`. */
+  /** The panel's id, as in its switch: `market`, `splits`, `rivalry`, `pace`. */
   id: string;
   title: string;
   note: string;
@@ -86,6 +92,25 @@ export function RivalryPanel({
       id="rivalry"
       title="Rivalry"
       note="2v2 against 3v3: how far apart the two ratings are, how that has moved, and which of the main playlists has gained the most this season."
+      readings={readings}
+    />
+  );
+}
+
+/** Pace, an optional panel: the rating change a week, a range four weeks on and the way to the peak. */
+export function PacePanel({
+  playlistName,
+  points,
+}: {
+  playlistName: string;
+  points: readonly RatingPoint[];
+}) {
+  const readings = useMemo(() => paceReadings(points), [points]);
+  return (
+    <ReadingsPanel
+      id="pace"
+      title="Pace and projection"
+      note={`Where ${playlistName} is heading if the past is a guide: the pace of the last 30 days, and the range your own past four-week stretches would give from here. A projection, not a promise.`}
       readings={readings}
     />
   );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from '../core/analytics/dates.ts';
-import { marketReadings, rivalryReadings, splitReadings } from './readingsLogic.ts';
+import { marketReadings, paceReadings, rivalryReadings, splitReadings } from './readingsLogic.ts';
 
 const series = (ratings: readonly number[]) =>
   ratings.map((rating, i) => ({ date: addDays('2026-01-05', i), rating }));
@@ -97,5 +97,36 @@ describe('rivalryReadings', () => {
       'Level, on 5 Jan 2026',
       'Needs the day the season began',
     ]);
+  });
+});
+
+describe('paceReadings', () => {
+  it('has nothing without a point, and says what a short series needs', () => {
+    expect(paceReadings([])).toEqual([]);
+    expect(paceReadings(series([100, 110])).map((r) => [r.label, r.value, r.detail])).toEqual([
+      ['Pace', '—', 'Needs 30 days of history'],
+      ['In 4 weeks', '—', 'Needs 10 past stretches of 4 weeks'],
+      ['Back to the peak', 'At the peak', '110, reached on 6 Jan 2026'],
+    ]);
+  });
+
+  it('gives the pace, the range four weeks on and the weeks back to the peak', () => {
+    // Up 2 a day for 60 days to 1120, a drop of 30, then up 1 a day for 30 days to 1120 − 30 + 30.
+    const up = Array.from({ length: 61 }, (_, i) => 1000 + 2 * i);
+    const back = Array.from({ length: 31 }, (_, i) => 1080 + i);
+    expect(paceReadings(series([...up, ...back])).map((r) => [r.value, r.detail])).toEqual([
+      ['+7 a week', '+30 over the last 30 days'],
+      [
+        expect.stringMatching(/^\d+–\d+$/),
+        expect.stringMatching(
+          /^Near \d+ most likely: the middle half of 64 past stretches of 4 weeks$/,
+        ),
+      ],
+      ['About 2 weeks', 'At this pace. The peak is 1120, reached on 6 Mar 2026'],
+    ]);
+    expect(paceReadings(series([...up, 1000])).at(-1)).toMatchObject({
+      value: '—',
+      detail: 'Not at this pace. The peak is 1120, reached on 6 Mar 2026',
+    });
   });
 });
