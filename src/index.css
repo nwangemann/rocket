@@ -2122,6 +2122,7 @@ kbd {
       .records-panel,
       .heatmap-panel,
       .seasons-panel,
+      .playstyle-panel,
       .allocation-panel,
       .tiles-lifetime > *
     ) {
@@ -2175,6 +2176,10 @@ kbd {
 
   html[data-intro] .seasons-panel {
     --i: 12;
+  }
+
+  html[data-intro] .playstyle-panel {
+    --i: 13;
   }
 
   html[data-intro] .allocation-panel {
@@ -2333,6 +2338,119 @@ kbd {
 }
 
 /* Where the time goes: share of matches beside rating change, per playlist. */
+.playstyle-line,
+.playstyle-limit {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+}
+
+.playstyle-limit {
+  margin-top: 0.75rem;
+}
+
+.playstyle-body {
+  display: grid;
+  grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: center;
+}
+
+@media (width < 720px) {
+  .playstyle-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.playstyle-radar {
+  margin: 0;
+}
+
+.playstyle-radar svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.radar-outer {
+  fill: var(--bg-2);
+  stroke: var(--line);
+}
+
+.radar-spoke {
+  stroke: var(--line);
+}
+
+.radar-ring {
+  fill: none;
+  stroke: var(--text-dim);
+  stroke-dasharray: 4 3;
+}
+
+.radar-recent {
+  fill: rgb(47 155 255 / 0.25);
+  stroke: var(--blue);
+  stroke-width: 2;
+}
+
+.radar-label {
+  fill: var(--text-dim);
+  font-size: 14px;
+}
+
+.playstyle-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: center;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+}
+
+.playstyle-key .key-ring::before,
+.playstyle-key .key-recent::before {
+  content: '';
+  display: inline-block;
+  width: 1rem;
+  margin-right: 0.35rem;
+  vertical-align: middle;
+  border-top: 2px dashed var(--text-dim);
+}
+
+.playstyle-key .key-recent::before {
+  border-top: 2px solid var(--blue);
+}
+
+.playstyle {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.playstyle th,
+.playstyle td {
+  padding: 0.4rem 0.75rem 0.4rem 0;
+  text-align: left;
+}
+
+.playstyle thead th {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.playstyle tbody th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.playstyle-ratio,
+.playstyle-vs {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+}
+
 .allocation {
   width: 100%;
   border-collapse: collapse;
