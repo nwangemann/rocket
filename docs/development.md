@@ -94,9 +94,10 @@ The collector tests use a fake `fetch`; nothing in the test suite contacts Track
 
 The pictures in `docs/images/` are taken from `npm run demo` with headless Chromium in a window 1440 px wide, using the Playwright already installed, once the fonts have loaded and the load-in has finished. They show demo data only; retake them when the look of the dashboard changes.
 
-| Picture         | Shows                                                                                                    |
-| --------------- | -------------------------------------------------------------------------------------------------------- |
-| `dashboard.png` | The full page as it opens (3v3, 3M, line)                                                                |
-| `compare.png`   | The top of the chart panel: compare mode, 6M, the pointer on a day when all three playlists have a point |
-| `candles.png`   | The chart panel: 2v2, 3M, weekly candles, MA 30 on                                                       |
-| `drawer.png`    | A window 1000 px high, scrolled to the records, with the day panel open on the last day                  |
+| Picture          | Shows                                                                                                    |
+| ---------------- | -------------------------------------------------------------------------------------------------------- |
+| `dashboard.png`  | The full page as it opens (3v3, 3M, line)                                                                |
+| `compare.png`    | The top of the chart panel: compare mode, 6M, the pointer on a day when all three playlists have a point |
+| `candles.png`    | The chart panel: 2v2, 3M, weekly candles, MA 30 on                                                       |
+| `drawer.png`     | A window 1000 px high, scrolled to the records, with the day panel open on the last day                  |
+| `population.png` | The Where you stand panel, 2v2                                                                           |

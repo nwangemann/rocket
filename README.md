@@ -4,13 +4,15 @@ A local dashboard for one Rocket League player. It keeps a daily rating history 
 
 It runs on your own computer and nothing leaves it. It holds no data about anyone until you sync your own, and a built-in demo player shows what it looks like.
 
-![The dashboard for the demo player: a ticker of every playlist, the current rating with its rank badge and boost gauge, change tiles, a headline, the rating chart with events and a navigator, the indicator chart, records, a calendar of every day, a career chart over a shelf of past seasons, and lifetime totals with rates per match](docs/images/dashboard.png)
+![The dashboard for the demo player: the report of the latest sync, a ticker of every playlist, the current rating with its rank badge and boost gauge, change tiles, a headline, the rating chart with events and a navigator, the indicator chart, records, a calendar of every day, a career chart over a shelf of past seasons, where the player stands among all players, playstyle, where the season's matches went, and lifetime totals with rates per match](docs/images/dashboard.png)
 
 ![The three main playlists compared on one chart, as change in rating since the start of the visible range, with a row above the plot giving each value on the day under the pointer](docs/images/compare.png)
 
 ![Weekly candles with an active-days histogram and a 30 point moving average, for the demo player's 2v2 playlist](docs/images/candles.png)
 
-![The day panel: one day's rating, rank, change, matches and lifetime changes with rates per match, opened from the calendar](docs/images/drawer.png)
+![The day panel: one day's rating, rank, change, matches with wins and losses, and lifetime changes with rates per match, opened from the calendar](docs/images/drawer.png)
+
+![Where you stand: the demo 2v2 playlist's players by tier and division as a curve in tier colours, the player's place marked on it with faint dots for earlier syncs, and the share of players below beside Tracker's own figure](docs/images/population.png)
 
 ## What it shows
 
