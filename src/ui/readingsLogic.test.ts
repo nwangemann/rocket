@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from '../core/analytics/dates.ts';
-import { marketReadings, splitReadings } from './readingsLogic.ts';
+import { marketReadings, rivalryReadings, splitReadings } from './readingsLogic.ts';
 
 const series = (ratings: readonly number[]) =>
   ratings.map((rating, i) => ({ date: addDays('2026-01-05', i), rating }));
+
+const flat = (rating: number, days: number) => series(Array.from({ length: days }, () => rating));
 
 describe('marketReadings', () => {
   it('has nothing without a point, and says what each reading needs', () => {
@@ -52,6 +54,48 @@ describe('splitReadings', () => {
       ['Thursday', '−20 a day on average over 4 Thursdays played'],
       ['−5', 'The average of the next day played, after 4 days of +20 or more'],
       ['+3', 'The average of the next day played, after 4 days of −20 or worse'],
+    ]);
+  });
+});
+
+describe('rivalryReadings', () => {
+  it('has nothing unless both 2v2 and 3v3 have a point', () => {
+    expect(rivalryReadings([{ playlistId: 11, points: flat(1000, 3) }], null)).toEqual([]);
+  });
+
+  it('gives the gap now, before and at its widest, and the playlist carrying the season', () => {
+    const doubles = series(Array.from({ length: 41 }, (_, i) => (i < 5 ? 1100 : 1000 + i)));
+    const readings = rivalryReadings(
+      [
+        { playlistId: 10, points: flat(800, 41) },
+        { playlistId: 11, points: doubles },
+        { playlistId: 13, points: flat(1020, 41) },
+      ],
+      '2026-01-25',
+    );
+    expect(readings.map((r) => [r.label, r.value, r.detail])).toEqual([
+      ['Gap now', '20', 'Ranked Doubles 2v2 ahead'],
+      ['30 days before', '10', 'Ranked Standard 3v3 ahead. The gap has widened by 10 since'],
+      ['Widest gap', '80', 'Ranked Doubles 2v2 ahead, on 5 Jan 2026'],
+      [
+        'Carrying the season',
+        'Ranked Doubles 2v2',
+        '+21 since the season began on 25 Jan 2026, the most of the main playlists',
+      ],
+    ]);
+    expect(
+      rivalryReadings(
+        [
+          { playlistId: 11, points: flat(5, 2) },
+          { playlistId: 13, points: flat(5, 2) },
+        ],
+        null,
+      ).map((r) => r.detail),
+    ).toEqual([
+      'Level',
+      'Needs both playlists 30 days back',
+      'Level, on 5 Jan 2026',
+      'Needs the day the season began',
     ]);
   });
 });

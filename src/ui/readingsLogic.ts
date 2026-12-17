@@ -11,6 +11,7 @@ import {
   VOLATILITY_DAYS,
   type Level,
 } from '../core/analytics/market.ts';
+import { changeSince, rivalry, RIVALRY_DAYS } from '../core/analytics/rivalry.ts';
 import {
   afterBigDays,
   BIG_CHANGE,
@@ -20,6 +21,8 @@ import {
   type WeekdaySplit,
 } from '../core/analytics/splits.ts';
 import type { RatingPoint } from '../core/analytics/types.ts';
+import { MAIN_PLAYLIST_IDS, playlistName } from '../core/tracker/constants.ts';
+import { dayText } from './crosshair.ts';
 import { signed } from './tilesLogic.ts';
 
 export type Reading = {
@@ -134,5 +137,73 @@ export function splitReadings(points: readonly RatingPoint[]): Reading[] {
     weekday('worst-weekday', 'Worst weekday', two ? ranked.at(-1) : undefined),
     after('after-rise', `After a +${BIG_CHANGE} day`, `+${BIG_CHANGE} or more`, afterRise),
     after('after-fall', `After a −${BIG_CHANGE} day`, `−${BIG_CHANGE} or worse`, afterFall),
+  ];
+}
+
+/** The two playlists of the rivalry: 2v2 and 3v3. */
+export const RIVALS = [11, 13] as const;
+
+type Series = { playlistId: number; points: readonly RatingPoint[] };
+
+/** `Ranked Doubles 2v2 ahead`, `Ranked Standard 3v3 ahead` or `Level`. */
+function leader(gap: number): string {
+  if (gap === 0) return 'Level';
+  return `${playlistName(gap > 0 ? RIVALS[0] : RIVALS[1])} ahead`;
+}
+
+function carrying(series: readonly Series[], seasonStart: string | null): Reading {
+  const base = { id: 'carrying', label: 'Carrying the season' };
+  if (!seasonStart) return { ...base, value: '—', detail: 'Needs the day the season began' };
+  let best: { id: number; change: number } | null = null;
+  for (const id of MAIN_PLAYLIST_IDS) {
+    const change = changeSince(series.find((s) => s.playlistId === id)?.points ?? [], seasonStart);
+    if (change !== null && (!best || change > best.change)) best = { id, change };
+  }
+  if (!best) return { ...base, value: '—', detail: 'Needs a rating in a main playlist' };
+  return {
+    ...base,
+    value: playlistName(best.id),
+    detail: `${signed(best.change)} since the season began on ${dayText(seasonStart, false)}, the most of the main playlists`,
+  };
+}
+
+/**
+ * The gap between 2v2 and 3v3 (2v2 minus 3v3) now, 30 days before and at its widest, and the main
+ * playlist that has gained the most since the season began. Nothing unless both have a point.
+ */
+export function rivalryReadings(series: readonly Series[], seasonStart: string | null): Reading[] {
+  const [a, b] = RIVALS.map((id) => series.find((s) => s.playlistId === id)?.points ?? []);
+  const found = rivalry(a ?? [], b ?? []);
+  if (!found) return [];
+  const { now, before, widest } = found;
+  const moved = before === null ? 0 : Math.abs(now) - Math.abs(before);
+  return [
+    { id: 'gap', label: 'Gap now', value: String(Math.abs(now)), detail: leader(now) },
+    before === null
+      ? {
+          id: 'before',
+          label: `${RIVALRY_DAYS} days before`,
+          value: '—',
+          detail: `Needs both playlists ${RIVALRY_DAYS} days back`,
+        }
+      : {
+          id: 'before',
+          label: `${RIVALRY_DAYS} days before`,
+          value: String(Math.abs(before)),
+          detail: `${leader(before)}. The gap has ${
+            moved > 0
+              ? `widened by ${moved}`
+              : moved < 0
+                ? `narrowed by ${-moved}`
+                : 'not changed in size'
+          } since`,
+        },
+    {
+      id: 'widest',
+      label: 'Widest gap',
+      value: String(Math.abs(widest.gap)),
+      detail: `${leader(widest.gap)}, on ${dayText(widest.date, false)}`,
+    },
+    carrying(series, seasonStart),
   ];
 }

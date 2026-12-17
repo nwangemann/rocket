@@ -55,7 +55,7 @@ Up is blue and down is orange everywhere.
 
 **Optional panels**
 
-Seven more panels can each be switched off at the foot of the page. The choice is remembered. The pictures here leave them out.
+Eight more panels can each be switched off at the foot of the page. The choice is remembered. The pictures here leave them out.
 
 - **Boss fights.** Each tier is a boss: the day it fell, and how many times you reached Division IV of the tier below and dropped back first.
 - **Character sheet.** Your playstyle as six attributes from 1 to 20 (Striker, Playmaker, Keeper, Volume, Clutch, Accuracy), the last 30 days against your own long run, with a class named after the two strongest.
@@ -64,6 +64,7 @@ Seven more panels can each be switched off at the foot of the page. The choice i
 - **Player card.** The selected playlist as a trading card: your name, rating and rank badge, the six attributes and the season's record. Save image downloads it as a picture to share.
 - **Market readings.** The selected playlist read like a price chart: momentum (how stretched the latest run is), the typical size of a day's move, and the ratings where you have spent the most days below and above where you are now.
 - **Splits.** Your best and worst weekday by average rating change, and how the next day played tends to go after a day of +20 or of −20.
+- **Rivalry.** 2v2 against 3v3: the gap between the two ratings now, 30 days before and at its widest, and which of the three main playlists has gained the most this season.
 
 A day runs until 4 in the morning, so a session that goes past midnight counts to the evening it started. Days without a played match have no point but keep their place on the charts; nothing is filled in.
 

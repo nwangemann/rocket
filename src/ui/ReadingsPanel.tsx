@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import type { RatingPoint } from '../core/analytics/types.ts';
-import { marketReadings, splitReadings, type Reading } from './readingsLogic.ts';
+import { marketReadings, rivalryReadings, splitReadings, type Reading } from './readingsLogic.ts';
 import { Panel } from './theme/Panel.tsx';
 
 type Props = {
-  /** The panel's id, as in its switch: `market`, `splits`. */
+  /** The panel's id, as in its switch: `market`, `splits`, `rivalry`. */
   id: string;
   title: string;
   note: string;
@@ -66,6 +66,26 @@ export function SplitsPanel({
       id="splits"
       title="Splits"
       note={`${playlistName} split the way a batting average is: the rating change of a day played by its weekday, and of the day played after a big day.`}
+      readings={readings}
+    />
+  );
+}
+
+/** Rivalry, an optional panel: the gap between 2v2 and 3v3, and the playlist carrying the season. */
+export function RivalryPanel({
+  series,
+  seasonStart,
+}: {
+  series: readonly { playlistId: number; points: readonly RatingPoint[] }[];
+  /** The day the current season began; null when not known. */
+  seasonStart: string | null;
+}) {
+  const readings = useMemo(() => rivalryReadings(series, seasonStart), [series, seasonStart]);
+  return (
+    <ReadingsPanel
+      id="rivalry"
+      title="Rivalry"
+      note="2v2 against 3v3: how far apart the two ratings are, how that has moved, and which of the main playlists has gained the most this season."
       readings={readings}
     />
   );

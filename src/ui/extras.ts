@@ -13,6 +13,7 @@ export const EXTRAS = [
   'card',
   'market',
   'splits',
+  'rivalry',
 ] as const;
 export type Extra = (typeof EXTRAS)[number];
 
@@ -24,6 +25,7 @@ export const EXTRA_LABELS: Record<Extra, string> = {
   card: 'Player card',
   market: 'Market readings',
   splits: 'Splits',
+  rivalry: 'Rivalry',
 };
 
 /** The panels shown for a stored value: all but those it lists, in the fixed order. */

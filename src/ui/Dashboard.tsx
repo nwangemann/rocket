@@ -17,7 +17,7 @@ import { BossPanel } from './BossPanel.tsx';
 import { QuestsPanel } from './QuestsPanel.tsx';
 import { ExperiencePanel } from './ExperiencePanel.tsx';
 import { PlayerCard } from './PlayerCard.tsx';
-import { MarketPanel, SplitsPanel } from './ReadingsPanel.tsx';
+import { MarketPanel, RivalryPanel, SplitsPanel } from './ReadingsPanel.tsx';
 import { CharacterPanel } from './CharacterPanel.tsx';
 import { useExtras } from './useExtras.ts';
 import { AllocationPanel } from './AllocationPanel.tsx';
@@ -224,6 +224,9 @@ export function Dashboard({ syncKey, reportRequest = null, player = null }: Prop
     [named],
   );
   const more = morePlaylists(named.map((s) => s.id));
+  const season = data ? currentSeason(data.overview.playlists) : null;
+  const seasonStart =
+    data?.series[0]?.seasonMarkers.find((marker) => marker.season === season)?.date ?? null;
 
   const latest = data?.report ?? null;
   const card = past ?? (showLatest(latest, dismissed) ? { report: latest, request: null } : null);
@@ -365,6 +368,9 @@ export function Dashboard({ syncKey, reportRequest = null, player = null }: Prop
       {sheet ? <ShortcutsSheet onClose={() => setSheet(false)} /> : null}
       {data && latestSync && extras.includes('quests') ? (
         <QuestsPanel series={data.series} lifetime={data.lifetime} asOf={latestSync} />
+      ) : null}
+      {data && extras.includes('rivalry') ? (
+        <RivalryPanel series={data.series} seasonStart={seasonStart} />
       ) : null}
       {population ? <PopulationPanel population={population} /> : null}
       {data && latestSync ? <PlaystylePanel clean={data.clean} asOf={latestSync} /> : null}

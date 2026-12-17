@@ -93,3 +93,13 @@ test('splits name the best and worst weekday and the day after a big day', async
   await expect(panel.getByText(/day$/).first()).toBeVisible();
   await expect(panel.getByText('After a +20 day', { exact: true })).toBeVisible();
 });
+
+test('rivalry gives the gap between 2v2 and 3v3 and the playlist carrying the season', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const panel = page.getByRole('region', { name: 'Rivalry' });
+  await expect(panel.locator('.reading')).toHaveCount(4);
+  await expect(panel.getByText(/ahead$|^Level$/).first()).toBeVisible();
+  await expect(panel.getByText(/since the season began on \d+ \w+ 2026/)).toBeVisible();
+});
