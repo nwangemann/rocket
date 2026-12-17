@@ -1773,6 +1773,84 @@ path.heat-none {
   margin-bottom: 0.75rem;
 }
 
+.career {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 1rem;
+}
+
+.career text {
+  fill: var(--text-dim);
+  font-size: 13px;
+  text-anchor: middle;
+}
+
+.career .career-scale text {
+  text-anchor: end;
+}
+
+.career-line,
+.career-peak {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.career-peak {
+  stroke-width: 1;
+  opacity: 0.4;
+}
+
+.career-bar {
+  fill: var(--tier);
+  opacity: 0.55;
+}
+
+.career-bar-so-far {
+  opacity: 0.3;
+}
+
+.career-dot {
+  fill: var(--tier);
+}
+
+.career-unranked {
+  --tier: var(--tier-unranked);
+}
+
+.career-bronze {
+  --tier: var(--tier-bronze);
+}
+
+.career-silver {
+  --tier: var(--tier-silver);
+}
+
+.career-gold {
+  --tier: var(--tier-gold);
+}
+
+.career-platinum {
+  --tier: var(--tier-platinum);
+}
+
+.career-diamond {
+  --tier: var(--tier-diamond);
+}
+
+.career-champion {
+  --tier: var(--tier-champion);
+}
+
+.career-grand-champion {
+  --tier: var(--tier-grand-champion);
+}
+
+.career-supersonic {
+  --tier: var(--tier-supersonic);
+}
+
 .shelf {
   position: relative;
 }

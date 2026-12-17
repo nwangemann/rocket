@@ -28,3 +28,11 @@ test('the season shelf shows cards, newest first, and the Table toggle swaps to 
   await shelf.focus();
   await expect(shelf).toBeFocused();
 });
+
+test('the career arc draws every season above the shelf and says it in words', async ({ page }) => {
+  await page.goto('/');
+  const arc = page.getByRole('img', { name: /^Career, Ranked Standard 3v3: \d+ seasons/ });
+  await expect(arc).toBeVisible();
+  await expect(arc).toHaveAccessibleName(/so far/);
+  await expect(arc.locator('rect.career-bar')).toHaveCount(13);
+});

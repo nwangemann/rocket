@@ -24,6 +24,7 @@ import { Button } from './theme/Button.tsx';
 import { Hero } from './Hero.tsx';
 import { Tiles } from './Tiles.tsx';
 import { morePlaylists, playlistFromSearch, searchFor } from './playlistLogic.ts';
+import { careerArc, currentSeason } from './careerLogic.ts';
 import { lifetimeTiles, seasonRows } from './seasonsLogic.ts';
 import { buildTiles, type Tile } from './tilesLogic.ts';
 import { useLoad } from './useLoad.ts';
@@ -211,6 +212,11 @@ export function Dashboard({ syncKey }: Props) {
               onTable={setSeasonTable}
               playlistName={playlistName(playlistId)}
               rows={seasonRows(data.overview.seasonResults, playlistId)}
+              career={careerArc(
+                data.overview.seasonResults,
+                playlistId,
+                currentSeason(data.overview.playlists),
+              )}
             />
             {day ? (
               <DrawerFor

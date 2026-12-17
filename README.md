@@ -23,7 +23,7 @@ It runs on your own computer and nothing leaves it. It holds no data about anyon
 - **Day panel**: click a point or a calendar cell for that day's rating, rank, change, matches and lifetime changes, with previous and next day.
 - **Records**: best and worst day, longest rise, deepest drawdown and how long recovery took, highest rating. Each moves the chart to its day.
 - **Calendar**: one hexagon per day for the last 12 months, coloured by that day's change.
-- **Seasons** as a shelf of cards for the selected playlist (a Table switch gives the plain table) and **lifetime totals** (wins, goals, assists, saves, shots, MVPs, goals per shot).
+- **Seasons** as a career chart (final rating, peak and matches of every season) over a shelf of cards for the selected playlist (a Table switch gives the plain table) and **lifetime totals** (wins, goals, assists, saves, shots, MVPs, goals per shot).
 
 A day runs until 4 in the morning, so a session that goes past midnight counts to the evening it started. Days without a played match have no point but keep their place on the charts; nothing is filled in. "Active days" means days with a point, not calendar days.
 

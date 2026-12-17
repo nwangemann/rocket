@@ -37,4 +37,5 @@
 - `npm run backup` writes the database, the raw files and the imported files to one archive in `~/Rocket backups` (or `ROCKET_BACKUP_DIR`), also while Rocket is running. It checks the archive by unpacking it, and never replaces or deletes an older one.
 - The hero shows where the rating stands among players (`Top X%`) and the current run of wins or losses, which the ticker shows too.
 - A headline in the hero says what stands out, such as a new highest rating or the 30-day change.
+- A career chart above the season cards: final rating, season peak and matches of every season, with the current one marked.
 - The day drawer leaves matches unknown when a new season began since the previous sync, even if the new count is higher.
