@@ -36,4 +36,5 @@
 - `npm start` and `npm run demo` run one process on `http://127.0.0.1:3100`: the server also serves the built page, builds it first when it is out of date, and opens it in the browser (`ROCKET_OPEN=0` stops that). A second start opens the Rocket that is already running, and says so when the port is taken by another program or by the other mode. `npm run dev` and `npm run dev:demo` run the server with Vite for development.
 - `npm run backup` writes the database, the raw files and the imported files to one archive in `~/Rocket backups` (or `ROCKET_BACKUP_DIR`), also while Rocket is running. It checks the archive by unpacking it, and never replaces or deletes an older one.
 - The hero shows where the rating stands among players (`Top X%`) and the current run of wins or losses, which the ticker shows too.
+- A headline in the hero says what stands out, such as a new highest rating or the 30-day change.
 - The day drawer leaves matches unknown when a new season began since the previous sync, even if the new count is higher.

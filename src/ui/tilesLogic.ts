@@ -2,12 +2,14 @@
 
 import type { OverviewSnapshot } from '../core/api/types.ts';
 import { drawdown } from '../core/analytics/drawdown.ts';
+import { headline } from '../core/analytics/headline.ts';
 import { tierFloors } from '../core/analytics/tierFloors.ts';
 import { tierProgress } from '../core/analytics/tierProgress.ts';
 import { periodDelta } from '../core/analytics/periodDelta.ts';
 import type { DailyPoint } from '../core/analytics/types.ts';
 import { DIVISION_NAMES, seasonLabel, tierName } from '../core/tracker/constants.ts';
 import type { AllTimePeakRow } from '../core/tracker/types.ts';
+import { gaugePercent } from './gauge.ts';
 
 export type Tone = 'up' | 'down' | 'neutral';
 
@@ -27,6 +29,8 @@ export type Tile = {
   top?: string | null;
   /** The current run of wins or losses; null when there is none. */
   streak?: Streak | null;
+  /** What stands out, in up to three sentences. */
+  headline?: readonly string[];
 };
 
 export type Streak = {
@@ -103,6 +107,17 @@ export function buildTiles({ points, snapshot, peak }: TileInput): Tile[] {
   const tierId = snapshot ? snapshot.tierId : (last?.tierId ?? null);
   const divisionId = snapshot ? snapshot.divisionId : (last?.divisionId ?? null);
 
+  const progress =
+    rating !== null && tierId !== null ? tierProgress(rating, tierId, tierFloors(points)) : null;
+  const sentences = headline({
+    points,
+    progress:
+      progress === null || tierId === null
+        ? null
+        : { percent: gaugePercent(progress), nextTier: tierName(tierId + 1) },
+    winStreak: snapshot?.winStreak ?? null,
+  });
+
   const tiles: Tile[] = [
     {
       id: 'current',
@@ -113,12 +128,8 @@ export function buildTiles({ points, snapshot, peak }: TileInput): Tile[] {
       partial: false,
       top: topPercent(snapshot?.percentile ?? null),
       streak: streakOf(snapshot?.winStreak ?? null),
-      ...(rating !== null && tierId !== null
-        ? {
-            badge: { tierId, divisionId },
-            progress: tierProgress(rating, tierId, tierFloors(points)),
-          }
-        : {}),
+      headline: sentences,
+      ...(rating !== null && tierId !== null ? { badge: { tierId, divisionId }, progress } : {}),
     },
   ];
 

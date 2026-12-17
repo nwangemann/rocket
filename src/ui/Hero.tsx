@@ -49,6 +49,7 @@ export function Hero({ tile }: { tile: Tile }) {
           </BoostGauge>
         ) : null}
       </div>
+      {tile.headline?.length ? <p className="hero-headline">{tile.headline.join(' ')}</p> : null}
     </Panel>
   );
 }

@@ -41,3 +41,11 @@ test('the hero shows where the rating stands among players and the current strea
   await expect(hero.locator('.hero-top')).toHaveText(/^Top \d+%$/);
   await expect(hero.locator('.streak')).toContainText(/[WL]\d+|in a row/);
 });
+
+test('a headline under the hero says what stands out', async ({ page }) => {
+  await page.goto('/');
+  const hero = page.getByRole('region', { name: 'Current rating' });
+  await expect(hero.locator('.hero-headline')).toContainText(
+    /New highest rating|in 30 days\.|below your peak|of the way to|in a row\./,
+  );
+});
