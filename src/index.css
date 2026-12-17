@@ -2122,6 +2122,7 @@ kbd {
       .records-panel,
       .heatmap-panel,
       .seasons-panel,
+      .allocation-panel,
       .tiles-lifetime > *
     ) {
     animation: rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -2176,8 +2177,12 @@ kbd {
     --i: 12;
   }
 
-  html[data-intro] .tiles-lifetime > * {
+  html[data-intro] .allocation-panel {
     --i: 13;
+  }
+
+  html[data-intro] .tiles-lifetime > * {
+    --i: 14;
   }
 
   /* The change of playlist cross-fades (View Transitions API), a little quicker than the default. */
@@ -2325,4 +2330,92 @@ kbd {
 
 .choice-note {
   color: var(--text-dim);
+}
+
+/* Where the time goes: share of matches beside rating change, per playlist. */
+.allocation {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.allocation th,
+.allocation td {
+  padding: 0.45rem 0.75rem 0.45rem 0;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.allocation thead th {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.allocation tbody th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.allocation td {
+  width: 40%;
+}
+
+.allocation-track {
+  position: relative;
+  display: block;
+  height: 8px;
+  background: var(--bg-2);
+}
+
+.allocation-track-split::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: 50%;
+  width: 1px;
+  background: var(--line);
+}
+
+.allocation-share,
+.allocation-change {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.allocation-change {
+  left: auto;
+}
+
+.allocation-change.tone-up {
+  background: var(--up);
+}
+
+.allocation-change.tone-down {
+  background: var(--down);
+}
+
+.allocation-text {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.allocation-text.tone-up {
+  color: var(--up);
+}
+
+.allocation-text.tone-down {
+  color: var(--down);
+}
+
+.allocation-rate {
+  color: var(--text-dim);
+}
+
+.allocation-line {
+  margin: 0;
 }

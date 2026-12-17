@@ -12,6 +12,7 @@ import { RecordsPanel } from './RecordsPanel.tsx';
 import { Ticker } from './Ticker.tsx';
 import { tickerItems } from './tickerLogic.ts';
 import { Heatmap } from './Heatmap.tsx';
+import { AllocationPanel } from './AllocationPanel.tsx';
 import { LifetimeTiles } from './LifetimeTiles.tsx';
 import { SeasonsPanel } from './SeasonsPanel.tsx';
 import { ChartPanel } from './ChartPanel.tsx';
@@ -178,6 +179,18 @@ export function Dashboard({ syncKey, reportRequest = null }: Props) {
   const series = data?.series.find((s) => s.playlistId === playlistId);
   const points = series?.points ?? NO_POINTS;
   // The ticker shows every playlist with data; compare mode overlays the three main ones.
+  const allocationInput = useMemo(
+    () =>
+      data
+        ? {
+            snapshots: data.overview.playlists,
+            seasonResults: data.overview.seasonResults,
+            series: data.series,
+            markers: data.series[0]?.seasonMarkers ?? NO_MARKERS,
+          }
+        : null,
+    [data],
+  );
   const named = useMemo(
     () =>
       (data?.series ?? []).map((s): CompareSeries => ({
@@ -303,6 +316,9 @@ export function Dashboard({ syncKey, reportRequest = null }: Props) {
         ) : null}
       </div>
       {sheet ? <ShortcutsSheet onClose={() => setSheet(false)} /> : null}
+      {data && allocationInput ? (
+        <AllocationPanel input={allocationInput} current={currentSeason(data.overview.playlists)} />
+      ) : null}
       {data?.overview.lifetime ? (
         <LifetimeTiles tiles={lifetimeTiles(data.overview.lifetime, data.lifetime)} />
       ) : null}

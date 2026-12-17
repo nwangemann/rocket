@@ -1,6 +1,7 @@
 // Time at rating: how many calendar days the rating spent in each 10-point band and each tier.
 
 import { daysBetween } from './dates.ts';
+import { wholeShares } from './shares.ts';
 import type { RatingPoint, TierFloor } from './types.ts';
 
 /** A rating is not carried across a gap longer than this many days, as with the averages. */
@@ -65,23 +66,11 @@ export function timeAtRating(
   const tiered = [...byTier]
     .map(([tierId, days]) => ({ tierId, days }))
     .toSorted((a, b) => b.days - a.days || b.tierId - a.tierId);
-  return { days: total, enough: total >= MIN_COUNTED_DAYS, bands, tiers: wholeShares(tiered) };
+  return { days: total, enough: total >= MIN_COUNTED_DAYS, bands, tiers: withShares(tiered) };
 }
 
-/** Whole percentages that add up to 100: the largest remainders get the leftover points. */
-function wholeShares(tiers: { tierId: number; days: number }[]): TierShare[] {
-  const sum = tiers.reduce((n, t) => n + t.days, 0);
-  if (sum === 0) return [];
-  const exact = tiers.map((t) => (t.days * 100) / sum);
-  const shares = exact.map(Math.floor);
-  let left = 100 - shares.reduce((n, s) => n + s, 0);
-  const order = exact
-    .map((value, i) => ({ i, rest: value - Math.floor(value) }))
-    .toSorted((a, b) => b.rest - a.rest || a.i - b.i);
-  for (const { i } of order) {
-    if (left === 0) break;
-    shares[i] = (shares[i] ?? 0) + 1;
-    left -= 1;
-  }
+function withShares(tiers: { tierId: number; days: number }[]): TierShare[] {
+  if (tiers.length === 0) return [];
+  const shares = wholeShares(tiers.map((t) => t.days));
   return tiers.map((t, i) => ({ ...t, share: shares[i] ?? 0 }));
 }
