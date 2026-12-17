@@ -57,6 +57,13 @@ describe('buildTiles on the worked example', () => {
   it('carries the badge and no gauge when the next tier floor is unknown', () => {
     expect(byId(tiles, 'current')).toMatchObject({ badge: { tierId: 15, divisionId: 2 } });
     expect(byId(tiles, 'current').progress).toBeNull();
+    expect(byId(tiles, 'current').floors).toBeNull();
+  });
+
+  it('carries the two floors the gauge is measured between', () => {
+    const next = [...WORKED, { ...WORKED.at(-1)!, rating: 1080, tierId: 16 }];
+    const current = byId(buildTiles({ points: next, snapshot, peak: null }), 'current');
+    expect(current.floors).toEqual({ from: expect.any(Number), to: 1080 });
   });
 
   it('counts periods back from the last point', () => {

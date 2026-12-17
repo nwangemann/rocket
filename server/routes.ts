@@ -100,7 +100,9 @@ export function registerRoutes(app: FastifyInstance, deps: Deps): void {
   app.get('/api/status', async (): Promise<Status> => {
     if (isPending()) deps.waiting?.look();
     const last = lastSync(db);
-    const stale = !last || now().getTime() - new Date(last.receivedAt).getTime() > STALE_MS;
+    // Demo data ends on a fixed date and cannot be synced, so it is never stale.
+    const stale =
+      !config.demo && (!last || now().getTime() - new Date(last.receivedAt).getTime() > STALE_MS);
     return {
       demo: config.demo,
       configured: config.demo || config.player !== null,

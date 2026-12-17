@@ -269,6 +269,9 @@ export function RatingChart({
       created.push(overlay(chart, bands.lower, CHART_COLORS.band, 'Lower band', true));
     }
 
+    const rankMarks = showEvents ? eventMarks(tierChangeEvents(events, points), points, mode) : [];
+    const seasonTimes = markers.map((m) => m.time);
+
     if (showFloors) {
       const floors = tierFloors(points);
       for (const floor of floors)
@@ -287,18 +290,13 @@ export function RatingChart({
             text: tierName(floor.tierId),
             color: tierColor(floor.tierId),
           })),
+          { marks: rankMarks, avoid: seasonTimes },
         ),
       );
     }
 
     main.attachPrimitive(new JourneyRibbon(ribbonItems(points, mode)));
-    if (showEvents)
-      main.attachPrimitive(
-        new EventMarks(
-          eventMarks(tierChangeEvents(events, points), points, mode),
-          markers.map((m) => m.time),
-        ),
-      );
+    if (showEvents) main.attachPrimitive(new EventMarks(rankMarks, seasonTimes));
     const tops = new Map(
       (mode === 'line' ? points.map((p) => ({ time: p.date, top: p.rating })) : candleTops).map(
         (t) => [t.time, t.top],

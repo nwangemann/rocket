@@ -1,6 +1,6 @@
 name: check
 
-# Also called by deploy.yml, which passes the release it is about to publish as `ref`.
+# Also callable from another workflow, which passes the commit to check as `ref`.
 on:
   pull_request:
   push:

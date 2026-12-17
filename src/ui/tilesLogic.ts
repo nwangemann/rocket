@@ -25,6 +25,8 @@ export type Tile = {
   badge?: { tierId: number; divisionId: number | null };
   /** How far the rating sits between this tier's floor and the next tier's, 0 to 1. */
   progress?: number | null;
+  /** The estimated floors of this tier and the next, which `progress` is measured between. */
+  floors?: { from: number; to: number } | null;
   /** `Top 20%`, from the latest sync's percentile; null when Tracker gave none. */
   top?: string | null;
   /** The current run of wins or losses; null when there is none. */
@@ -107,8 +109,12 @@ export function buildTiles({ points, snapshot, peak }: TileInput): Tile[] {
   const tierId = snapshot ? snapshot.tierId : (last?.tierId ?? null);
   const divisionId = snapshot ? snapshot.divisionId : (last?.divisionId ?? null);
 
-  const progress =
-    rating !== null && tierId !== null ? tierProgress(rating, tierId, tierFloors(points)) : null;
+  const tiers = tierFloors(points);
+  const progress = rating !== null && tierId !== null ? tierProgress(rating, tierId, tiers) : null;
+  const floorOf = (id: number) => tiers.find((floor) => floor.tierId === id)?.rating;
+  const from = tierId === null ? undefined : floorOf(tierId);
+  const to = tierId === null ? undefined : floorOf(tierId + 1);
+  const floors = progress === null || from === undefined || to === undefined ? null : { from, to };
   const sentences = headline({
     points,
     progress:
@@ -129,7 +135,9 @@ export function buildTiles({ points, snapshot, peak }: TileInput): Tile[] {
       top: topPercent(snapshot?.percentile ?? null),
       streak: streakOf(snapshot?.winStreak ?? null),
       headline: sentences,
-      ...(rating !== null && tierId !== null ? { badge: { tierId, divisionId }, progress } : {}),
+      ...(rating !== null && tierId !== null
+        ? { badge: { tierId, divisionId }, progress, floors }
+        : {}),
     },
   ];
 

@@ -182,6 +182,7 @@ describe('GET /api/status', () => {
       demo: true,
       configured: true,
       player: 'DemoPlayer',
+      stale: false,
     });
   });
 });

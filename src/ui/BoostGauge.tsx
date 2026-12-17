@@ -5,6 +5,9 @@ import { prefersReducedMotion } from './useCountUp.ts';
 type Props = {
   /** 0 to 1, or null when a tier floor is unknown: the ring is left out. */
   progress: number | null;
+  /** The estimated floors the ring is measured between, for the hover text and alternative. */
+  floors: { from: number; to: number } | null;
+  tier: string;
   /** The name of the next tier, for the label and the text alternative. */
   nextTier: string;
   /** Drawn in the middle of the ring (the rank badge). */
@@ -14,7 +17,7 @@ type Props = {
 const PATH = gaugePath();
 
 /** A 270 degree arc filling from blue to boost yellow, with the rank badge in the middle. */
-export function BoostGauge({ progress, nextTier, children }: Props) {
+export function BoostGauge({ progress, floors, tier, nextTier, children }: Props) {
   const id = useId();
   const target = progress ?? 0;
   const [shown, setShown] = useState(() => (prefersReducedMotion() ? target : 0));
@@ -26,15 +29,14 @@ export function BoostGauge({ progress, nextTier, children }: Props) {
   }, [target]);
 
   const percent = progress === null ? null : gaugePercent(progress);
+  const spoken =
+    percent === null || floors === null
+      ? null
+      : `${percent}% of the way to ${nextTier}, estimated from your own history: ${tier} from ${floors.from}, ${nextTier} from ${floors.to}`;
   return (
     <div
       className="gauge"
-      {...(percent === null
-        ? {}
-        : {
-            role: 'img',
-            'aria-label': `${percent}% of the way to ${nextTier}, estimated from your own history`,
-          })}
+      {...(spoken === null ? {} : { role: 'img', 'aria-label': spoken, title: spoken })}
     >
       {progress === null ? null : (
         <svg className="gauge-ring" viewBox={`0 0 ${GAUGE_SIZE} ${GAUGE_SIZE}`} aria-hidden="true">
@@ -67,6 +69,7 @@ export function BoostGauge({ progress, nextTier, children }: Props) {
         <p className="gauge-label" aria-hidden="true">
           <span className="gauge-percent">{percent}%</span>
           <span className="gauge-next">to {nextTier}</span>
+          <span className="gauge-estimate">estimated</span>
         </p>
       )}
     </div>

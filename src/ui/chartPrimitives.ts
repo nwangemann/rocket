@@ -12,7 +12,14 @@ import type {
 } from 'lightweight-charts';
 import { CHART_COLORS, TIER_COLORS } from './chartTheme.ts';
 import type { EventMark, RibbonItem } from './eventData.ts';
-import { labelLeft, nearAny, ribbonRuns } from './eventData.ts';
+import {
+  labelLeft,
+  labelRight,
+  MARK_SHAPE,
+  placeMarks,
+  ribbonRuns,
+  type PlacedMark,
+} from './eventData.ts';
 
 type Target = Parameters<IPrimitivePaneRenderer['draw']>[0];
 
@@ -100,18 +107,42 @@ export type FloorLabel = { price: number; text: string; color: string };
 
 const LABEL_HEIGHT = 13;
 
-/** Tier names on their floor lines: small text above the line at the right edge, in the tier colour. */
+type Marks = { marks: readonly EventMark[]; avoid: readonly string[] };
+
+/** Where the rank marks land in the chart as it is now, for drawing them and for keeping clear. */
+function marksOnPlot({ marks, avoid }: Marks, { chart, series }: Attached, width: number) {
+  const scale = chart.timeScale();
+  return placeMarks(marks, {
+    toX: (time) => scale.timeToCoordinate(time as Time),
+    toY: (price) => series.priceToCoordinate(price),
+    width,
+    seasonXs: avoid.flatMap((t) => {
+      const x = scale.timeToCoordinate(t as Time);
+      return x === null ? [] : [x];
+    }),
+  });
+}
+
+/**
+ * Tier names on their floor lines: small text above the line at the right edge, in the tier colour,
+ * moved left where a rank mark is in the way.
+ */
 export class FloorLabels extends Plugin {
   protected override readonly order = 'normal';
   private readonly labels: readonly FloorLabel[];
+  private readonly clearOf: Marks;
 
-  constructor(labels: readonly FloorLabel[]) {
+  /** `clearOf` is what the event marks are given, or no marks when they are hidden. */
+  constructor(labels: readonly FloorLabel[], clearOf: Marks = { marks: [], avoid: [] }) {
     super();
     this.labels = labels;
+    this.clearOf = clearOf;
   }
 
-  protected paint(target: Target, { series }: Attached): void {
+  protected paint(target: Target, attached: Attached): void {
+    const { series } = attached;
     target.useMediaCoordinateSpace(({ context, mediaSize }) => {
+      const marks: PlacedMark[] = marksOnPlot(this.clearOf, attached, mediaSize.width);
       context.save();
       context.font = '600 11px Inter, system-ui, sans-serif';
       context.textBaseline = 'bottom';
@@ -129,19 +160,17 @@ export class FloorLabels extends Plugin {
       for (const { label, y } of placed) {
         if (y < LABEL_HEIGHT || y > mediaSize.height || y - lastY < LABEL_HEIGHT) continue;
         lastY = y;
+        const textWidth = context.measureText(label.text).width;
+        const right = labelRight(y, textWidth, mediaSize.width - 8, marks);
         context.strokeStyle = CHART_COLORS.panel;
-        context.strokeText(label.text, mediaSize.width - 8, y - 3);
+        context.strokeText(label.text, right, y - 3);
         context.fillStyle = label.color;
-        context.fillText(label.text, mediaSize.width - 8, y - 3);
+        context.fillText(label.text, right, y - 3);
       }
       context.restore();
     });
   }
 }
-
-const MARK_SPACING = 16;
-/** Half the room a season label and its arrow take, so an event mark never sits under one. */
-const SEASON_CLEARANCE = 44;
 
 const MARK_COLORS = {
   up: CHART_COLORS.up,
@@ -152,54 +181,43 @@ const MARK_COLORS = {
 /** Rank-up and rank-down triangles and new-high diamonds, drawn beside the rating. */
 export class EventMarks extends Plugin {
   protected override readonly order = 'normal';
-  private readonly marks: readonly EventMark[];
-  private readonly avoid: readonly string[];
+  private readonly marks: Marks;
 
   /** `avoid` holds chart times of season labels; no mark is drawn close to one. */
   constructor(marks: readonly EventMark[], avoid: readonly string[] = []) {
     super();
-    this.marks = marks;
-    this.avoid = avoid;
+    this.marks = { marks, avoid };
   }
 
-  protected paint(target: Target, { chart, series }: Attached): void {
+  protected paint(target: Target, attached: Attached): void {
     target.useMediaCoordinateSpace(({ context, mediaSize }) => {
-      const scale = chart.timeScale();
       context.save();
       context.lineWidth = 1.5;
       context.lineJoin = 'round';
       context.strokeStyle = CHART_COLORS.panel;
-      // Marks of one kind closer than this are thinned out, so a busy stretch stays readable.
-      const lastX: Record<string, number> = {};
-      const seasonXs = this.avoid.flatMap((t) => {
-        const sx = scale.timeToCoordinate(t as Time);
-        return sx === null ? [] : [sx];
-      });
-      for (const { time, kind, price } of this.marks) {
-        const x = scale.timeToCoordinate(time as Time);
-        if (x !== null && x - (lastX[kind] ?? -Infinity) < MARK_SPACING) continue;
-        if (x !== null && nearAny(x, seasonXs, SEASON_CLEARANCE)) continue;
-        const y = series.priceToCoordinate(price);
-        if (x === null || y === null || x < 0 || x > mediaSize.width) continue;
-        lastX[kind] = x;
+      const half = MARK_SHAPE.halfWidth;
+      for (const { kind, x, y } of marksOnPlot(this.marks, attached, mediaSize.width)) {
+        const top = y + MARK_SHAPE[kind].top;
+        const bottom = y + MARK_SHAPE[kind].bottom;
         context.fillStyle = MARK_COLORS[kind];
         context.beginPath();
         if (kind === 'up') {
           // Below the rating, pointing up.
-          context.moveTo(x, y + 8);
-          context.lineTo(x - 5, y + 17);
-          context.lineTo(x + 5, y + 17);
+          context.moveTo(x, top);
+          context.lineTo(x - half, bottom);
+          context.lineTo(x + half, bottom);
         } else if (kind === 'down') {
           // Above the rating, pointing down.
-          context.moveTo(x, y - 8);
-          context.lineTo(x - 5, y - 17);
-          context.lineTo(x + 5, y - 17);
+          context.moveTo(x, bottom);
+          context.lineTo(x - half, top);
+          context.lineTo(x + half, top);
         } else {
           // A diamond above the rating.
-          context.moveTo(x, y - 20);
-          context.lineTo(x + 5, y - 14);
-          context.lineTo(x, y - 8);
-          context.lineTo(x - 5, y - 14);
+          const middle = (top + bottom) / 2;
+          context.moveTo(x, top);
+          context.lineTo(x + half, middle);
+          context.lineTo(x, bottom);
+          context.lineTo(x - half, middle);
         }
         context.closePath();
         context.stroke();

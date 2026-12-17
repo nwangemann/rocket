@@ -44,7 +44,12 @@ export function Hero({ tile }: { tile: Tile }) {
           ) : null}
         </div>
         {badge ? (
-          <BoostGauge progress={tile.progress ?? null} nextTier={tierName(badge.tierId + 1)}>
+          <BoostGauge
+            progress={tile.progress ?? null}
+            floors={tile.floors ?? null}
+            tier={tierName(badge.tierId)}
+            nextTier={tierName(badge.tierId + 1)}
+          >
             <RankBadge tierId={badge.tierId} divisionId={badge.divisionId} size="lg" decorative />
           </BoostGauge>
         ) : null}

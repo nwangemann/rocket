@@ -5,7 +5,9 @@ import {
   eventMarks,
   eventNames,
   labelLeft,
+  labelRight,
   nearAny,
+  placeMarks,
   ribbonItems,
   ribbonRuns,
   tierChangeEvents,
@@ -96,5 +98,42 @@ describe('label placement', () => {
     expect(nearAny(100, [160, 300], 50)).toBe(false);
     expect(nearAny(100, [160, 130], 50)).toBe(true);
     expect(nearAny(100, [], 50)).toBe(false);
+  });
+});
+
+const mark = (time: string, kind: 'up' | 'down' | 'high', price = 100) => ({ time, kind, price });
+
+describe('rank marks and tier names', () => {
+  const view = {
+    toX: (time: string) => Number(time),
+    toY: (price: number) => price,
+    width: 800,
+    seasonXs: [300],
+  };
+
+  it('leaves out marks off the plot, crowded ones and ones beside a season label', () => {
+    const marks = [
+      mark('-5', 'up'),
+      mark('100', 'up'),
+      mark('110', 'up'),
+      mark('110', 'high'),
+      mark('290', 'down'),
+      mark('900', 'down'),
+    ];
+    expect(placeMarks(marks, view).map((m) => `${m.kind} ${m.x}`)).toEqual(['up 100', 'high 110']);
+  });
+
+  it('keeps a name at the right edge when no mark is in its way', () => {
+    // The name sits above its line at 200; a "down" mark far above it does not count.
+    expect(labelRight(200, 60, 792, placeMarks([mark('780', 'down', 100)], view))).toBe(792);
+    expect(labelRight(200, 60, 792, [])).toBe(792);
+  });
+
+  it('moves a name left of the marks it would cross', () => {
+    // A diamond at 780 covers 775 to 785; a second one right behind it is passed too.
+    const one = placeMarks([mark('780', 'high', 208)], view);
+    expect(labelRight(200, 60, 792, one)).toBe(772);
+    const two = [...one, ...placeMarks([mark('720', 'high', 208)], view)];
+    expect(labelRight(200, 60, 792, two)).toBe(712);
   });
 });

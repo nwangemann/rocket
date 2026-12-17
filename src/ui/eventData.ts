@@ -118,3 +118,69 @@ export function labelLeft(x: number, width: number, plotWidth: number, pad = 4):
 export function nearAny(x: number, others: readonly number[], gap: number): boolean {
   return others.some((o) => Math.abs(o - x) < gap);
 }
+
+const MARK_SPACING = 16;
+/** Half the room a season label and its arrow take, so a rank mark never sits under one. */
+const SEASON_CLEARANCE = 44;
+
+/** How far above (negative) or below the rating each mark reaches, and half its width, in pixels. */
+export const MARK_SHAPE = {
+  up: { top: 8, bottom: 17 },
+  down: { top: -17, bottom: -8 },
+  high: { top: -20, bottom: -8 },
+  halfWidth: 5,
+} as const;
+
+export type PlacedMark = { kind: EventMark['kind']; x: number; y: number };
+
+export type MarkView = {
+  toX: (time: string) => number | null;
+  toY: (price: number) => number | null;
+  width: number;
+  /** Where the season labels are; no mark is drawn close to one. */
+  seasonXs: readonly number[];
+};
+
+/** The marks to draw: inside the plot, thinned where one kind crowds, clear of season labels. */
+export function placeMarks(marks: readonly EventMark[], view: MarkView): PlacedMark[] {
+  const placed: PlacedMark[] = [];
+  const lastX: Partial<Record<EventMark['kind'], number>> = {};
+  for (const { time, kind, price } of marks) {
+    const x = view.toX(time);
+    if (x === null || x < 0 || x > view.width) continue;
+    if (x - (lastX[kind] ?? -Infinity) < MARK_SPACING) continue;
+    if (nearAny(x, view.seasonXs, SEASON_CLEARANCE)) continue;
+    const y = view.toY(price);
+    if (y === null) continue;
+    lastX[kind] = x;
+    placed.push({ kind, x, y });
+  }
+  return placed;
+}
+
+const TEXT_HEIGHT = 13;
+const TEXT_LIFT = 3;
+const CLEAR = 3;
+
+/**
+ * Where the right end of a tier name goes, given the y of its floor line: the right edge of the
+ * plot, or further left past every rank mark it would cross.
+ */
+export function labelRight(
+  lineY: number,
+  width: number,
+  edge: number,
+  marks: readonly PlacedMark[],
+): number {
+  const bottom = lineY - TEXT_LIFT;
+  const top = bottom - TEXT_HEIGHT;
+  const level = marks.filter(
+    (m) => m.y + MARK_SHAPE[m.kind].top < bottom && m.y + MARK_SHAPE[m.kind].bottom > top,
+  );
+  const reach = MARK_SHAPE.halfWidth + CLEAR;
+  let right = edge;
+  // Rightmost first, so that moving past one mark can only run into marks still to be checked.
+  for (const mark of level.toSorted((a, b) => b.x - a.x))
+    if (mark.x - reach < right && mark.x + reach > right - width) right = mark.x - reach;
+  return right;
+}
