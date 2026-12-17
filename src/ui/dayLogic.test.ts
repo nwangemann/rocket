@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { rankEvents } from '../core/analytics/rankEvents.ts';
 import { WORKED } from '../core/analytics/fixture.ts';
 import type { DailyPoint } from '../core/analytics/types.ts';
-import type { LifetimeDay } from '../core/api/types.ts';
-import { dayDetails, lifetimeChanges } from './dayLogic.ts';
+import type { DayResult, LifetimeDay } from '../core/api/types.ts';
+import { dayDetails, lifetimeChanges, resultSourceText } from './dayLogic.ts';
 
 const row = (localDate: string, goals: number, wins = 10): LifetimeDay => ({
   localDate,
@@ -67,6 +67,41 @@ describe('matches since the previous sync point', () => {
   it('is null across a season change (the count went down)', () => {
     const points = [sync('2026-02-01', 500, 90), sync('2026-02-02', 510, 3)];
     expect(dayDetails(points, [], [], [], '2026-02-02')?.matchesSince).toBeNull();
+  });
+});
+
+describe('wins and losses of a day', () => {
+  const points = [sync('2026-02-01', 500, 40), sync('2026-02-02', 518, 46)];
+  const estimated: DayResult = {
+    date: '2026-02-02',
+    wins: 4,
+    losses: 2,
+    source: 'estimated',
+    known: 0,
+  };
+  const step = { step: 8.6, basis: 'results' as const, samples: 6 };
+
+  it('takes the result of its date and the rounded step when estimated', () => {
+    const day = dayDetails(points, [], [], [], '2026-02-02', { results: [estimated], step });
+    expect(day?.result).toEqual(estimated);
+    expect(day?.step).toBe(9);
+  });
+
+  it('has no step for a counted result, and nothing without one', () => {
+    const counted: DayResult = { ...estimated, source: 'matches', known: 6 };
+    const day = dayDetails(points, [], [], [], '2026-02-02', { results: [counted], step });
+    expect(day?.step).toBeNull();
+    expect(dayDetails(points, [], [], [], '2026-02-01')).toMatchObject({
+      result: null,
+      step: null,
+    });
+  });
+
+  it('names every source', () => {
+    expect(resultSourceText(estimated)).toBe('estimated');
+    expect(resultSourceText({ ...estimated, source: 'matches' })).toBe('from match results');
+    expect(resultSourceText({ ...estimated, source: 'lifetime' })).toBe('from lifetime wins');
+    expect(resultSourceText({ ...estimated, source: 'none' })).toBeNull();
   });
 });
 

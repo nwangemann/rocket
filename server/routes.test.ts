@@ -368,6 +368,71 @@ describe('GET /api/dashboard, series', () => {
   });
 });
 
+/** A second sync a day later with new counts, ratings and lifetime wins. */
+async function secondSync(change: {
+  counts: Record<number, [matches: number, rating: number]>;
+  wins: number;
+  sessionCount?: number;
+}) {
+  clock = new Date('2026-12-17T10:00:00.000Z');
+  const next = payload({ collectedAt: '2026-12-17T09:50:00.000Z' });
+  for (const seg of next.payloads.profile.data.segments as any[]) {
+    if (seg.type === 'overview') seg.stats.wins.value = change.wins;
+    const set = seg.type === 'playlist' ? change.counts[seg.attributes.playlistId] : undefined;
+    if (set) {
+      seg.stats.matchesPlayed.value = set[0];
+      seg.stats.rating.value = set[1];
+    }
+  }
+  if (change.sessionCount !== undefined)
+    for (const item of next.payloads.sessions.data.items as any[])
+      for (const match of item.matches)
+        if (match.metadata.playlist.startsWith('Ranked Standard'))
+          match.stats.matchesPlayed.value = change.sessionCount;
+  expect((await post('/api/ingest', next)).statusCode).toBe(200);
+  const series = (await app.inject('/api/dashboard')).json().series;
+  return (id: number) => series.find((s: any) => s.playlistId === id);
+}
+
+describe('GET /api/dashboard, results', () => {
+  it('has none and no step before a second sync', async () => {
+    await post('/api/ingest', payload());
+    const three = (await app.inject('/api/dashboard'))
+      .json()
+      .series.find((s: any) => s.playlistId === 13);
+    expect(three.results).toEqual([]);
+    expect(three.step).toBeNull();
+  });
+
+  it('reads the lifetime wins of a clean interval', async () => {
+    await post('/api/ingest', payload());
+    const of = await secondSync({ counts: { 13: [43, 1028] }, wins: 1502 });
+    expect(of(13).results).toEqual([
+      { date: '2026-12-17', wins: 2, losses: 1, source: 'lifetime', known: 3 },
+    ]);
+    expect(of(11).results).toEqual([
+      { date: '2026-12-17', wins: 0, losses: 0, source: 'none', known: 0 },
+    ]);
+  });
+
+  it('counts stored match results that cover the interval', async () => {
+    await post('/api/ingest', payload());
+    const of = await secondSync({ counts: { 13: [41, 1019] }, wins: 1500, sessionCount: 41 });
+    expect(of(13).results).toEqual([
+      { date: '2026-12-17', wins: 1, losses: 0, source: 'matches', known: 1 },
+    ]);
+  });
+
+  it('estimates when two playlists moved', async () => {
+    await post('/api/ingest', payload());
+    const of = await secondSync({ counts: { 13: [46, 1028], 11: [13, 896] }, wins: 1504 });
+    expect(of(13).results).toEqual([
+      { date: '2026-12-17', wins: 4, losses: 2, source: 'estimated', known: 0 },
+    ]);
+    expect(of(11).results[0]).toMatchObject({ wins: 0, losses: 1, source: 'estimated' });
+  });
+});
+
 describe('GET /api/dashboard, overview', () => {
   it('is empty before any sync', async () => {
     expect((await app.inject('/api/dashboard')).json().overview).toEqual({

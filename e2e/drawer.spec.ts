@@ -47,3 +47,35 @@ test('a click on the chart opens the day drawer; it steps between days, closes w
   await expect(drawer.getByText(/\d\.\d \/ match/).first()).toBeVisible();
   await page.keyboard.press('Escape');
 });
+
+test('the drawer shows wins and losses with each source, and the step beside an estimate', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await page.goto('/');
+  await page.locator('.heatmap [role="gridcell"][tabindex="0"]').click();
+  const drawer = page.getByRole('dialog');
+  await expect(drawer).toBeVisible();
+
+  // Walk back through the days until every source has been seen.
+  const seen = new Set<string>();
+  const sources = ['from match results', 'from lifetime wins', 'estimated'];
+  for (let step = 0; step < 120 && seen.size < sources.length; step += 1) {
+    const result = drawer.locator('.drawer-result');
+    if ((await result.count()) > 0) {
+      const text = (await result.textContent()) ?? '';
+      expect(text).toMatch(/^\d+–\d+/);
+      const source = sources.find((s) => text.endsWith(s));
+      if (source) seen.add(source);
+      await expect(drawer.getByText(/Estimates take about \d+ points a match\./)).toHaveCount(
+        source === 'estimated' ? 1 : 0,
+      );
+    }
+    const previous = drawer.getByRole('button', { name: 'Previous day' });
+    if (await previous.isDisabled()) break;
+    const title = (await drawer.getByRole('heading', { level: 2 }).textContent()) ?? '';
+    await previous.click();
+    await expect(drawer.getByRole('heading', { level: 2 })).not.toHaveText(title);
+  }
+  expect([...seen].toSorted()).toEqual([...sources].toSorted());
+});

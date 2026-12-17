@@ -1,5 +1,6 @@
 // Shapes the API answers with. Shared by the server and the UI.
 
+import type { IntervalResult, Step } from '../analytics/results.ts';
 import type { DailyPoint } from '../analytics/types.ts';
 import type { SyncHealth } from '../sync/health.ts';
 import type {
@@ -46,10 +47,17 @@ export type SyncPlan = { seasons: number[]; minCollectorVersion: number };
 
 export type SeasonMarker = { season: number; date: string };
 
+/** Wins and losses between a sync point and the sync point before it, by the later one's date. */
+export type DayResult = IntervalResult & { date: string };
+
 export type SeriesResponse = {
   playlistId: number;
   points: DailyPoint[];
   seasonMarkers: SeasonMarker[];
+  /** One entry per sync point whose matches since the previous sync point are known. */
+  results: DayResult[];
+  /** The rating step per match used for estimates; null without any sync interval. */
+  step: Step | null;
 };
 
 export type OverviewSnapshot = SnapshotRow & { localDate: string };

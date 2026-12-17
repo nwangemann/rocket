@@ -4,7 +4,8 @@ import { dailyChanges } from '../core/analytics/dailyChanges.ts';
 import { dailyMatches } from '../core/analytics/dailyMatches.ts';
 import { rateBetween, type LifetimeStat } from '../core/analytics/perMatch.ts';
 import type { DailyPoint, RankEvent } from '../core/analytics/types.ts';
-import type { LifetimeDay, SeasonMarker } from '../core/api/types.ts';
+import type { Step } from '../core/analytics/results.ts';
+import type { DayResult, LifetimeDay, SeasonMarker } from '../core/api/types.ts';
 import { eventNames } from './eventData.ts';
 import { addDays } from '../core/analytics/dates.ts';
 
@@ -33,7 +34,24 @@ export type DayDetails = {
   /** Lifetime changes and their per-match rates since the previous sync; null unless both neighbouring syncs exist. */
   lifetime: StatChange[] | null;
   events: string[];
+  /** Wins and losses since the previous sync point; null when the matches are not known. */
+  result: DayResult | null;
+  /** The rating step per match, rounded, when this day's result is estimated; else null. */
+  step: number | null;
 };
+
+/** The results of one playlist's series, as `GET /api/dashboard` gives them. */
+export type SeriesResults = { results: readonly DayResult[]; step: Step | null };
+
+const NO_RESULTS: SeriesResults = { results: [], step: null };
+
+/** The words for where a result comes from, shown in small text beside it. */
+export function resultSourceText(result: DayResult): string | null {
+  if (result.source === 'matches') return 'from match results';
+  if (result.source === 'lifetime') return 'from lifetime wins';
+  if (result.source === 'estimated') return 'estimated';
+  return null;
+}
 
 const STATS: readonly { id: LifetimeStat; label: string }[] = [
   { id: 'goals', label: 'Goals' },
@@ -75,11 +93,14 @@ export function dayDetails(
   events: readonly RankEvent[],
   seasonMarkers: readonly SeasonMarker[],
   date: string,
+  results: SeriesResults = NO_RESULTS,
 ): DayDetails | null {
   const index = points.findIndex((p) => p.date === date);
   const point = points[index];
   if (!point) return null;
   const change = dailyChanges(points).find((c) => c.date === date);
+  const result =
+    point.source === 'sync' ? (results.results.find((r) => r.date === date) ?? null) : null;
   return {
     point,
     index,
@@ -90,5 +111,7 @@ export function dayDetails(
     matchesSince: dailyMatches(points, seasonMarkers).find((d) => d.date === date)?.matches ?? null,
     lifetime: lifetimeChanges(lifetime, date),
     events: eventNames(events, date, addDays(date, 1)),
+    result,
+    step: result?.source === 'estimated' && results.step ? Math.round(results.step.step) : null,
   };
 }

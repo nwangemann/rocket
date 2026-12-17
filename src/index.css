@@ -1364,6 +1364,19 @@ table.data-table th.num {
   color: var(--text-dim);
 }
 
+.drawer-result {
+  display: block;
+  margin-top: 0.2rem;
+}
+
+.drawer-result-score {
+  font-weight: 600;
+}
+
+.drawer-small {
+  font-size: 0.8rem;
+}
+
 .drawer-events {
   color: var(--boost);
   font-weight: 600;

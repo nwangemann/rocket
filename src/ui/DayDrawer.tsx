@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
-import type { DayDetails, Opener } from './dayLogic.ts';
+import { resultSourceText, type DayDetails, type Opener } from './dayLogic.ts';
 import { dayText } from './crosshair.ts';
 import { RankBadge } from './RankBadge.tsx';
 import { signed, toneOf, rankText } from './tilesLogic.ts';
@@ -127,6 +127,18 @@ export function DayDrawer({ details, playlistName, returnTo, onClose, onSelect }
                 <>
                   {details.matchesSince}
                   <span className="drawer-dim"> since the previous sync</span>
+                  {details.result && details.result.source !== 'none' ? (
+                    <span className="drawer-result">
+                      <span className="drawer-result-score">
+                        {details.result.wins}–{details.result.losses}
+                      </span>
+                      <span className="sr-only"> won and lost, </span>
+                      <span className="drawer-dim drawer-small">
+                        {' '}
+                        {resultSourceText(details.result)}
+                      </span>
+                    </span>
+                  ) : null}
                 </>
               )}
             </dd>
@@ -138,6 +150,12 @@ export function DayDrawer({ details, playlistName, returnTo, onClose, onSelect }
             </dd>
           </div>
         </dl>
+
+        {details.step === null ? null : (
+          <p className="drawer-dim drawer-note">
+            Estimates take about {details.step} points a match.
+          </p>
+        )}
 
         <section aria-labelledby={`${titleId}-life`}>
           <h3 id={`${titleId}-life`} className="drawer-subtitle">

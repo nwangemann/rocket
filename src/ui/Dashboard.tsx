@@ -6,7 +6,7 @@ import type { LifetimeDay, SeasonMarker } from '../core/api/types.ts';
 import { playlistName } from '../core/tracker/constants.ts';
 import { rankEvents } from '../core/analytics/rankEvents.ts';
 import { DayDrawer } from './DayDrawer.tsx';
-import { dayDetails, type Opener } from './dayLogic.ts';
+import { dayDetails, type Opener, type SeriesResults } from './dayLogic.ts';
 import { RecordsPanel } from './RecordsPanel.tsx';
 import { Ticker } from './Ticker.tsx';
 import { tickerItems } from './tickerLogic.ts';
@@ -47,14 +47,15 @@ type DrawerProps = {
   points: readonly DailyPoint[];
   lifetime: readonly LifetimeDay[];
   seasonMarkers: readonly SeasonMarker[];
+  results: SeriesResults;
   onClose: () => void;
   onSelect: (date: string) => void;
 };
 
 /** The day drawer for a date of the series; nothing when the date is not a point. */
 function DrawerFor({ date, opener, playlist, points, onClose, onSelect, ...data }: DrawerProps) {
-  const { lifetime, seasonMarkers } = data;
-  const details = dayDetails(points, lifetime, rankEvents(points), seasonMarkers, date);
+  const { lifetime, seasonMarkers, results } = data;
+  const details = dayDetails(points, lifetime, rankEvents(points), seasonMarkers, date, results);
   return details ? (
     <DayDrawer
       details={details}
@@ -78,6 +79,7 @@ function orderOf(id: number): number {
 
 const NO_POINTS: readonly DailyPoint[] = [];
 const NO_MARKERS: readonly SeasonMarker[] = [];
+const NO_RESULTS: SeriesResults = { results: [], step: null };
 const PANEL_ID = 'playlist-panel';
 
 type Props = {
@@ -229,6 +231,7 @@ export function Dashboard({ syncKey }: Props) {
                 points={points}
                 lifetime={data.lifetime}
                 seasonMarkers={series?.seasonMarkers ?? NO_MARKERS}
+                results={series ?? NO_RESULTS}
                 onClose={() => setDay(null)}
                 onSelect={(date) => setDay({ date, opener: day.opener })}
               />
