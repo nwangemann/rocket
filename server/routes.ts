@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
+import type { SessionReport } from '../src/core/analytics/sessionReport.ts';
 import type { DashboardData, Status, SyncPlan, SyncRecord } from '../src/core/api/types.ts';
 import { MIN_COLLECTOR_VERSION, profileUrl, type Config } from './config.ts';
 import type { Db } from './db.ts';
@@ -12,6 +13,7 @@ import {
   recentSyncs,
   revision,
 } from './overview.ts';
+import { reportFor, syncExists } from './report.ts';
 import { servePage, type Page } from './page.ts';
 import { allSeries } from './series.ts';
 import type { Waiting } from './waiting.ts';
@@ -178,9 +180,23 @@ export function registerRoutes(app: FastifyInstance, deps: Deps): void {
   });
   app.post('/api/import', handleIngest('file'));
 
-  app.get('/api/dashboard', async (): Promise<DashboardData> => ({
-    overview: overview(db),
-    lifetime: lifetimeRows(db),
-    series: allSeries(db),
-  }));
+  app.get('/api/dashboard', async (): Promise<DashboardData> => {
+    const series = allSeries(db);
+    return {
+      overview: overview(db),
+      lifetime: lifetimeRows(db),
+      series,
+      report: reportFor(db, null, series),
+    };
+  });
+
+  // A past sync's report: null for the first good sync or a failed one, 404 for an unknown id.
+  app.get('/api/report', async (request, reply): Promise<SessionReport | null> => {
+    const raw = (request.query as Record<string, string | undefined>).sync;
+    const id = Number(raw);
+    if (raw === undefined || !Number.isInteger(id) || id < 1)
+      return reply.code(400).send({ error: 'sync must be a positive integer' });
+    if (!syncExists(db, id)) return reply.code(404).send({ error: 'No such sync' });
+    return reportFor(db, id, allSeries(db));
+  });
 }

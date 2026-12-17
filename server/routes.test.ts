@@ -433,6 +433,60 @@ describe('GET /api/dashboard, results', () => {
   });
 });
 
+const dashboardReport = async () => (await app.inject('/api/dashboard')).json().report;
+
+describe('session report', () => {
+  it('is null before a second sync', async () => {
+    expect(await dashboardReport()).toBeNull();
+    await post('/api/ingest', payload());
+    expect(await dashboardReport()).toBeNull();
+  });
+
+  it('reports the latest sync against the one before it', async () => {
+    await post('/api/ingest', payload());
+    await secondSync({ counts: { 13: [43, 1028] }, wins: 1502 });
+    const report = await dashboardReport();
+    expect(report).toMatchObject({ syncId: 2, previousSyncId: 1, matches: 3 });
+    expect(report.playlists).toHaveLength(1);
+    expect(report.playlists[0]).toMatchObject({
+      playlistId: 13,
+      ratingTo: 1028,
+      matches: 3,
+      result: { wins: 2, losses: 1, source: 'lifetime' },
+    });
+    expect(report.lifetime).toEqual([
+      { stat: 'wins', change: 2, matches: 3, rate: 0.7, rate30: null, comparison: null },
+    ]);
+  });
+
+  it('answers for a past sync, null for the first and 404 for an unknown id', async () => {
+    await post('/api/ingest', payload());
+    await secondSync({ counts: { 13: [43, 1028] }, wins: 1502 });
+    const second = await app.inject('/api/report?sync=2');
+    expect(second.statusCode).toBe(200);
+    expect(second.json()).toEqual(await dashboardReport());
+    const first = await app.inject('/api/report?sync=1');
+    expect(first.statusCode).toBe(200);
+    expect(first.body).toBe('null');
+    expect((await app.inject('/api/report?sync=9')).statusCode).toBe(404);
+    expect((await app.inject('/api/report?sync=x')).statusCode).toBe(400);
+    expect((await app.inject('/api/report')).statusCode).toBe(400);
+  });
+
+  it('leaves a failed sync out', async () => {
+    await post('/api/ingest', payload());
+    await secondSync({ counts: { 13: [43, 1028] }, wins: 1502 });
+    db.prepare(
+      `INSERT INTO sync (id, received_at, collected_at, local_date, collector_version, via,
+         playlists, rated, has_lifetime, failed)
+       VALUES (3, '2026-12-17T12:00:00.000Z', '2026-12-17T11:59:00.000Z', '2026-12-17', 1,
+         'file', 0, 0, 0, '[]')`,
+    ).run();
+    expect(await dashboardReport()).toMatchObject({ syncId: 2, previousSyncId: 1 });
+    expect((await app.inject('/api/report?sync=3')).body).toBe('null');
+  });
+});
+
 describe('GET /api/dashboard, overview', () => {
   it('is empty before any sync', async () => {
     expect((await app.inject('/api/dashboard')).json().overview).toEqual({

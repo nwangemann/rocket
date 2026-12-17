@@ -1,6 +1,7 @@
 // Shapes the API answers with. Shared by the server and the UI.
 
 import type { IntervalResult, Step } from '../analytics/results.ts';
+import type { SessionReport } from '../analytics/sessionReport.ts';
 import type { DailyPoint } from '../analytics/types.ts';
 import type { SyncHealth } from '../sync/health.ts';
 import type {
@@ -89,4 +90,6 @@ export type DashboardData = {
   lifetime: LifetimeDay[];
   /** The three main playlists, with or without points, then every other one with data, by id. */
   series: SeriesResponse[];
+  /** The latest sync against the one before it; null before a second good sync. */
+  report: SessionReport | null;
 };

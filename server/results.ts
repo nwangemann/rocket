@@ -70,7 +70,8 @@ function seasonsByDate(db: Db, playlistId: number): Map<string, number | null> {
   return new Map(rows.map((r) => [r.date, r.season]));
 }
 
-function storedMatches(db: Db): StoredMatch[] {
+/** Every stored match result. */
+export function storedMatches(db: Db): StoredMatch[] {
   return (
     db.prepare('SELECT playlist_id, season, season_count, result FROM match_result').all() as {
       playlist_id: number;
