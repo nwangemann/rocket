@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readConfig } from './config.ts';
 import { openDb, type Db } from './db.ts';
 import { buildApp } from './routes.ts';
-import { ensureDemoData } from './seed.ts';
+import { DEMO_DATA_VERSION, ensureDemoData } from './seed.ts';
 
 let db: Db;
 beforeEach(() => {
@@ -14,6 +14,8 @@ describe('demo seed', () => {
   it('seeds once and serves a series of about 240 points', async () => {
     expect(ensureDemoData(db)).toBe(true);
     expect(ensureDemoData(db)).toBe(false);
+    const matches = db.prepare('SELECT count(*) AS n FROM match_result').get() as { n: number };
+    expect(matches.n).toBeGreaterThan(10);
     const app = buildApp({
       db,
       config: readConfig({ ROCKET_DEMO: '1' }, '/x'),
@@ -44,5 +46,18 @@ describe('demo seed', () => {
     expect(status).toMatchObject({ demo: true, player: 'DemoPlayer', stale: false });
     expect((await app.inject({ method: 'POST', url: '/api/sync/start' })).statusCode).toBe(409);
     await app.close();
+  });
+
+  it('seeds again over a demo database from an older generator', () => {
+    ensureDemoData(db);
+    db.exec(`PRAGMA user_version = ${DEMO_DATA_VERSION - 1}`);
+    db.exec('DELETE FROM match_result');
+    const syncs = db.prepare('SELECT count(*) AS n FROM sync').get() as { n: number };
+    expect(ensureDemoData(db)).toBe(true);
+    const after = db.prepare('SELECT count(*) AS n FROM sync').get() as { n: number };
+    expect(after.n).toBe(syncs.n);
+    const matches = db.prepare('SELECT count(*) AS n FROM match_result').get() as { n: number };
+    expect(matches.n).toBeGreaterThan(10);
+    expect(ensureDemoData(db)).toBe(false);
   });
 });

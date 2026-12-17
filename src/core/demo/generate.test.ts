@@ -121,4 +121,27 @@ describe('generateDemo', () => {
   it('puts nothing real in the data', () => {
     expect(JSON.stringify(data)).not.toMatch(/tracker\.(gg|network)/);
   });
+
+  it('has match results for the last days and the last match of the day before them', () => {
+    const days = [...new Set(data.matchResults.map((m) => m.playedAt?.slice(0, 10)))];
+    expect(days.length).toBeGreaterThanOrEqual(5);
+    expect(days.length).toBeLessThanOrEqual(11);
+    expect(days.every((d) => d !== undefined && d >= '2026-12-05')).toBe(true);
+    const syncDates = new Map(data.syncs.map((s) => [s.id, s.localDate]));
+    for (const m of data.matchResults) {
+      expect(syncDates.get(m.syncId)).toBe(m.playedAt?.slice(0, 10));
+      const snapshot = data.snapshots.find(
+        (s) => s.syncId === m.syncId && s.playlistId === m.playlistId,
+      );
+      expect(m.seasonCount).toBeLessThanOrEqual(snapshot?.matchesPlayed ?? -1);
+    }
+    // Each playlist's counts on a fully covered day run without a hole up to the snapshot's count.
+    const lastSync = data.syncs.at(-1);
+    for (const s of data.snapshots.filter((row) => row.syncId === lastSync?.id))
+      expect(
+        data.matchResults.some((m) => m.syncId === s.syncId && m.seasonCount === s.matchesPlayed),
+      ).toBe(true);
+    const keys = data.matchResults.map((m) => `${m.playlistId}:${m.seasonCount}`);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
 });

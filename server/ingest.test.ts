@@ -63,7 +63,11 @@ afterEach(() => {
 describe('openDb', () => {
   it('applies the migrations once and records their names', () => {
     const names = db.prepare('SELECT name FROM schema_migrations').all() as { name: string }[];
-    expect(names.map((r) => r.name)).toEqual(['001_init.sql', '002_sync_health.sql']);
+    expect(names.map((r) => r.name)).toEqual([
+      '001_init.sql',
+      '002_sync_health.sql',
+      '003_match_result.sql',
+    ]);
     for (const table of [
       'sync',
       'snapshot',
@@ -71,6 +75,7 @@ describe('openDb', () => {
       'history_point',
       'season_result',
       'all_time_peak',
+      'match_result',
     ])
       expect(count(db, table)).toBe(0);
   });
@@ -206,6 +211,7 @@ describe('ingest', () => {
     const result = ingest(db, p, 'file', rawRoot, options('2026-12-16T18:41:00.000Z'));
     expect(result.points).toBe(0);
     expect(count(db, 'snapshot')).toBe(4);
+    expect(count(db, 'match_result')).toBe(0);
   });
 
   it('works out the local date in the given time zone', () => {
@@ -253,6 +259,7 @@ describe('ingest', () => {
       'history_point',
       'season_result',
       'all_time_peak',
+      'match_result',
     ])
       expect(count(db, table)).toBe(0);
     expect(readdirSync(rawRoot)).toEqual([]);
@@ -564,5 +571,80 @@ describe('recentSyncs', () => {
       [1, 6],
       [2, null],
     ]);
+  });
+});
+
+function matchRows(target: Db = db): unknown[] {
+  return target
+    .prepare(
+      `SELECT playlist_id, season, season_count, result, rating_after, played_at, sync_id
+       FROM match_result ORDER BY playlist_id`,
+    )
+    .all()
+    .map((row) => ({ ...(row as object) }));
+}
+
+function firstMatch(p: IngestPayload): any {
+  return p.payloads.sessions.data.items[0].matches[0];
+}
+
+describe('match results', () => {
+  it('stores each match of the sessions under the sync season', () => {
+    ingest(db, payload(), 'bookmarklet', rawRoot, at(16));
+    const playedAt = '2026-12-16T18:36:53.992552+00:00';
+    expect(matchRows()).toEqual([
+      {
+        playlist_id: 11,
+        season: 39,
+        season_count: 12,
+        result: 'loss',
+        rating_after: 905,
+        played_at: playedAt,
+        sync_id: 1,
+      },
+      {
+        playlist_id: 13,
+        season: 39,
+        season_count: 40,
+        result: 'win',
+        rating_after: 1010,
+        played_at: playedAt,
+        sync_id: 1,
+      },
+    ]);
+  });
+
+  it('keeps the first row when a later sync sees the same match', () => {
+    ingest(db, payload(), 'bookmarklet', rawRoot, at(16));
+    const again = payload();
+    firstMatch(again).metadata.result = 'defeat';
+    ingest(db, again, 'bookmarklet', rawRoot, at(17));
+    expect(matchRows()).toMatchObject([
+      { playlist_id: 11, sync_id: 1 },
+      { playlist_id: 13, result: 'win', sync_id: 1 },
+    ]);
+  });
+
+  it('leaves out a match with a higher count than the playlist has this season', () => {
+    const p = payload();
+    firstMatch(p).stats.matchesPlayed.value = 41;
+    ingest(db, p, 'bookmarklet', rawRoot, at(16));
+    expect(matchRows()).toMatchObject([{ playlist_id: 11 }]);
+  });
+
+  it('stores no match when the profile has no current season', () => {
+    const p = payload();
+    delete p.payloads.profile.data.metadata.currentSeason;
+    ingest(db, p, 'bookmarklet', rawRoot, at(16));
+    expect(count(db, 'match_result')).toBe(0);
+  });
+
+  it('gives the same rows when replayed from the raw files', () => {
+    ingest(db, payload(), 'bookmarklet', rawRoot, at(16));
+    ingest(db, payload(), 'bookmarklet', rawRoot, at(17));
+    const rebuilt = openDb(':memory:');
+    replayRaw(rebuilt, rawRoot, 'DemoPlayer', 'UTC');
+    expect(matchRows(rebuilt)).toEqual(matchRows());
+    rebuilt.close();
   });
 });

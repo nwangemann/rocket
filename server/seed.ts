@@ -2,12 +2,28 @@ import { generateDemo, type DemoData } from '../src/core/demo/generate.ts';
 import { transaction, type Db } from './db.ts';
 
 export const DEMO_SEED = 20261216;
+/**
+ * Stored in the demo database's `user_version`. Raise it whenever the generator or the seeded
+ * tables change, so an existing demo database is seeded again on the next start.
+ */
+export const DEMO_DATA_VERSION = 2;
+
+const DEMO_TABLES = [
+  'match_result',
+  'snapshot',
+  'lifetime',
+  'history_point',
+  'season_result',
+  'all_time_peak',
+  'sync',
+];
 
 /** Writes generated demo rows into every table, in one transaction. */
 export function seedDemo(db: Db, data: DemoData = generateDemo(DEMO_SEED)): void {
   const run = (sql: string, ...values: (string | number | null)[]) =>
     db.prepare(sql).run(...values);
   transaction(db, () => {
+    for (const table of DEMO_TABLES) run(`DELETE FROM ${table}`);
     for (const s of data.syncs)
       run(
         `INSERT INTO sync (id, received_at, collected_at, local_date, collector_version, via, raw_dir, season,
@@ -82,6 +98,19 @@ export function seedDemo(db: Db, data: DemoData = generateDemo(DEMO_SEED)): void
         r.matchesPlayed,
         r.seasonPeak,
       );
+    for (const m of data.matchResults)
+      run(
+        `INSERT INTO match_result
+           (playlist_id, season, season_count, result, rating_after, played_at, sync_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        m.playlistId,
+        m.season,
+        m.seasonCount,
+        m.result,
+        m.ratingAfter,
+        m.playedAt,
+        m.syncId,
+      );
     for (const p of data.allTimePeaks)
       run(
         `INSERT INTO all_time_peak (playlist_id, rating, tier_id, division_id, season)
@@ -93,12 +122,17 @@ export function seedDemo(db: Db, data: DemoData = generateDemo(DEMO_SEED)): void
         p.season,
       );
   });
+  db.exec(`PRAGMA user_version = ${DEMO_DATA_VERSION}`);
 }
 
-/** Seeds the demo rows when the database has no sync yet. Returns whether it did. */
+/**
+ * Seeds the demo rows when the database has no sync yet, or was seeded by an older generator
+ * (its `user_version` is not `DEMO_DATA_VERSION`). Returns whether it did.
+ */
 export function ensureDemoData(db: Db): boolean {
   const row = db.prepare('SELECT count(*) AS n FROM sync').get() as { n: number };
-  if (row.n > 0) return false;
+  const version = db.prepare('PRAGMA user_version').get() as { user_version: number };
+  if (row.n > 0 && version.user_version === DEMO_DATA_VERSION) return false;
   seedDemo(db);
   return true;
 }

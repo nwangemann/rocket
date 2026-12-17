@@ -6,6 +6,7 @@ import type {
   AllTimePeakRow,
   HistoryPointRow,
   LifetimeRow,
+  MatchResultRow,
   SeasonResultRow,
   SnapshotRow,
 } from '../tracker/types.ts';
@@ -20,6 +21,9 @@ export const DEMO_CURRENT_SEASON = 39;
 /** Days before the end that have a sync of their own; older days have Tracker history only. */
 const SYNC_DAYS = 135;
 const SEASON_DAYS = 90;
+/** Days before the end whose matches all have a result, as Tracker's sessions reach back. The
+ * last active day before them keeps only its last match per playlist, so one day is partly known. */
+const MATCH_DAYS = 10;
 /** How far the trend line the walk is pulled towards rises over the whole series. */
 const TREND_RISE = 280;
 const ACTIVE_SHARE = 0.6;
@@ -57,7 +61,10 @@ export type DemoData = {
   historyPoints: HistoryPointRow[];
   seasonResults: SeasonResultRow[];
   allTimePeaks: AllTimePeakRow[];
+  matchResults: DemoMatch[];
 };
+
+export type DemoMatch = MatchResultRow & { season: number; syncId: number };
 
 /** mulberry32: a small seeded generator returning numbers in [0, 1). */
 function random(seed: number): () => number {
@@ -120,6 +127,7 @@ export function generateDemo(seed: number): DemoData {
     historyPoints: [],
     seasonResults: [],
     allTimePeaks: [],
+    matchResults: [],
   };
 
   for (let day = 0; day < DEMO_DAYS; day += 1) {
@@ -137,6 +145,7 @@ export function generateDemo(seed: number): DemoData {
       }
 
     const active: number[] = [];
+    const dayMatches: Omit<DemoMatch, 'syncId'>[] = [];
     for (const id of DEMO_PLAYLISTS) {
       if (next() >= ACTIVE_SHARE) continue;
       active.push(id);
@@ -152,6 +161,14 @@ export function generateDemo(seed: number): DemoData {
         s.streak = win ? Math.max(1, s.streak + 1) : Math.min(-1, s.streak - 1);
         s.seasonMatches += 1;
         if (!s.peak || s.rating > s.peak.rating) s.peak = { rating: s.rating, season };
+        dayMatches.push({
+          playlistId: id,
+          season,
+          seasonCount: s.seasonMatches,
+          result: win ? 'win' : 'loss',
+          ratingAfter: s.rating,
+          playedAt: `${date}T17:${String(10 + m * 5).padStart(2, '0')}:00.000Z`,
+        });
         totals.wins += win ? 1 : 0;
         totals.goals += int(0, 3);
         totals.assists += int(0, 2);
@@ -179,6 +196,7 @@ export function generateDemo(seed: number): DemoData {
       rawDir: null,
       season,
     });
+    for (const match of dayMatches) data.matchResults.push({ ...match, syncId: id });
     for (const playlistId of active) {
       const s = state.get(playlistId);
       if (!s) continue;
@@ -252,6 +270,8 @@ export function generateDemo(seed: number): DemoData {
     });
   }
 
+  data.matchResults = recentMatches(data.matchResults);
+
   for (const playlistId of RANKED) {
     const peak = state.get(playlistId)?.peak;
     if (!peak) continue;
@@ -265,4 +285,18 @@ export function generateDemo(seed: number): DemoData {
     });
   }
   return data;
+}
+
+/** The matches the sessions would still reach: see `MATCH_DAYS`. */
+function recentMatches(matches: DemoMatch[]): DemoMatch[] {
+  const cutoff = addDays(DEMO_END_DATE, -(MATCH_DAYS - 1));
+  const dayOf = (m: DemoMatch) => m.playedAt?.slice(0, 10) ?? '';
+  const partDay = matches.findLast((m) => dayOf(m) < cutoff);
+  const lastOfDay = (m: DemoMatch, i: number) =>
+    partDay !== undefined &&
+    dayOf(m) === dayOf(partDay) &&
+    !matches
+      .slice(i + 1)
+      .some((later) => later.playlistId === m.playlistId && dayOf(later) === dayOf(m));
+  return matches.filter((m, i) => dayOf(m) >= cutoff || lastOfDay(m, i));
 }

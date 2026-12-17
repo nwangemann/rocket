@@ -26,4 +26,5 @@ The app (page and API) 3100, build preview and Playwright 4190, Vite dev 5180 wi
 - Nothing real in committed files: fixtures and demo data use `DemoPlayer`.
 - The server reads `dist/` at start and does not watch `server/`: restart it after a build or a server change.
 - Never start the app without `ROCKET_DEMO=1` unless `ROCKET_DATA_DIR` and `ROCKET_DOWNLOADS` point at scratch folders: a start imports and moves files from the real downloads folder. The same goes for `npm run backup` with `ROCKET_DATA_DIR` and `ROCKET_BACKUP_DIR`.
+- Raise `DEMO_DATA_VERSION` in `server/seed.ts` with any change to the demo generator or the tables it seeds: an existing `data/demo.db` is reseeded only when its `user_version` differs.
 - `server/` and `src/core` run under Node directly: erasable syntax only, relative `.ts` imports, no `@/` alias.

@@ -1,6 +1,7 @@
 import { addDays } from '../src/core/analytics/dates.ts';
 import { parseHistory, parseProfile, parseSeasonSegments } from '../src/core/tracker/parse.ts';
-import type { SeasonResultRow } from '../src/core/tracker/types.ts';
+import { parseSessions } from '../src/core/tracker/sessions.ts';
+import type { MatchResultRow, SeasonResultRow } from '../src/core/tracker/types.ts';
 import { transaction, type Db } from './db.ts';
 import { writeRaw } from './raw.ts';
 
@@ -100,6 +101,26 @@ function collectedTime(payload: IngestPayload, now: Date): string | null {
   return Number.isNaN(at.getTime()) || at > now ? null : at.toISOString();
 }
 
+/**
+ * The sessions' matches that count in the sync's current season. A match whose count is above
+ * the playlist's count in this profile was played in an earlier season and is left out, since
+ * the response carries no season.
+ */
+function matchResults(
+  profile: ReturnType<typeof parseProfile>,
+  sessions: unknown,
+): (MatchResultRow & { season: number })[] {
+  const season = profile.currentSeason;
+  if (season === null) return [];
+  const counts = new Map(profile.snapshots.map((s) => [s.playlistId, s.matchesPlayed]));
+  return parseSessions(sessions)
+    .matches.filter((m) => {
+      const count = counts.get(m.playlistId);
+      return count === undefined || count === null || m.seasonCount <= count;
+    })
+    .map((m) => ({ ...m, season }));
+}
+
 const SEASON_RESULT_SQL = `
   INSERT INTO season_result
     (season, playlist_id, rating, tier_id, division_id, matches_played, season_peak)
@@ -143,6 +164,7 @@ export function ingest(
   const rawDir = keepsRaw ? writeRaw(rawRoot, receivedAt, payload) : (options.rawDir ?? null);
 
   const history = parseHistory(payload.payloads.history);
+  const matches = matchResults(profile, payload.payloads.sessions);
   const seasonRows: SeasonResultRow[] = [...profile.seasonResults];
   let seasons = 0;
   const failed: string[] = [];
@@ -258,6 +280,22 @@ export function ingest(
       run(
         'INSERT INTO season_result (season, playlist_id) VALUES (?, -1) ON CONFLICT DO NOTHING',
         season,
+      );
+
+    // The first sync that sees a match keeps it, whatever order the syncs are stored in.
+    for (const m of matches)
+      run(
+        `INSERT INTO match_result
+           (playlist_id, season, season_count, result, rating_after, played_at, sync_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT DO NOTHING`,
+        m.playlistId,
+        m.season,
+        m.seasonCount,
+        m.result,
+        m.ratingAfter,
+        m.playedAt,
+        id,
       );
 
     if (older) return id;
