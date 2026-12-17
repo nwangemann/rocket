@@ -17,6 +17,7 @@ import { BossPanel } from './BossPanel.tsx';
 import { QuestsPanel } from './QuestsPanel.tsx';
 import { ExperiencePanel } from './ExperiencePanel.tsx';
 import { PlayerCard } from './PlayerCard.tsx';
+import { MarketPanel } from './ReadingsPanel.tsx';
 import { CharacterPanel } from './CharacterPanel.tsx';
 import { useExtras } from './useExtras.ts';
 import { AllocationPanel } from './AllocationPanel.tsx';
@@ -310,6 +311,9 @@ export function Dashboard({ syncKey, reportRequest = null, player = null }: Prop
                 points={points}
                 onGo={(date) => setGoTo((prev) => ({ date, n: (prev?.n ?? 0) + 1 }))}
               />
+            ) : null}
+            {extras.includes('market') ? (
+              <MarketPanel playlistName={playlistName(playlistId)} points={points} />
             ) : null}
             {extras.includes('card') && latestSync ? (
               <PlayerCard

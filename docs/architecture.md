@@ -59,39 +59,42 @@ The response types are in `src/core/api/types.ts`, shared by the server and the 
 
 Pure functions over a daily series (`DailyPoint[]`). Dates are `YYYY-MM-DD` strings with UTC arithmetic only. A `DailyPoint` carries Tracker's percentile for sync points only.
 
-| File               | Responsibility                                                                                                           |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `types.ts`         | `DailyPoint` and the shared result types.                                                                                |
-| `dates.ts`         | Date arithmetic on `YYYY-MM-DD` strings, in UTC.                                                                         |
-| `window.ts`        | `assertWindow`: a moving window must be a positive integer.                                                              |
-| `shares.ts`        | `wholeShares`: whole percentages that add up to 100 (largest remainders take the leftover points).                       |
-| `fixture.ts`       | Test helpers: `series` builds points from pairs, `WORKED` is a small example checked by hand.                            |
-| `periodDelta.ts`   | Change over a period (days or `'all'`), with a `partial` flag when the series starts too late.                           |
-| `candles.ts`       | ISO-week or calendar-month candles with active-day counts.                                                               |
-| `sma.ts`, `ema.ts` | Moving averages, aligned with the points.                                                                                |
-| `bollinger.ts`     | Bollinger bands over `n` points and `k` standard deviations.                                                             |
-| `drawdown.ts`      | Per-point distance below the running peak, and a summary.                                                                |
-| `tierFloors.ts`    | The lowest rating seen in each tier: the estimated floor.                                                                |
-| `tierProgress.ts`  | 0 to 1 between this tier's floor and the next tier's, or null when either is unknown.                                    |
-| `dailyChanges.ts`  | `{ date, change, gapDays }` for every point after the first.                                                             |
-| `dailyMatches.ts`  | Matches since the previous sync point, per sync point.                                                                   |
-| `perMatch.ts`      | Lifetime counts per counted match, and the 30-day rate with its direction.                                               |
-| `results.ts`       | Wins and losses between two sync points of one playlist.                                                                 |
-| `sessionReport.ts` | What changed between a pair of syncs.                                                                                    |
-| `allocation.ts`    | Where one season's ranked matches went.                                                                                  |
-| `timeAtRating.ts`  | Days spent in each 10-point band and in each tier.                                                                       |
-| `playstyle.ts`     | Per-match rates, the radar, the median split and the trends.                                                             |
-| `population.ts`    | The player's place in a playlist's population.                                                                           |
-| `headline.ts`      | Up to three sentences on what stands out.                                                                                |
-| `relative.ts`      | Each point as its rating minus the rating at a base date (compare mode).                                                 |
-| `records.ts`       | Best and worst day, longest rising run, deepest drawdown with its recovery, highest rating (ties go to the earlier day). |
-| `form.ts`          | The form guide: the latest results up to the last match, oldest first, stopping at the first match that is not stored.   |
-| `achievements.ts`  | Marks earned once, each with its first day: tier families reached, five feats of a series, lifetime counts.              |
-| `bossFights.ts`    | Each tier above the first as a boss: the day it fell and the failed attempts before, read from tiers and divisions.      |
-| `character.ts`     | The playstyle profile as attributes from 1 to 20, the last 30 days against the long run, and the two strongest.          |
-| `quests.ts`        | Up to three goals for an ISO week, set from the weeks before it and judged from what the week holds.                     |
-| `experience.ts`    | Lifetime wins as a level, and a season's matches per playlist towards the next 50.                                       |
-| `rankEvents.ts`    | Rank up, rank down and new-high events.                                                                                  |
+| File                                        | Responsibility                                                                                                                                             |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `types.ts`                                  | `DailyPoint` and the shared result types.                                                                                                                  |
+| `dates.ts`                                  | Date arithmetic on `YYYY-MM-DD` strings, in UTC.                                                                                                           |
+| `window.ts`                                 | `assertWindow`: a moving window must be a positive integer.                                                                                                |
+| `shares.ts`                                 | `wholeShares`: whole percentages that add up to 100 (largest remainders take the leftover points).                                                         |
+| `fixture.ts`                                | Test helpers: `series` builds points from pairs, `WORKED` is a small example checked by hand.                                                              |
+| `periodDelta.ts`                            | Change over a period (days or `'all'`), with a `partial` flag when the series starts too late.                                                             |
+| `candles.ts`                                | ISO-week or calendar-month candles with active-day counts.                                                                                                 |
+| `sma.ts`, `ema.ts`                          | Moving averages, aligned with the points.                                                                                                                  |
+| `bollinger.ts`                              | Bollinger bands over `n` points and `k` standard deviations.                                                                                               |
+| `drawdown.ts`                               | Per-point distance below the running peak, and a summary.                                                                                                  |
+| `tierFloors.ts`                             | The lowest rating seen in each tier: the estimated floor.                                                                                                  |
+| `tierProgress.ts`                           | 0 to 1 between this tier's floor and the next tier's, or null when either is unknown.                                                                      |
+| `dailyChanges.ts`                           | `{ date, change, gapDays }` for every point after the first.                                                                                               |
+| `dailyMatches.ts`                           | Matches since the previous sync point, per sync point.                                                                                                     |
+| `perMatch.ts`                               | Lifetime counts per counted match, and the 30-day rate with its direction.                                                                                 |
+| `results.ts`                                | Wins and losses between two sync points of one playlist.                                                                                                   |
+| `sessionReport.ts`                          | What changed between a pair of syncs.                                                                                                                      |
+| `allocation.ts`                             | Where one season's ranked matches went.                                                                                                                    |
+| `timeAtRating.ts`                           | Days spent in each 10-point band and in each tier.                                                                                                         |
+| `playstyle.ts`                              | Per-match rates, the radar, the median split and the trends.                                                                                               |
+| `population.ts`                             | The player's place in a playlist's population.                                                                                                             |
+| `headline.ts`                               | Up to three sentences on what stands out.                                                                                                                  |
+| `relative.ts`                               | Each point as its rating minus the rating at a base date (compare mode).                                                                                   |
+| `records.ts`                                | Best and worst day, longest rising run, deepest drawdown with its recovery, highest rating (ties go to the earlier day).                                   |
+| `form.ts`                                   | The form guide: the latest results up to the last match, oldest first, stopping at the first match that is not stored.                                     |
+| `achievements.ts`                           | Marks earned once, each with its first day: tier families reached, five feats of a series, lifetime counts.                                                |
+| `bossFights.ts`                             | Each tier above the first as a boss: the day it fell and the failed attempts before, read from tiers and divisions.                                        |
+| `character.ts`                              | The playstyle profile as attributes from 1 to 20, the last 30 days against the long run, and the two strongest.                                            |
+| `quests.ts`                                 | Up to three goals for an ISO week, set from the weeks before it and judged from what the week holds.                                                       |
+| `experience.ts`                             | Lifetime wins as a level, and a season's matches per playlist towards the next 50.                                                                         |
+| `market.ts`                                 | Momentum (a strength index over the days played), the typical size of a day's change, and the bands with the most days below and above the current rating. |
+| `splits.ts`, `rivalry.ts`                   | The average change by weekday and after a big day; the gap between two playlists over time.                                                                |
+| `pace.ts`, `reportCard.ts`, `yearReview.ts` | Rating change per week and the quartiles of past four-week stretches; a grade per playlist for a season; the twelve months up to the latest point.         |
+| `rankEvents.ts`                             | Rank up, rank down and new-high events.                                                                                                                    |
 
 The modules with rules a reader needs:
 
@@ -271,38 +274,38 @@ The date and time in the name are the computer's own, not the day that ends at 0
 
 Components:
 
-| File                                                                                              | Responsibility                                                                                        |
-| ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `App.tsx`                                                                                         | Reads the status; renders the header, banner, setup panel, dashboard and footer.                      |
-| `Header.tsx`                                                                                      | Logo, player name, "last synced" text, Sync and Setup buttons, or the demo badge.                     |
-| `Banner.tsx`                                                                                      | One sync message with a Dismiss button.                                                               |
-| `SetupPanel.tsx`, `SyncHistory.tsx`                                                               | How to sync, the bookmark link, Import file, and the list of recent syncs.                            |
-| `Footer.tsx`                                                                                      | The disclaimer, the Background lights switch and the switches of the optional panels.                 |
-| `Dashboard.tsx`                                                                                   | Loads `/dashboard`, holds the page state and lays out every panel.                                    |
-| `PlaylistTabs.tsx`                                                                                | Tabs for 1v1, 2v2 and 3v3 and a "More" select.                                                        |
-| `Hero.tsx`, `BoostGauge.tsx`                                                                      | The current rating, rank, gauge and headline.                                                         |
-| `Tiles.tsx`, `CountUp.tsx`                                                                        | The summary tiles and their counting numbers.                                                         |
-| `ChartPanel.tsx`                                                                                  | Chart controls and the state shared by the charts under it.                                           |
-| `RatingChart.tsx`                                                                                 | The main chart.                                                                                       |
-| `IndicatorChart.tsx`                                                                              | The second chart under it.                                                                            |
-| `CompareChart.tsx`                                                                                | 1v1, 2v2 and 3v3 on one chart.                                                                        |
-| `ChartTooltip.tsx`                                                                                | The tooltip both charts share.                                                                        |
-| `Navigator.tsx`, `TierShare.tsx`                                                                  | The overview strip and the tier share bar under the main chart.                                       |
-| `DayDrawer.tsx`                                                                                   | The details of one day.                                                                               |
-| `RecordsPanel.tsx`                                                                                | The five records.                                                                                     |
-| `AchievementsPanel.tsx`                                                                           | The achievements cabinet.                                                                             |
-| `BossPanel.tsx`, `CharacterPanel.tsx`, `QuestsPanel.tsx`, `ExperiencePanel.tsx`, `PlayerCard.tsx` | The optional panels: boss fights, the character sheet, weekly quests, experience and the player card. |
-| `Heatmap.tsx`                                                                                     | The calendar of daily changes.                                                                        |
-| `SeasonsPanel.tsx`                                                                                | Past seasons: `CareerArc.tsx`, `SeasonShelf.tsx` and `SeasonsTable.tsx`.                              |
-| `PopulationPanel.tsx`                                                                             | Where you stand.                                                                                      |
-| `PlaystylePanel.tsx`                                                                              | Playstyle.                                                                                            |
-| `AllocationPanel.tsx`                                                                             | Where the time goes.                                                                                  |
-| `LifetimeTiles.tsx`                                                                               | Lifetime totals.                                                                                      |
-| `SessionReport.tsx`                                                                               | The session report card.                                                                              |
-| `Ticker.tsx`                                                                                      | The scrolling playlist ticker.                                                                        |
-| `ShortcutsSheet.tsx`                                                                              | The keyboard shortcuts dialog.                                                                        |
-| `RankBadge.tsx`, `BadgeGallery.tsx`                                                               | The rank badge, and a page showing every badge.                                                       |
-| `theme/`                                                                                          | `Panel`, `Button`, `Choice` and `tokens.css`.                                                         |
+| File                                                                                                                   | Responsibility                                                                                                         |
+| ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `App.tsx`                                                                                                              | Reads the status; renders the header, banner, setup panel, dashboard and footer.                                       |
+| `Header.tsx`                                                                                                           | Logo, player name, "last synced" text, Sync and Setup buttons, or the demo badge.                                      |
+| `Banner.tsx`                                                                                                           | One sync message with a Dismiss button.                                                                                |
+| `SetupPanel.tsx`, `SyncHistory.tsx`                                                                                    | How to sync, the bookmark link, Import file, and the list of recent syncs.                                             |
+| `Footer.tsx`                                                                                                           | The disclaimer, the Background lights switch and the switches of the optional panels.                                  |
+| `Dashboard.tsx`                                                                                                        | Loads `/dashboard`, holds the page state and lays out every panel.                                                     |
+| `PlaylistTabs.tsx`                                                                                                     | Tabs for 1v1, 2v2 and 3v3 and a "More" select.                                                                         |
+| `Hero.tsx`, `BoostGauge.tsx`                                                                                           | The current rating, rank, gauge and headline.                                                                          |
+| `Tiles.tsx`, `CountUp.tsx`                                                                                             | The summary tiles and their counting numbers.                                                                          |
+| `ChartPanel.tsx`                                                                                                       | Chart controls and the state shared by the charts under it.                                                            |
+| `RatingChart.tsx`                                                                                                      | The main chart.                                                                                                        |
+| `IndicatorChart.tsx`                                                                                                   | The second chart under it.                                                                                             |
+| `CompareChart.tsx`                                                                                                     | 1v1, 2v2 and 3v3 on one chart.                                                                                         |
+| `ChartTooltip.tsx`                                                                                                     | The tooltip both charts share.                                                                                         |
+| `Navigator.tsx`, `TierShare.tsx`                                                                                       | The overview strip and the tier share bar under the main chart.                                                        |
+| `DayDrawer.tsx`                                                                                                        | The details of one day.                                                                                                |
+| `RecordsPanel.tsx`                                                                                                     | The five records.                                                                                                      |
+| `AchievementsPanel.tsx`                                                                                                | The achievements cabinet.                                                                                              |
+| `BossPanel.tsx`, `CharacterPanel.tsx`, `QuestsPanel.tsx`, `ExperiencePanel.tsx`, `PlayerCard.tsx`, `ReadingsPanel.tsx` | The optional panels: boss fights, the character sheet, weekly quests, experience, the player card and market readings. |
+| `Heatmap.tsx`                                                                                                          | The calendar of daily changes.                                                                                         |
+| `SeasonsPanel.tsx`                                                                                                     | Past seasons: `CareerArc.tsx`, `SeasonShelf.tsx` and `SeasonsTable.tsx`.                                               |
+| `PopulationPanel.tsx`                                                                                                  | Where you stand.                                                                                                       |
+| `PlaystylePanel.tsx`                                                                                                   | Playstyle.                                                                                                             |
+| `AllocationPanel.tsx`                                                                                                  | Where the time goes.                                                                                                   |
+| `LifetimeTiles.tsx`                                                                                                    | Lifetime totals.                                                                                                       |
+| `SessionReport.tsx`                                                                                                    | The session report card.                                                                                               |
+| `Ticker.tsx`                                                                                                           | The scrolling playlist ticker.                                                                                         |
+| `ShortcutsSheet.tsx`                                                                                                   | The keyboard shortcuts dialog.                                                                                         |
+| `RankBadge.tsx`, `BadgeGallery.tsx`                                                                                    | The rank badge, and a page showing every badge.                                                                        |
+| `theme/`                                                                                                               | `Panel`, `Button`, `Choice` and `tokens.css`.                                                                          |
 
 Logic, hooks and chart helpers (plain TypeScript, unit tested where there is arithmetic):
 
@@ -330,6 +333,7 @@ Logic, hooks and chart helpers (plain TypeScript, unit tested where there is ari
 | `achievementsLogic.ts`                                                      | The title, requirement, status and badge of each achievement.                                                                                |
 | `bossLogic.ts`, `characterLogic.ts`, `questsLogic.ts`, `experienceLogic.ts` | The words of each boss; the attribute names, class and bars of the character sheet; the words of each quest; the level line and season bars. |
 | `cardLogic.ts`, `cardPaint.ts`                                              | What the player card shows, as plain data; the canvas drawing of it.                                                                         |
+| `readingsLogic.ts`                                                          | The label, value and detail of each market reading.                                                                                          |
 | `careerLogic.ts`, `seasonsLogic.ts`                                         | The career arc layout; the text of the season table and lifetime tiles.                                                                      |
 | `populationLogic.ts`, `playstyleLogic.ts`                                   | The population curve; the radar and sparklines.                                                                                              |
 | `allocationLogic.ts`, `reportLogic.ts`                                      | The allocation bars and line; the text of the session report.                                                                                |
@@ -469,7 +473,7 @@ The Compare toggle, or the `C` key, swaps the main chart for `CompareChart`.
 
 ### Optional panels
 
-Boss fights, the character sheet, weekly quests, experience and the player card are shown unless switched off in the footer. `extras.ts` keeps the ids switched off in `localStorage` (the value `all` switches every one off) and is a small store: the footer writes it, and `Dashboard.tsx` reads it through `useExtras`, so a switch shows or hides its panel at once.
+Boss fights, the character sheet, weekly quests, experience, the player card and market readings are shown unless switched off in the footer. `extras.ts` keeps the ids switched off in `localStorage` (the value `all` switches every one off) and is a small store: the footer writes it, and `Dashboard.tsx` reads it through `useExtras`, so a switch shows or hides its panel at once.
 
 - **Boss fights.** `BossPanel.tsx` sits under the achievements and shows `bossFights` for the selected playlist: one boss per tier from the one above the first ranked point up to the one above the highest reached, highest first.
   - A boss falls on the first day a point sits in its tier or above, and stays fallen.
@@ -493,6 +497,10 @@ Boss fights, the character sheet, weekly quests, experience and the player card 
   - **Save image.** The button turns the canvas into a PNG and hands it to the browser as a download named after the playlist id. Nothing leaves the computer.
   - **Words.** The canvas has the `img` role and a label that says everything on the card.
   - **Gaps.** Without a character sheet the attributes read "—" and there is no class. The wins and losses are those of the series' results since the day the season began, so they can add up to fewer than the matches played.
+- **Market readings.** `MarketPanel` in `ReadingsPanel.tsx` sits under the achievements and reads the selected playlist's series as of its latest point.
+  - **Momentum.** Wilder's relative strength index over the last 14 changes between days played: 70 or more reads as stretched after a run up, 30 or less as stretched after a slide. It needs 15 days played.
+  - **Typical swing.** The mean size of a change over the last 30 days against the whole history: more than a quarter above reads "Wild", more than a fifth below "Calm". It needs 5 days played in those 30.
+  - **Support and resistance.** The 10-point band with the most days of time at rating below the current rating's band, and the one with the most above.
 
 ### Calendar
 

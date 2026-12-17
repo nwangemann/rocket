@@ -5,7 +5,7 @@ export const EXTRAS_OFF_KEY = 'rocket.extras.off';
 /** The stored value that switches every optional panel off, whatever panels there are. */
 export const ALL_OFF = 'all';
 
-export const EXTRAS = ['boss', 'character', 'quests', 'experience', 'card'] as const;
+export const EXTRAS = ['boss', 'character', 'quests', 'experience', 'card', 'market'] as const;
 export type Extra = (typeof EXTRAS)[number];
 
 export const EXTRA_LABELS: Record<Extra, string> = {
@@ -14,6 +14,7 @@ export const EXTRA_LABELS: Record<Extra, string> = {
   quests: 'Weekly quests',
   experience: 'Experience',
   card: 'Player card',
+  market: 'Market readings',
 };
 
 /** The panels shown for a stored value: all but those it lists, in the fixed order. */

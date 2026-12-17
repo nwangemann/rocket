@@ -75,3 +75,12 @@ test('the player card describes the playlist in words and saves as a picture', a
   await panel.getByRole('button', { name: 'Save image' }).click();
   expect((await download).suggestedFilename()).toBe('rocket-card-13.png');
 });
+
+test('market readings give momentum, swing, support and resistance', async ({ page }) => {
+  await page.goto('/?p=13');
+  const panel = page.getByRole('region', { name: 'Market readings' });
+  await expect(panel.locator('.reading')).toHaveCount(4);
+  await expect(panel.getByText('Momentum', { exact: true })).toBeVisible();
+  await expect(panel.getByText(/^±\d+ a day$/)).toBeVisible();
+  await expect(panel.getByText(/^\d+–\d+$/).first()).toBeVisible();
+});
