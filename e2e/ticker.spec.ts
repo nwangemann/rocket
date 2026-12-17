@@ -8,7 +8,9 @@ test('the ticker lists the playlists, selects one on click and stops by hover, f
   await expect(ticker).toBeVisible();
   const items = ticker.getByRole('button', { name: /^(1v1|2v2|3v3|Casual) [\d,]+/i });
   await expect(items).toHaveCount(4);
-  await expect(items.first()).toHaveAccessibleName(/^1v1 [\d,]+ (up|down) \d+$/i);
+  await expect(items.first()).toHaveAccessibleName(
+    /^1v1 [\d,]+ (up|down) \d+ \d+ (wins?|loss(es)?) in a row$/i,
+  );
   await expect(ticker.getByRole('button', { name: /^3v3 [\d,]+/i })).toHaveAttribute(
     'aria-current',
     'true',

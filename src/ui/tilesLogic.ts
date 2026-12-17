@@ -23,6 +23,18 @@ export type Tile = {
   badge?: { tierId: number; divisionId: number | null };
   /** How far the rating sits between this tier's floor and the next tier's, 0 to 1. */
   progress?: number | null;
+  /** `Top 20%`, from the latest sync's percentile; null when Tracker gave none. */
+  top?: string | null;
+  /** The current run of wins or losses; null when there is none. */
+  streak?: Streak | null;
+};
+
+export type Streak = {
+  /** `W3` or `L2`. */
+  text: string;
+  /** For screen readers: `3 wins in a row`. */
+  spoken: string;
+  tone: Tone;
 };
 
 export const PARTIAL_NOTE =
@@ -46,6 +58,25 @@ export function signed(value: number): string {
 
 export function toneOf(value: number): Tone {
   return value > 0 ? 'up' : value < 0 ? 'down' : 'neutral';
+}
+
+/** Tracker's percentile is the share of players below, so `Top X%` is the rest, at least 1. */
+export function topPercent(percentile: number | null): string | null {
+  if (percentile === null) return null;
+  return `Top ${Math.max(1, Math.round(100 - percentile))}%`;
+}
+
+/** A positive count is a run of wins, a negative one of losses; 0 or unknown is no streak. */
+export function streakOf(winStreak: number | null): Streak | null {
+  if (!winStreak) return null;
+  const count = Math.abs(winStreak);
+  const won = winStreak > 0;
+  const noun = won ? (count === 1 ? 'win' : 'wins') : count === 1 ? 'loss' : 'losses';
+  return {
+    text: `${won ? 'W' : 'L'}${count}`,
+    spoken: `${count} ${noun} in a row`,
+    tone: toneOf(winStreak),
+  };
 }
 
 /** `Diamond II, Division III`; the unranked tier has no division. */
@@ -80,6 +111,8 @@ export function buildTiles({ points, snapshot, peak }: TileInput): Tile[] {
       detail: rating === null ? null : rankText(tierId, divisionId),
       tone: 'neutral',
       partial: false,
+      top: topPercent(snapshot?.percentile ?? null),
+      streak: streakOf(snapshot?.winStreak ?? null),
       ...(rating !== null && tierId !== null
         ? {
             badge: { tierId, divisionId },

@@ -31,6 +31,17 @@ export function Hero({ tile }: { tile: Tile }) {
               {divisionPart ? <span className="hero-division">{divisionPart}</span> : null}
             </p>
           ) : null}
+          {tile.top || tile.streak ? (
+            <p className="hero-marks">
+              {tile.top ? <span className="hero-top">{tile.top}</span> : null}
+              {tile.streak ? (
+                <span className={`streak tone-${tile.streak.tone}`}>
+                  <span aria-hidden="true">{tile.streak.text}</span>
+                  <span className="sr-only">{tile.streak.spoken}</span>
+                </span>
+              ) : null}
+            </p>
+          ) : null}
         </div>
         {badge ? (
           <BoostGauge progress={tile.progress ?? null} nextTier={tierName(badge.tierId + 1)}>

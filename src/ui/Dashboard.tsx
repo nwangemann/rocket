@@ -142,6 +142,10 @@ export function Dashboard({ syncKey }: Props) {
       })),
     [data],
   );
+  const tickerSeries = named.toSorted(byOrder).map((s) => ({
+    ...s,
+    winStreak: data?.overview.playlists.find((p) => p.playlistId === s.id)?.winStreak ?? null,
+  }));
   const compareSeries = useMemo(
     () => named.filter((s) => (COMPARE_IDS as readonly number[]).includes(s.id)),
     [named],
@@ -150,11 +154,7 @@ export function Dashboard({ syncKey }: Props) {
 
   return (
     <>
-      <Ticker
-        items={tickerItems(named.toSorted(byOrder))}
-        selected={playlistId}
-        onSelect={select}
-      />
+      <Ticker items={tickerItems(tickerSeries)} selected={playlistId} onSelect={select} />
       <PlaylistTabs
         selected={playlistId}
         more={more}

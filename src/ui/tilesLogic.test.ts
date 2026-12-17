@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { OverviewSnapshot } from '../core/api/types.ts';
 import { WORKED } from '../core/analytics/fixture.ts';
-import { buildTiles, rankText, signed } from './tilesLogic.ts';
+import { buildTiles, rankText, signed, streakOf, topPercent } from './tilesLogic.ts';
 
 const snapshot: OverviewSnapshot = {
   playlistId: 13,
@@ -89,5 +89,22 @@ describe('buildTiles without enough data', () => {
   it('shows dashes everywhere for an empty series', () => {
     const tiles = buildTiles({ points: [], snapshot: null, peak: null });
     expect(tiles.map((t) => t.value)).toEqual(Array(7).fill('—'));
+  });
+});
+
+describe('topPercent', () => {
+  it('is the share not below, rounded and never under 1', () => {
+    expect(topPercent(80)).toBe('Top 20%');
+    expect(topPercent(99.9)).toBe('Top 1%');
+    expect(topPercent(null)).toBeNull();
+  });
+});
+
+describe('streakOf', () => {
+  it('names a run of wins or losses and shows none for zero or unknown', () => {
+    expect(streakOf(3)).toEqual({ text: 'W3', spoken: '3 wins in a row', tone: 'up' });
+    expect(streakOf(-2)).toEqual({ text: 'L2', spoken: '2 losses in a row', tone: 'down' });
+    expect(streakOf(0)).toBeNull();
+    expect(streakOf(null)).toBeNull();
   });
 });

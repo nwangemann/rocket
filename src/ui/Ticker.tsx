@@ -61,6 +61,14 @@ export function Ticker({ items, selected, onSelect }: Props) {
                         <span className="sr-only">{item.changeWord}</span>
                       </>
                     ) : null}
+                    {item.streak ? (
+                      <>
+                        <span className={`streak tone-${item.streak.tone}`} aria-hidden="true">
+                          {item.streak.text}
+                        </span>
+                        <span className="sr-only">{item.streak.spoken}</span>
+                      </>
+                    ) : null}
                   </button>
                 </li>
               );

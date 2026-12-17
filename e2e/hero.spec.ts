@@ -32,3 +32,12 @@ test('without reduced motion the numbers count up to their value', async ({ page
   ).toContainText('1058');
   await expect(page.getByRole('region', { name: '7-day change' })).toContainText(/[−+]\d+/);
 });
+
+test('the hero shows where the rating stands among players and the current streak', async ({
+  page,
+}) => {
+  await page.goto('/?p=13');
+  const hero = page.getByRole('region', { name: 'Current rating' });
+  await expect(hero.locator('.hero-top')).toHaveText(/^Top \d+%$/);
+  await expect(hero.locator('.streak')).toContainText(/[WL]\d+|in a row/);
+});

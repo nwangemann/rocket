@@ -2,7 +2,7 @@
 
 import type { DailyPoint } from '../core/analytics/types.ts';
 import { playlistName } from '../core/tracker/constants.ts';
-import { toneOf, type Tone } from './tilesLogic.ts';
+import { streakOf, toneOf, type Streak, type Tone } from './tilesLogic.ts';
 import { TAB_LABELS } from './playlistLogic.ts';
 
 export type TickerItem = {
@@ -19,15 +19,16 @@ export type TickerItem = {
   changeText: string;
   /** For screen readers, in place of the arrow: "up 12", "down 8", "no change", or nothing. */
   changeWord: string;
+  streak: Streak | null;
 };
 
 const ARROWS: Record<Tone, string> = { up: '▲', down: '▼', neutral: '●' };
 
 /** One item per playlist with a point, in the order given. */
 export function tickerItems(
-  series: readonly { id: number; points: readonly DailyPoint[] }[],
+  series: readonly { id: number; points: readonly DailyPoint[]; winStreak?: number | null }[],
 ): TickerItem[] {
-  return series.flatMap(({ id, points }) => {
+  return series.flatMap(({ id, points, winStreak = null }) => {
     const last = points.at(-1);
     if (!last) return [];
     const before = points.at(-2);
@@ -53,6 +54,7 @@ export function tickerItems(
         ratingText,
         changeText,
         changeWord,
+        streak: streakOf(winStreak),
       },
     ];
   });

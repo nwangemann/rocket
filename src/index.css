@@ -1031,6 +1031,34 @@ table.data-table th.num {
   font-size: 1.2rem;
 }
 
+.hero-marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.5rem 0 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.1rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* A run of wins or losses, `W3` or `L2`. */
+.streak {
+  padding: 0 0.45rem;
+  border: 1px solid currentcolor;
+  font-weight: 700;
+}
+
+.streak.tone-up {
+  color: var(--up);
+}
+
+.streak.tone-down {
+  color: var(--down);
+}
+
 /* Boost gauge: a 270 degree ring with the badge inside and the percentage in the open gap. */
 .gauge {
   position: relative;
