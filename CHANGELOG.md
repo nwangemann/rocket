@@ -44,3 +44,4 @@
 - The boost gauge says it is an estimate and gives both tier floors on hover and to screen readers, tier names on the chart stay clear of rank markers, and demo mode no longer reports its data as out of date.
 - Compare mode gives its values in a row above the plot instead of a tooltip over the lines, and the season shelf's arrows moved into the panel header, clear of the cards.
 - Recent match results from the `sessions` response: playlist, win or loss, season match count and rating, stored per match (also on a rebuild), with demo results for the last days.
+- Wins and losses between syncs, counted from match results, read from lifetime wins when only one playlist was played, or estimated from the rating change with a step per match calibrated from the player's own results.
