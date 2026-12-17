@@ -106,7 +106,7 @@ describe('wins and losses of a day', () => {
 });
 
 describe('lifetimeChanges', () => {
-  it('gives the rate over every sync since the previous day, two decimals apart', () => {
+  it('gives the rate over every sync since the previous day', () => {
     const rows = [
       row('2026-01-01', 100),
       row('2026-01-02', 104),

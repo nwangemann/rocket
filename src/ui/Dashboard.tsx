@@ -200,7 +200,6 @@ export function Dashboard({ syncKey, reportRequest = null, player = null }: Prop
   const series = data?.series.find((s) => s.playlistId === playlistId);
   const population = data?.populations.find((p) => p.playlistId === playlistId);
   const points = series?.points ?? NO_POINTS;
-  // The ticker shows every playlist with data; compare mode overlays the three main ones.
   const latestSync = data?.lifetime.at(-1)?.localDate ?? null;
   const allocationInput = useMemo(
     () =>
@@ -223,6 +222,7 @@ export function Dashboard({ syncKey, reportRequest = null, player = null }: Prop
       })),
     [data],
   );
+  // The ticker shows every playlist with data; compare mode overlays the three main ones.
   const tickerSeries = named.toSorted(byOrder).map((s) => ({
     ...s,
     winStreak: data?.overview.playlists.find((p) => p.playlistId === s.id)?.winStreak ?? null,

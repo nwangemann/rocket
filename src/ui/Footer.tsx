@@ -13,8 +13,8 @@ export function Footer() {
   return (
     <footer className="footer">
       <p>
-        Unofficial fan project, not affiliated with or endorsed by Psyonix or Epic Games. Rocket
-        League is their trademark. All artwork here is original.
+        Unofficial fan project, not affiliated with or endorsed by Psyonix, Epic Games or Tracker
+        Network. Rocket League is a trademark of Psyonix LLC. All artwork here is original.
       </p>
       <div className="footer-toggles">
         <button type="button" className="footer-toggle" aria-pressed={ambient} onClick={toggle}>

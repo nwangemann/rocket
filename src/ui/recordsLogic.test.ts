@@ -6,7 +6,7 @@ import { recordItems, viewAround } from './recordsLogic.ts';
 describe('recordItems (worked example)', () => {
   const items = recordItems(records(WORKED));
 
-  it('lists the five records with the numbers of the design', () => {
+  it('lists the five records of the worked example', () => {
     expect(items.map((i) => [i.id, i.value, i.date])).toEqual([
       ['best', '+18', '2026-01-14'],
       ['worst', '−18', '2026-01-08'],

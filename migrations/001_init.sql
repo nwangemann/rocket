@@ -2,7 +2,7 @@ CREATE TABLE sync (
   id INTEGER PRIMARY KEY,
   received_at TEXT NOT NULL,        -- server clock
   collected_at TEXT NOT NULL,       -- browser clock from the payload
-  local_date TEXT NOT NULL,         -- received_at in the Mac's time zone, YYYY-MM-DD
+  local_date TEXT NOT NULL,         -- received_at in the computer's time zone, YYYY-MM-DD
   collector_version INTEGER NOT NULL,
   via TEXT NOT NULL CHECK (via IN ('bookmarklet','file','demo','rebuild')),
   raw_dir TEXT,                     -- relative path under data/raw, null for demo

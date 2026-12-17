@@ -24,7 +24,7 @@ const row = (localDate: string, goals: number, matchesSince: number | null): Lif
 });
 
 describe('matchesBetween', () => {
-  it('adds up what each playlist played (the worked numbers)', () => {
+  it('adds up what each playlist played (worked example)', () => {
     const earlier = [playlist(13, 10), playlist(11, 5)];
     const later = [playlist(13, 14), playlist(11, 7)];
     expect(matchesBetween(earlier, later)).toBe(6);

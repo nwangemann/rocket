@@ -12,11 +12,23 @@ The first version.
 - A session report after each sync: per playlist the rating change, matches, wins and losses, rank change and streak, and the lifetime counts that moved. It can be reopened for any past sync.
 - A form guide in the hero: the last ten results as W and L pips.
 - Achievements: tiers reached, feats and lifetime counts, each with the day it was first earned, and the open ones with their progress.
-- Eleven optional panels, each with a switch in the footer: boss fights (each tier with the day it fell and the failed attempts before), a character sheet (the playstyle as six attributes from 1 to 20 and a class) weekly quests (a tier to reach, wins to collect and a rate to beat, set from the weeks before), experience (lifetime wins as a level, and the season's matches towards the next 50), a player card (the playlist as a trading card that saves as a picture) market readings (momentum, typical swing, support and resistance), splits (the best and worst weekday, and the day after a big day), rivalry (the gap between 2v2 and 3v3, and the playlist carrying the season), pace (the change a week, a range four weeks on and the way back to the peak), a season report card (a grade per playlist with its scoring rule) and a year in review (the change, the best and worst month, the longest rise and the tiers reached). Mood lights, also with a switch: the background lights lean blue after a week up and orange after a week down.
+- Eleven optional panels, each with a switch in the footer:
+  - Boss fights: each tier with the day it fell and the failed attempts before.
+  - A character sheet: the playstyle as six attributes from 1 to 20 and a class.
+  - Weekly quests: a tier to reach, wins to collect and a rate to beat, set from the weeks before.
+  - Experience: lifetime wins as a level, and the season's matches towards the next 50.
+  - A player card: the playlist as a trading card that saves as a picture.
+  - Market readings: momentum, typical swing, support and resistance.
+  - Splits: the best and worst weekday, and the day after a big day.
+  - Rivalry: the gap between 2v2 and 3v3, and the playlist carrying the season.
+  - Pace: the change a week, a range four weeks on and the way back to the peak.
+  - A season report card: a grade per playlist with its scoring rule.
+  - A year in review: the change, the best and worst month, the longest rise and the tiers reached.
+- Mood lights, also with a switch: the background lights lean blue after a week up and orange after a week down.
 - Records (best and worst day, longest rise, deepest drawdown and recovery, highest rating), each of which moves the chart to its day.
 - A calendar of the last 12 months, one hexagon per day, coloured by the day's change.
 - Seasons as a career chart over a shelf of cards, with a plain table behind a switch.
-- Where you stand: the playlist's players by tier and division, the player's place among them and at earlier syncs, and the share of players below.
+- Where you stand: the playlist's players by tier and division, the player's place among them and at earlier syncs, and the share of players below. It shows for the demo player only: the bookmark does not collect the player counts.
 - Playstyle: per-match rates and shooting %, the last 30 days against the long run, read from days when one ranked playlist was played.
 - Where the time goes: each ranked playlist's share of a season's matches beside its rating change.
 - Lifetime totals with a rate per match over the last 30 days.

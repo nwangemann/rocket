@@ -94,7 +94,7 @@ To look around without syncing anything, run the demo player instead: `npm run d
 
 ### Sync your ratings
 
-Tracker Network refuses scripts, so your ratings are collected in your own browser.
+Rocket itself requests nothing from Tracker Network. You open your own profile in your browser and click a bookmark there; it reads your profile and hands it to Rocket.
 
 1. Once: open Setup in the app and drag the **Rocket Sync** link to your bookmarks bar.
 2. Click **Sync** in the app. Your Tracker profile opens in the browser.
@@ -118,7 +118,7 @@ A message across the top says when a sync is waiting, is out of date or came bac
 - Choices such as a closed report, a dismissed message or the background lights switch are kept in the browser's local storage.
 - To remove everything, stop Rocket and delete the `data` folder.
 
-Ratings and match totals shown for a real player come from Tracker Network (rocketleague.tracker.network); see [data sources](docs/data-sources.md). This is an unofficial fan project, not affiliated with or endorsed by Psyonix, Epic Games or Tracker Network. Rocket League is their trademark; its ranks appear only as plain text names. The look (badges, icons, patterns) is original artwork and the fonts are open-licence.
+Ratings and match totals shown for a real player come from Tracker Network (rocketleague.tracker.network); see [data sources](docs/data-sources.md). This is an unofficial fan project, not affiliated with or endorsed by Psyonix, Epic Games or Tracker Network. Rocket League is a trademark of Psyonix LLC; its ranks appear only as plain text names. The look (badges, icons, patterns) is original artwork and the fonts are open-licence.
 
 ## Known limits
 

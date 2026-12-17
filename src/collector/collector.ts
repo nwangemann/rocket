@@ -1,11 +1,15 @@
-// The bookmarklet's logic. It imports nothing from outside this
-// folder and touches no global: everything it needs comes in through `CollectEnv`, so it is
-// unit-tested with a fake `fetch`.
+// The bookmarklet's logic. It imports nothing from outside this folder and touches no global:
+// everything it needs comes in through `CollectEnv`, so it is unit-tested with a fake `fetch`.
 
 /** Bumped (with the server's minimum) when old bookmarks must be replaced. */
 export const COLLECTOR_VERSION = 1;
 
+/**
+ * Where the responses are read from. The bookmarklet runs only on the player's click, in their own
+ * tab, for the profile that is open there.
+ */
 const TRACKER_API = 'https://api.tracker.gg/api';
+/** A pause between past-season requests, so a first sync does not send them all at once. */
 const SEASON_GAP_MS = 300;
 
 export type FetchResponse = {

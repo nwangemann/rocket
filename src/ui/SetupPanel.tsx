@@ -52,7 +52,7 @@ export function SetupPanel({ onImport, syncKey, onReport }: Props) {
             Rocket Sync
           </a>
         </li>
-        <li>Click Sync here. Tracker opens in your browser.</li>
+        <li>Click Sync here. Your profile on Tracker Network opens in your browser.</li>
         <li>On that page, click the Rocket Sync bookmark. This page picks up the result.</li>
       </ol>
       <p>

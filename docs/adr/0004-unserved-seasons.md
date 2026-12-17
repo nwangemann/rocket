@@ -5,9 +5,9 @@
 
 ## Context
 
-On a first sync the bookmarklet asks Tracker for every past season the database lacks, one request every 300 ms. On the live site, the oldest seasons answer with an empty list, but a run of later past seasons fails in the browser with a network error, every time and on repeated syncs, while the profile, history and match requests of the same sync succeed. Those seasons hold data for the player (the all-time peak names one of them), so Tracker withholds them from the page rather than having nothing to show.
+On a first sync the bookmarklet asks Tracker for every past season the database lacks, one request every 300 ms. On the live site, the oldest seasons answer with an empty list, but a run of later past seasons fails in the browser with a network error, every time and on repeated syncs, while the profile, history and match requests of the same sync succeed. Those seasons hold data for the player (the all-time peak names one of them), so the failure is not an empty season.
 
-Before this decision, every sync asked for those seasons again and warned that they could not be read, so the warning never cleared and each sync sent a burst of requests that could not succeed.
+Before this decision, every sync asked for those seasons again and warned that they could not be read, so the warning never cleared and each sync repeated requests that could not succeed.
 
 ## Decision
 

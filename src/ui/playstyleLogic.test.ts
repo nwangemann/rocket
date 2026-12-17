@@ -33,7 +33,7 @@ describe('text', () => {
   });
 
   it('says how many days there are so far', () => {
-    expect(needsLine(10)).toBe('Needs 20 days when only one playlist was played (10 so far).');
+    expect(needsLine(10)).toBe('Needs 20 days on which only one playlist was played (10 so far).');
   });
 });
 

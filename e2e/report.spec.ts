@@ -21,7 +21,7 @@ test('the session report closes, stays closed after a reload and reopens from th
   await expect(card.getByRole('heading', { name: 'Since the sync before' })).toBeVisible();
   await expect(card.locator('.report-playlists li').first()).toBeVisible();
 
-  await card.getByRole('button', { name: 'Close the session report' }).click();
+  await card.getByRole('button', { name: 'Close this report' }).click();
   await expect(card).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('rocket.report.dismissed'))).not.toBeNull();
 
@@ -45,12 +45,12 @@ test('the session report closes, stays closed after a reload and reopens from th
   await latest.press('Enter');
   await expect(card).toBeVisible();
   await page.keyboard.press('Tab');
-  await expect(card.getByRole('button', { name: 'Close the session report' })).toBeFocused();
+  await expect(card.getByRole('button', { name: 'Close this report' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(card).toHaveCount(0);
   await expect(latest).toBeFocused();
 
-  // A sync with no report (the first one, or one where nothing came back) says so.
+  // A sync with no report (the first one, or one that brought no data) says so.
   await page.route('**/api/report?*', (route) => route.fulfill({ json: null }));
   await reportButtons.last().click();
   await expect(card.getByText('No report for this sync')).toBeVisible();

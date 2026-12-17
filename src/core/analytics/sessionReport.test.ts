@@ -150,7 +150,7 @@ describe('sessionReport', () => {
     });
   });
 
-  it('compares the lifetime rate with the 30-day rate (the worked numbers)', () => {
+  it('compares the lifetime rate with the 30-day rate (worked example)', () => {
     const before = sync(1, [snap(13, 10, 1000), snap(11, 5, 900)], lifetime(100, 100));
     const after = sync(2, [snap(13, 14, 1018), snap(11, 7, 896)], lifetime(104, 109));
     const goals = report(before, after).lifetime.find((l) => l.stat === 'goals');

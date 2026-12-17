@@ -72,9 +72,9 @@ type Props = {
   events: readonly RankEvent[];
   /** Called with the chart once it exists, and with null when it is removed. */
   onChart?: (chart: IChartApi | null) => void;
-  /** The day under the shared crosshair; set from the other chart, drawn here. */
   /** Lets the panel ask where on the chart a day's rating is drawn. */
   handle?: Ref<RatingChartHandle>;
+  /** The day under the shared crosshair; set from the other chart, drawn here. */
   hover: Hover | null;
   onHover: (hover: Hover | null) => void;
   /** A click on a point or a candle: the day under it. */

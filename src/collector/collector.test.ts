@@ -163,7 +163,7 @@ describe('collect', () => {
   });
 
   it('downloads the same payload when the POST fails', async () => {
-    for (const reply of [{ throws: 'blocked by CSP' }, { status: 409 }, { status: 500 }]) {
+    for (const reply of [{ throws: 'Failed to fetch' }, { status: 409 }, { status: 500 }]) {
       const { env, calls, downloads } = setup(happy({ [`${API}/ingest`]: reply }));
       const result = await collect(env);
       expect(result.status).toBe('downloaded');

@@ -60,5 +60,5 @@ export function characterView(sheet: CharacterSheet): CharacterView {
 /** The line shown instead of the sheet while there is too little to read it from. */
 export function characterNeeds(profile: Playstyle): string {
   if (!profile.enough) return needsLine(profile.intervals);
-  return `Needs ${PLAYSTYLE_RECENT_MIN} days in the last ${RECENT_DAYS} when only one playlist was played (${profile.recent.intervals} so far).`;
+  return `Needs ${PLAYSTYLE_RECENT_MIN} days in the last ${RECENT_DAYS} on which only one playlist was played (${profile.recent.intervals} so far).`;
 }

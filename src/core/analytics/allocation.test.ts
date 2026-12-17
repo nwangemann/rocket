@@ -6,7 +6,7 @@ const MARKERS = [
   { season: 25, date: '2026-01-01' },
 ];
 
-/** The worked numbers: season 25 is current, 3v3 60 matches +45, 2v2 30 −12, 1v1 10 +6. */
+/** The worked example: season 25 is current, 3v3 60 matches +45, 2v2 30 −12, 1v1 10 +6. */
 const WORKED: AllocationInput = {
   snapshots: [
     { playlistId: 13, season: 25, matchesPlayed: 60 },

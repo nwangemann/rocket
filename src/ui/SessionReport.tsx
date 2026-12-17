@@ -54,7 +54,7 @@ export function SessionReport({ report, takeFocus, onClose }: Props) {
         <h2 id={titleId} ref={title} tabIndex={-1}>
           Since the sync before
         </h2>
-        <Button onClick={onClose} aria-label="Close the session report">
+        <Button onClick={onClose} aria-label="Close this report">
           Close
         </Button>
       </div>
@@ -98,7 +98,7 @@ export function SessionReport({ report, takeFocus, onClose }: Props) {
         </>
       ) : (
         <p className="report-empty">
-          No report for this sync: it is the first one, or nothing came back.
+          No report for this sync: it is the first one, or it brought no data.
         </p>
       )}
     </Panel>

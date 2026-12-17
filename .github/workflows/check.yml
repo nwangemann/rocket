@@ -1,6 +1,6 @@
 name: check
 
-# Also callable from another workflow, which passes the commit to check as `ref`.
+# Can also be called from another workflow, which passes the commit to check as `ref`.
 on:
   pull_request:
   push:

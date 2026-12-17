@@ -118,7 +118,7 @@ describe('paceReadings', () => {
   });
 
   it('gives the pace, the range four weeks on and the weeks back to the peak', () => {
-    // Up 2 a day for 60 days to 1120, a drop of 30, then up 1 a day for 30 days to 1120 − 30 + 30.
+    // Up 2 a day for 60 days to 1120, a drop of 40 to 1080, then up 1 a day for 30 days to 1110.
     const up = Array.from({ length: 61 }, (_, i) => 1000 + 2 * i);
     const back = Array.from({ length: 31 }, (_, i) => 1080 + i);
     expect(paceReadings(series([...up, ...back])).map((r) => [r.value, r.detail])).toEqual([

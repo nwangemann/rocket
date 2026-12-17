@@ -70,7 +70,7 @@ describe('cleanWins', () => {
 });
 
 describe('stepOf', () => {
-  it('is the median of d / (2w - n) over intervals with known wins (the worked numbers)', () => {
+  it('is the median of d / (2w - n) over intervals with known wins (worked example)', () => {
     const known = [
       { matches: 5, change: 27, wins: 4 }, // 9
       { matches: 4, change: -14, wins: 1 }, // 7
@@ -113,7 +113,7 @@ describe('stepOf', () => {
 describe('intervalResult', () => {
   const step = 9;
 
-  it('estimates from the change (the worked numbers)', () => {
+  it('estimates from the change (worked example)', () => {
     expect(intervalResult(interval(6, 18), [], step)).toEqual({
       wins: 4,
       losses: 2,
@@ -167,7 +167,7 @@ describe('intervalResult', () => {
     });
   });
 
-  it('estimates the rest of a partly covered interval from the residual (the worked numbers)', () => {
+  it('estimates the rest of a partly covered interval from the residual (worked example)', () => {
     const matches = stored(10, ['win', 'win']);
     expect(intervalResult(interval(6, 18), matches, step)).toEqual({
       wins: 4,

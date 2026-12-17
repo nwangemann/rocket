@@ -8,7 +8,7 @@ const grouped = new Intl.NumberFormat('en-US');
 /** A bar's length in percent, with a sliver at zero so the track never looks broken. */
 export const barPercent = (progress: number) => Math.max(1, Math.round(progress * 100));
 
-/** `2,345 lifetime wins · 55 of 220 to level 23`. */
+/** `2,345 lifetime wins · 35 of 220 to level 23`. */
 export function levelLine(wins: number, level: Level): string {
   return `${grouped.format(wins)} lifetime wins · ${level.into} of ${level.needed} to level ${level.level + 1}`;
 }

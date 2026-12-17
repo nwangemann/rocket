@@ -10,7 +10,7 @@ import {
 } from './constants.ts';
 
 describe('playlists', () => {
-  it('names the playlists of the design', () => {
+  it('names the known playlists', () => {
     expect(PLAYLIST_NAMES[0]).toBe('Casual');
     expect(PLAYLIST_NAMES[10]).toBe('Ranked Duel 1v1');
     expect(PLAYLIST_NAMES[11]).toBe('Ranked Doubles 2v2');

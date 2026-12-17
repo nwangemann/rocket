@@ -24,7 +24,7 @@ const report = (extra: Partial<SessionReport> = {}): SessionReport => ({
 });
 
 describe('lifetimeLine', () => {
-  it('reads the worked numbers', () => {
+  it('reads a worked example', () => {
     expect(lifetimeLine(line({}))).toBe('9 goals in 6 matches, 1.5 a match, above your 1.1');
   });
 

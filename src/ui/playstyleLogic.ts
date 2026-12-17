@@ -23,7 +23,7 @@ export const AXIS_LABELS: Record<PlaystyleAxis, string> = {
 
 /** The line shown instead of the profile below the minimum. */
 export function needsLine(intervals: number): string {
-  return `Needs ${PLAYSTYLE_MIN} days when only one playlist was played (${intervals} so far).`;
+  return `Needs ${PLAYSTYLE_MIN} days on which only one playlist was played (${intervals} so far).`;
 }
 
 /** A rate: shooting as a whole percentage, the others per match with two decimals. */

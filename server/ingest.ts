@@ -23,7 +23,10 @@ export type IngestPayload = {
     history?: any;
     sessions?: any;
     seasons?: Record<string, any>;
-    /** Collector version 2: one response per ranked playlist, keyed by playlist id. */
+    /**
+     * One response per ranked playlist, keyed by playlist id. The bookmarklet (version 1) does not
+     * send it; demo syncs carry it as version 2.
+     */
     distribution?: Record<string, any>;
   };
 };

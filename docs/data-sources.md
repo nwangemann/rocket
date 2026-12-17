@@ -2,9 +2,9 @@
 
 ## Tracker Network
 
-Rating history comes from Tracker Network's Rocket League profile for the player named in `.env`. Tracker Network sits behind bot protection and refuses scripts, so the project does not request it from Node or from an automated browser. A bookmarklet runs in the player's own browser on their own Tracker page and sends the responses to the local server. The response shapes the code reads are in `fixtures/tracker/`, with synthetic values.
+Rating history comes from Tracker Network's Rocket League profile for the player named in `.env`. Tracker Network does not allow automated access, and the project makes none: nothing is requested from Node or from an automated browser, and nothing runs on a schedule or in the background. The player opens their own profile page and clicks a bookmarklet. On that click it requests the profile, the daily history, the recent matches and the past seasons the database lacks from Tracker's API in that tab, and sends the responses to the local server. The response shapes the code reads are in `fixtures/tracker/`, with synthetic values.
 
-The app is not affiliated with or endorsed by Tracker Network or Psyonix.
+The app is not affiliated with or endorsed by Tracker Network, Psyonix or Epic Games.
 
 ### Responses the parsers read
 

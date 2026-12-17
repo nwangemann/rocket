@@ -156,7 +156,7 @@ The modules with rules a reader needs:
 
 - `generate.ts` is the pure generator; `server/seed.ts` writes its rows into the database.
 - Match results cover every match of the last 10 days and the last match per playlist of the active day before them, as the sessions response reaches only the latest play.
-- The last 30 demo syncs are collector version 2 and carry a distribution per ranked playlist: a bell curve over the synthetic ladder that grows a little with each sync.
+- The last 30 demo syncs are marked collector version 2, a version only the demo generator writes (the bookmarklet is version 1 and collects no distribution), and carry a distribution per ranked playlist: a bell curve over the synthetic ladder that grows a little with each sync.
 - Each demo snapshot's percentile is the share of that curve below its tier and division, so the hero's `Top X%` and the Where you stand panel agree.
 - At a demo start the rows are seeded into an empty database, and seeded again when the database's `user_version` is not the generator's `DEMO_DATA_VERSION`.
 
@@ -360,7 +360,7 @@ Logic, hooks and chart helpers (plain TypeScript, unit tested where there is ari
 
 `Dashboard.tsx` reads `/dashboard` in one request per sync through `useLoad`, so a change of playlist needs no request.
 
-- **Order on the page.** Session report, ticker, playlist tabs, hero and tiles, charts, records, calendar, seasons, then four panels outside the playlist's tab panel: Where you stand, Playstyle, Where the time goes and Lifetime.
+- **Order on the page.** Session report, ticker, playlist tabs, hero and tiles, charts, records, achievements, calendar, seasons, then four panels outside the playlist's tab panel: Where you stand, Playstyle, Where the time goes and Lifetime. The optional panels sit among these, each where its entry under Optional panels says.
 - **Playlist.** `PlaylistTabs` is a tablist for 1v1, 2v2 and 3v3 with arrow-key movement, plus a "More" select for other playlists that have data. The choice is kept in the address as `?p=<id>`; 3v3, the default, leaves it out.
 - **State that survives a change of playlist.** The chart type, compare mode, the indicator choice, the Time at rating toggle and the seasons Table toggle live in `Dashboard`.
 - **Keyboard shortcuts.** `1`, `2`, `3` select 1v1, 2v2, 3v3. `L`, `W`, `M` pick line, weekly or monthly candles and leave compare mode. `C` toggles compare. `?` or the Keys button opens the shortcuts list, a modal dialog that returns focus to what had it. Keys are ignored with a modifier, in text fields and while a dialog is open.
