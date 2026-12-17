@@ -1,0 +1,43 @@
+import { expect, test } from '@playwright/test';
+
+test('the optional panels are off until switched on in the footer, and the choice is kept', async ({
+  page,
+}) => {
+  await page.goto('/?p=13');
+  const boss = page.getByRole('region', { name: 'Boss fights' });
+  const sheet = page.getByRole('region', { name: 'Character sheet' });
+  await expect(page.getByRole('region', { name: 'Achievements' })).toBeVisible();
+  await expect(boss).toHaveCount(0);
+  await expect(sheet).toHaveCount(0);
+
+  const bossSwitch = page.getByRole('button', { name: 'Boss fights' });
+  const sheetSwitch = page.getByRole('button', { name: 'Character sheet' });
+  await expect(bossSwitch).toHaveAttribute('aria-pressed', 'false');
+  await bossSwitch.click();
+  await sheetSwitch.click();
+  await expect(boss.getByText(/^\d+ of \d+ beaten$/)).toBeVisible();
+  await expect(sheet.getByText('Striker', { exact: true })).toBeVisible();
+  await expect(sheet.locator('.attribute')).toHaveCount(6);
+
+  await page.reload();
+  await expect(bossSwitch).toHaveAttribute('aria-pressed', 'true');
+  await expect(boss).toBeVisible();
+  await sheetSwitch.click();
+  await expect(sheet).toHaveCount(0);
+});
+
+test('a fallen boss says when and after how many attempts, and moves the chart', async ({
+  page,
+}) => {
+  await page.goto('/?p=13');
+  await page.getByRole('button', { name: 'Boss fights' }).click();
+  const boss = page.getByRole('region', { name: 'Boss fights' });
+  await expect(boss.locator('.mark-locked')).toContainText('Not beaten:');
+  const fallen = boss.getByRole('button', { name: /Diamond I\b.*Beaten: Fell on \d+ \w+ 2026/ });
+  await expect(fallen).toContainText(/First try|After \d+ failed attempts?/);
+  await fallen.click();
+  await expect(page.getByRole('button', { name: '3M', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+});

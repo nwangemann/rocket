@@ -53,6 +53,13 @@ Up is blue and down is orange everywhere.
 - **Where the time goes.** For any season, each ranked playlist's share of the matches beside its rating change.
 - **Lifetime totals.** Wins, goals, assists, saves, shots, MVPs and goals per shot, each with its rate per match over the last 30 days.
 
+**Optional panels**
+
+Two more panels are off until you switch them on at the foot of the page. The choice is remembered.
+
+- **Boss fights.** Each tier is a boss: the day it fell, and how many times you reached Division IV of the tier below and dropped back first.
+- **Character sheet.** Your playstyle as six attributes from 1 to 20 (Striker, Playmaker, Keeper, Volume, Clutch, Accuracy), the last 30 days against your own long run, with a class named after the two strongest.
+
 A day runs until 4 in the morning, so a session that goes past midnight counts to the evening it started. Days without a played match have no point but keep their place on the charts; nothing is filled in.
 
 ### Keyboard and motion

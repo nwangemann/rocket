@@ -13,6 +13,9 @@ import { Ticker } from './Ticker.tsx';
 import { tickerItems } from './tickerLogic.ts';
 import { Heatmap } from './Heatmap.tsx';
 import { AchievementsPanel } from './AchievementsPanel.tsx';
+import { BossPanel } from './BossPanel.tsx';
+import { CharacterPanel } from './CharacterPanel.tsx';
+import { useExtras } from './useExtras.ts';
 import { AllocationPanel } from './AllocationPanel.tsx';
 import { PlaystylePanel } from './PlaystylePanel.tsx';
 import { PopulationPanel } from './PopulationPanel.tsx';
@@ -177,6 +180,7 @@ export function Dashboard({ syncKey, reportRequest = null }: Props) {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
+  const extras = useExtras();
   const loaded = useLoad(syncKey, getDashboard);
   const data = loaded.state === 'ready' ? loaded.data : null;
   const series = data?.series.find((s) => s.playlistId === playlistId);
@@ -295,6 +299,13 @@ export function Dashboard({ syncKey, reportRequest = null }: Props) {
               lifetime={data.lifetime}
               onGo={(date) => setGoTo((prev) => ({ date, n: (prev?.n ?? 0) + 1 }))}
             />
+            {extras.includes('boss') ? (
+              <BossPanel
+                playlistName={playlistName(playlistId)}
+                points={points}
+                onGo={(date) => setGoTo((prev) => ({ date, n: (prev?.n ?? 0) + 1 }))}
+              />
+            ) : null}
             <Heatmap
               playlistName={playlistName(playlistId)}
               points={points}
@@ -330,6 +341,9 @@ export function Dashboard({ syncKey, reportRequest = null }: Props) {
       {sheet ? <ShortcutsSheet onClose={() => setSheet(false)} /> : null}
       {population ? <PopulationPanel population={population} /> : null}
       {data && latestSync ? <PlaystylePanel clean={data.clean} asOf={latestSync} /> : null}
+      {data && latestSync && extras.includes('character') ? (
+        <CharacterPanel clean={data.clean} asOf={latestSync} />
+      ) : null}
       {data && allocationInput ? (
         <AllocationPanel input={allocationInput} current={currentSeason(data.overview.playlists)} />
       ) : null}
