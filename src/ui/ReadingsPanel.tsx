@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
 import type { RatingPoint } from '../core/analytics/types.ts';
+import { seasonLabel } from '../core/tracker/constants.ts';
 import {
   marketReadings,
   paceReadings,
+  reportReadings,
   rivalryReadings,
   splitReadings,
   type Reading,
@@ -10,7 +12,7 @@ import {
 import { Panel } from './theme/Panel.tsx';
 
 type Props = {
-  /** The panel's id, as in its switch: `market`, `splits`, `rivalry`, `pace`. */
+  /** The panel's id, as in its switch: `market`, `splits`, `rivalry`, `pace`, `report`. */
   id: string;
   title: string;
   note: string;
@@ -111,6 +113,26 @@ export function PacePanel({
       id="pace"
       title="Pace and projection"
       note={`Where ${playlistName} is heading if the past is a guide: the pace of the last 30 days, and the range your own past four-week stretches would give from here. A projection, not a promise.`}
+      readings={readings}
+    />
+  );
+}
+
+/** The season report card, an optional panel: a grade for each playlist played this season. */
+export function ReportCardPanel({
+  rows,
+  season,
+}: {
+  rows: Parameters<typeof reportReadings>[0];
+  /** The current season; null when not known. */
+  season: number | null;
+}) {
+  const readings = useMemo(() => reportReadings(rows, season), [rows, season]);
+  return (
+    <ReadingsPanel
+      id="report"
+      title="Season report card"
+      note={`${season === null ? 'The season' : seasonLabel(season)} so far, graded from a score out of 100: 50 to start, a point for every 4 of rating gained or lost on the season before (30 at most either way), a point for every 20 matches (10 at most), and 10 for standing within 10 of the season's peak or 5 within 30. A is 85 or more, B 70, C 55, D 40.`}
       readings={readings}
     />
   );

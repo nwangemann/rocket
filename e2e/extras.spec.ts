@@ -114,3 +114,12 @@ test('pace gives the change a week, a range four weeks on and the way to the pea
   await expect(panel.getByText(/^\d+–\d+$/)).toBeVisible();
   await expect(panel.getByText(/reached on \d+ \w+ \d{4}$/)).toBeVisible();
 });
+
+test('the season report card grades each playlist and states the rule', async ({ page }) => {
+  await page.goto('/');
+  const panel = page.getByRole('region', { name: 'Season report card' });
+  await expect(panel.getByText(/graded from a score out of 100/)).toBeVisible();
+  const standard = panel.locator('.reading').filter({ hasText: 'Ranked Standard 3v3' });
+  await expect(standard.locator('.reading-value')).toHaveText(/^[A-E]$/);
+  await expect(standard.locator('.reading-detail')).toHaveText(/\d+ matches · score \d+$/);
+});

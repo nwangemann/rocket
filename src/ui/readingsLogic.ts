@@ -20,6 +20,7 @@ import {
   peakOf,
   weeksTo,
 } from '../core/analytics/pace.ts';
+import { reportCard } from '../core/analytics/reportCard.ts';
 import { changeSince, rivalry, RIVALRY_DAYS } from '../core/analytics/rivalry.ts';
 import {
   afterBigDays,
@@ -267,4 +268,30 @@ export function paceReadings(points: readonly RatingPoint[]): Reading[] {
             detail: `At this pace. The peak is ${top}`,
           },
   ];
+}
+
+type SeasonRow = Parameters<typeof reportCard>[0][number];
+
+/** Main playlists first, then the others by id. */
+function order(id: number): number {
+  const at = MAIN_PLAYLIST_IDS.indexOf(id);
+  return at === -1 ? 100 + id : at;
+}
+
+/** The report card of a season: a grade for each playlist with matches in it, main playlists first. */
+export function reportReadings(rows: readonly SeasonRow[], season: number | null): Reading[] {
+  if (season === null) return [];
+  return reportCard(rows, season)
+    .toSorted((a, b) => order(a.playlistId) - order(b.playlistId))
+    .map((line) => ({
+      id: `p${line.playlistId}`,
+      label: playlistName(line.playlistId),
+      value: line.grade,
+      detail: [
+        line.change === null ? 'No season before' : `${signed(line.change)} on the season before`,
+        ...(line.peak === null ? [] : [`peak ${line.peak}`]),
+        `${line.matches ?? 0} match${line.matches === 1 ? '' : 'es'}`,
+        `score ${line.score}`,
+      ].join(' · '),
+    }));
 }

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from '../core/analytics/dates.ts';
-import { marketReadings, paceReadings, rivalryReadings, splitReadings } from './readingsLogic.ts';
+import {
+  marketReadings,
+  paceReadings,
+  reportReadings,
+  rivalryReadings,
+  splitReadings,
+} from './readingsLogic.ts';
 
 const series = (ratings: readonly number[]) =>
   ratings.map((rating, i) => ({ date: addDays('2026-01-05', i), rating }));
@@ -128,5 +134,40 @@ describe('paceReadings', () => {
       value: '—',
       detail: 'Not at this pace. The peak is 1120, reached on 6 Mar 2026',
     });
+  });
+});
+
+const row = (
+  season: number,
+  playlistId: number,
+  rating: number,
+  matches: number,
+  peak = rating,
+) => ({
+  season,
+  playlistId,
+  rating,
+  matchesPlayed: matches,
+  seasonPeak: peak,
+});
+
+describe('reportReadings', () => {
+  it('has nothing without a season', () => {
+    expect(reportReadings([row(20, 13, 1000, 50)], null)).toEqual([]);
+  });
+
+  it('grades each playlist played in the season, main playlists first', () => {
+    const rows = [
+      row(19, 13, 1000, 300),
+      row(20, 28, 700, 1),
+      row(20, 13, 1080, 200, 1085),
+      row(20, 11, 900, 0),
+      row(20, 10, 800, 40, 900),
+    ];
+    expect(reportReadings(rows, 20).map((r) => [r.label, r.value, r.detail])).toEqual([
+      ['Ranked Duel 1v1', 'D', 'No season before · peak 900 · 40 matches · score 52'],
+      ['Ranked Standard 3v3', 'A', '+80 on the season before · peak 1085 · 200 matches · score 90'],
+      ['Rumble', 'C', 'No season before · peak 700 · 1 match · score 60'],
+    ]);
   });
 });
