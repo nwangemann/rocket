@@ -580,6 +580,32 @@ input[type='file']::file-selector-button {
   color: var(--down);
 }
 
+.tile-rate {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tile-rate.tone-up {
+  color: var(--up);
+}
+
+.tile-rate.tone-down {
+  color: var(--down);
+}
+
+.lifetime-note,
+.drawer-note {
+  margin: -0.25rem 0 0.75rem;
+  font-size: 0.85rem;
+}
+
+.lifetime-note {
+  color: var(--text-dim);
+}
+
 .tile-detail {
   margin: 0;
   color: var(--text-dim);
@@ -1368,6 +1394,12 @@ table.data-table th.num {
   font-size: 0.75rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+.drawer-stat-rate {
+  color: var(--text-dim);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .drawer-stat-value {

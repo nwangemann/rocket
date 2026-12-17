@@ -235,7 +235,7 @@ export function Dashboard({ syncKey }: Props) {
       </div>
       {sheet ? <ShortcutsSheet onClose={() => setSheet(false)} /> : null}
       {data?.overview.lifetime ? (
-        <LifetimeTiles tiles={lifetimeTiles(data.overview.lifetime)} />
+        <LifetimeTiles tiles={lifetimeTiles(data.overview.lifetime, data.lifetime)} />
       ) : null}
     </>
   );

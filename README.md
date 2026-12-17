@@ -20,10 +20,10 @@ It runs on your own computer and nothing leaves it. It holds no data about anyon
 - **Rating chart** with range buttons (1M, 3M, 6M, 1Y, All), line, weekly candles or monthly candles, 7 and 30 point moving averages, Bollinger bands, tier floors (the lowest rating seen in each tier, estimated from your own history), season markers, rank-up, rank-down and new-high markers, and a band along the bottom coloured by tier over time. A navigator strip under it sets the visible range by dragging.
 - **Compare** (button or the C key) overlays 1v1, 2v2 and 3v3 as change since the start of the visible range.
 - **Drawdown chart** under it: how far the rating is below its highest point so far. It follows the main chart's range and shares one crosshair and tooltip with it.
-- **Day panel**: click a point or a calendar cell for that day's rating, rank, change, matches and lifetime changes, with previous and next day.
+- **Day panel**: click a point or a calendar cell for that day's rating, rank, change, matches and lifetime changes (also per match), with previous and next day.
 - **Records**: best and worst day, longest rise, deepest drawdown and how long recovery took, highest rating. Each moves the chart to its day.
 - **Calendar**: one hexagon per day for the last 12 months, coloured by that day's change.
-- **Seasons** as a career chart (final rating, peak and matches of every season) over a shelf of cards for the selected playlist (a Table switch gives the plain table) and **lifetime totals** (wins, goals, assists, saves, shots, MVPs, goals per shot).
+- **Seasons** as a career chart (final rating, peak and matches of every season) over a shelf of cards for the selected playlist (a Table switch gives the plain table) and **lifetime totals** (wins, goals, assists, saves, shots, MVPs, goals per shot), each count with its rate per match over the last 30 days.
 
 A day runs until 4 in the morning, so a session that goes past midnight counts to the evening it started. Days without a played match have no point but keep their place on the charts; nothing is filled in. "Active days" means days with a point, not calendar days.
 

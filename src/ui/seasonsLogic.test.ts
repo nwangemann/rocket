@@ -41,7 +41,45 @@ describe('seasonRows', () => {
   });
 });
 
+const at = (localDate: string, goals: number, matchesSince: number | null) => ({
+  localDate,
+  wins: null,
+  goals,
+  assists: null,
+  saves: null,
+  shots: null,
+  mvps: null,
+  matchesSince,
+});
 describe('lifetime', () => {
+  it('puts the 30-day rate and arrow under the counts that have one', () => {
+    const rows = [
+      at('2026-01-01', 100, null),
+      at('2026-01-31', 110, 10),
+      at('2026-03-02', 130, 10),
+    ];
+    const totals = {
+      wins: 5,
+      goals: 130,
+      assists: 1,
+      saves: 1,
+      shots: 300,
+      mvps: 1,
+      score: 1,
+      rewardLevel: null,
+      rewardWins: null,
+    };
+    const tiles = lifetimeTiles(totals, rows);
+    expect(tiles.find((t) => t.id === 'goals')?.trend).toEqual({
+      rate: '2.0',
+      direction: 'up',
+      spoken: '2.0 per counted match in the last 30 days, up from 1.0 in the 30 before',
+    });
+    expect(tiles.find((t) => t.id === 'wins')?.trend).toBeNull();
+    expect(tiles.find((t) => t.id === 'rate')?.trend).toBeNull();
+    expect(lifetimeTiles(totals).every((t) => t.trend === null)).toBe(true);
+  });
+
   it('formats the goal rate with one decimal', () => {
     expect(goalRate(25, 100)).toBe('25.0%');
     expect(goalRate(1, 3)).toBe('33.3%');

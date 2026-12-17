@@ -70,6 +70,15 @@ describe('matches since the previous sync point', () => {
 });
 
 describe('lifetimeChanges', () => {
+  it('gives the rate over every sync since the previous day, two decimals apart', () => {
+    const rows = [
+      row('2026-01-01', 100),
+      row('2026-01-02', 104),
+      { ...row('2026-01-02', 109), matchesSince: 4 },
+    ];
+    expect(lifetimeChanges(rows, '2026-01-02')?.[0]).toMatchObject({ change: 9, rate: 1.5 });
+  });
+
   const rows = [row('2026-01-01', 100), row('2026-01-02', 104), row('2026-01-02', 106)];
 
   it('compares the day with the previous sync date, using the last sync of a day', () => {

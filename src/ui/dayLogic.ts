@@ -2,6 +2,7 @@
 
 import { dailyChanges } from '../core/analytics/dailyChanges.ts';
 import { dailyMatches } from '../core/analytics/dailyMatches.ts';
+import { rateBetween, type LifetimeStat } from '../core/analytics/perMatch.ts';
 import type { DailyPoint, RankEvent } from '../core/analytics/types.ts';
 import type { LifetimeDay, SeasonMarker } from '../core/api/types.ts';
 import { eventNames } from './eventData.ts';
@@ -10,7 +11,13 @@ import { addDays } from '../core/analytics/dates.ts';
 /** Anything that can take focus back when the drawer closes: a chart area or a heatmap cell. */
 export type Opener = { focus: () => void };
 
-export type StatChange = { id: string; label: string; change: number };
+export type StatChange = {
+  id: string;
+  label: string;
+  change: number;
+  /** The change per counted match; null when the matches in between are not known. */
+  rate: number | null;
+};
 
 export type DayDetails = {
   point: DailyPoint;
@@ -23,12 +30,12 @@ export type DayDetails = {
   gapDays: number | null;
   /** Matches played between the previous sync point and this one; null when not known. */
   matchesSince: number | null;
-  /** Lifetime changes since the previous sync; null unless both neighbouring syncs exist. */
+  /** Lifetime changes and their per-match rates since the previous sync; null unless both neighbouring syncs exist. */
   lifetime: StatChange[] | null;
   events: string[];
 };
 
-const STATS: readonly { id: keyof Omit<LifetimeDay, 'localDate'>; label: string }[] = [
+const STATS: readonly { id: LifetimeStat; label: string }[] = [
   { id: 'goals', label: 'Goals' },
   { id: 'saves', label: 'Saves' },
   { id: 'assists', label: 'Assists' },
@@ -37,25 +44,27 @@ const STATS: readonly { id: keyof Omit<LifetimeDay, 'localDate'>; label: string 
   { id: 'mvps', label: 'MVPs' },
 ];
 
-/** The last sync row of each date, ascending. */
-function lastPerDate(rows: readonly LifetimeDay[]): LifetimeDay[] {
-  const byDate = new Map<string, LifetimeDay>();
-  for (const row of rows) byDate.set(row.localDate, row);
-  return [...byDate.values()].toSorted((a, b) => (a.localDate < b.localDate ? -1 : 1));
+/** Where the last row of each date is, oldest date first. `rows` are in the order of the syncs. */
+function lastPerDate(rows: readonly LifetimeDay[]): { date: string; row: number }[] {
+  const byDate = new Map<string, number>();
+  rows.forEach((row, i) => byDate.set(row.localDate, i));
+  return [...byDate]
+    .map(([date, row]) => ({ date, row }))
+    .toSorted((a, b) => (a.date < b.date ? -1 : 1));
 }
 
 export function lifetimeChanges(rows: readonly LifetimeDay[], date: string): StatChange[] | null {
   const days = lastPerDate(rows);
-  const index = days.findIndex((row) => row.localDate === date);
-  const today = days[index];
-  const before = days[index - 1];
-  if (index < 1 || !today || !before) return null;
+  const index = days.findIndex((day) => day.date === date);
+  const to = days[index]?.row;
+  const from = days[index - 1]?.row;
+  if (to === undefined || from === undefined) return null;
   const changes: StatChange[] = [];
   for (const { id, label } of STATS) {
-    const now = today[id];
-    const then = before[id];
+    const now = rows[to]?.[id] ?? null;
+    const then = rows[from]?.[id] ?? null;
     if (now === null || then === null) return null;
-    changes.push({ id, label, change: now - then });
+    changes.push({ id, label, change: now - then, rate: rateBetween(rows, from, to, id) });
   }
   return changes;
 }

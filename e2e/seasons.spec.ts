@@ -34,6 +34,9 @@ test('the lifetime tiles show the totals and the goal rate', async ({ page }) =>
   await expect(lifetime.getByRole('group', { name: 'Goals per shot', exact: true })).toContainText(
     '%',
   );
+  await expect(lifetime.getByRole('group', { name: 'Goals', exact: true })).toContainText(
+    /\d\.\d per counted match in the last 30 days, (up|down|the same)/,
+  );
 });
 
 test('tabs, ranges, modes and toggles work from the keyboard', async ({ page }) => {

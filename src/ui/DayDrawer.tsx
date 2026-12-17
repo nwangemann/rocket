@@ -143,12 +143,18 @@ export function DayDrawer({ details, playlistName, returnTo, onClose, onSelect }
           <h3 id={`${titleId}-life`} className="drawer-subtitle">
             Lifetime changes
           </h3>
+          {details.lifetime?.some((stat) => stat.rate !== null) ? (
+            <p className="drawer-dim drawer-note">Rates are per counted match.</p>
+          ) : null}
           {details.lifetime ? (
             <ul className="drawer-stats">
               {details.lifetime.map((stat) => (
                 <li key={stat.id}>
                   <span className="drawer-stat-label">{stat.label}</span>
                   <span className="drawer-stat-value">{signed(stat.change)}</span>
+                  {stat.rate === null ? null : (
+                    <span className="drawer-stat-rate">{stat.rate.toFixed(1)} / match</span>
+                  )}
                 </li>
               ))}
             </ul>

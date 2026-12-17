@@ -39,3 +39,4 @@
 - A headline in the hero says what stands out, such as a new highest rating or the 30-day change.
 - A career chart above the season cards: final rating, season peak and matches of every season, with the current one marked.
 - The day drawer leaves matches unknown when a new season began since the previous sync, even if the new count is higher.
+- Lifetime counts per match: the day panel shows the rate beside each change, and the lifetime tiles show the rate of the last 30 days with an arrow against the 30 before.

@@ -40,4 +40,10 @@ test('a click on the chart opens the day drawer; it steps between days, closes w
   await expect(drawer).toBeVisible();
   await page.mouse.click(20, 400);
   await expect(drawer).toHaveCount(0);
+
+  // The last day of the demo has a sync before it, so its changes come with rates.
+  await page.locator('.heatmap [role="gridcell"][tabindex="0"]').click();
+  await expect(drawer.getByText('Rates are per counted match.')).toBeVisible();
+  await expect(drawer.getByText(/\d\.\d \/ match/).first()).toBeVisible();
+  await page.keyboard.press('Escape');
 });
