@@ -10,7 +10,7 @@ type HistoryRow = {
   division_id: number | null;
 };
 
-type SnapshotRow = HistoryRow & { matches_played: number | null };
+type SnapshotRow = HistoryRow & { matches_played: number | null; percentile: number | null };
 
 /**
  * The daily series: Tracker's own history points, with the last sync of
@@ -32,6 +32,7 @@ export function dailySeries(db: Db, playlistId: number): DailyPoint[] {
       tierId: row.tier_id,
       divisionId: row.division_id,
       matches: null,
+      percentile: null,
       source: 'tracker',
     });
 
@@ -40,7 +41,7 @@ export function dailySeries(db: Db, playlistId: number): DailyPoint[] {
     .prepare(
       `SELECT * FROM (
          SELECT sync.local_date AS date, snapshot.rating, snapshot.tier_id, snapshot.division_id,
-                snapshot.matches_played, row_number() OVER (
+                snapshot.matches_played, snapshot.percentile, row_number() OVER (
                   PARTITION BY sync.local_date ORDER BY sync.received_at DESC, sync.id DESC
                 ) AS age
          FROM snapshot JOIN sync ON sync.id = snapshot.sync_id
@@ -56,6 +57,7 @@ export function dailySeries(db: Db, playlistId: number): DailyPoint[] {
       tierId: row.tier_id,
       divisionId: row.division_id,
       matches: row.matches_played,
+      percentile: row.percentile,
       source: 'sync',
     });
   }

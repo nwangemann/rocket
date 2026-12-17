@@ -449,7 +449,15 @@ describe('dailySeries', () => {
     const points = dailySeries(db, 13);
     const day = points.filter((x) => x.date === '2026-01-14');
     expect(day).toEqual([
-      { date: '2026-01-14', rating: 1010, tierId: 15, divisionId: 1, matches: 40, source: 'sync' },
+      {
+        date: '2026-01-14',
+        rating: 1010,
+        tierId: 15,
+        divisionId: 1,
+        matches: 40,
+        percentile: 57,
+        source: 'sync',
+      },
     ]);
     expect(points.map((x) => x.date)).toEqual(points.map((x) => x.date).toSorted());
     expect(points).toHaveLength(6);
@@ -486,6 +494,7 @@ describe('dailySeries', () => {
         tierId: 15,
         divisionId: 1,
         matches: null,
+        percentile: null,
         source: 'tracker',
       },
     ]);

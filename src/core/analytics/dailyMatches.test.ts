@@ -6,7 +6,15 @@ const point = (
   date: string,
   matches: number | null,
   source: DailyPoint['source'] = 'sync',
-): DailyPoint => ({ date, rating: 500, tierId: 3, divisionId: 0, matches, source });
+): DailyPoint => ({
+  date,
+  rating: 500,
+  tierId: 3,
+  divisionId: 0,
+  matches,
+  percentile: null,
+  source,
+});
 
 describe('dailyMatches', () => {
   it('is the difference from the previous sync point, skipping Tracker points', () => {

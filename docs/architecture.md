@@ -30,6 +30,7 @@ One package: a Vite and React page, and a small Node server that stores data in 
   - `relative(points, fromDate)`: `{ date, value }` for each point from `fromDate`, as its rating minus the rating of the first point at or after `fromDate` (compare mode).
   - `records(points)`: best and worst day, longest run of rising points, deepest drawdown with its recovery, and the highest rating with its first date (ties go to the earlier day).
   - `rankEvents(points)`: `{ date, kind: 'up' | 'down' | 'high', tierId, divisionId }` for each change of `tierId * 4 + divisionId` from the previous point, and for each rating above every earlier rating (not for the first point).
+- `src/ui/chartData.ts` builds the indicator series (`matchesLine`, `changeLine`, `percentileLine`) as `{ time, value }` points, leaving out days with no value. A `DailyPoint` carries Tracker's percentile for sync points only.
 
 ## Database
 

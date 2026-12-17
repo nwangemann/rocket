@@ -8,6 +8,8 @@ export type DailyPoint = {
   divisionId: number | null;
   /** Matches played that season at that sync; null for Tracker's own history points. */
   matches: number | null;
+  /** Tracker's percentile at that sync, 0 to 100; null for Tracker's own history points. */
+  percentile: number | null;
   source: 'tracker' | 'sync';
 };
 

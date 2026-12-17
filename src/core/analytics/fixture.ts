@@ -8,6 +8,7 @@ export function series(pairs: readonly (readonly [string, number])[]): DailyPoin
     tierId: null,
     divisionId: null,
     matches: null,
+    percentile: null,
     source: 'tracker',
   }));
 }
@@ -26,5 +27,6 @@ export const WORKED: DailyPoint[] = [
   tierId: tierId as number,
   divisionId: divisionId as number,
   matches: null,
+  percentile: null,
   source: 'tracker' as const,
 }));

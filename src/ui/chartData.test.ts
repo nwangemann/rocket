@@ -3,9 +3,12 @@ import { WORKED } from '../core/analytics/fixture.ts';
 import {
   bandLines,
   candleData,
+  changeLine,
   chartSummary,
   drawdownLine,
   maLine,
+  matchesLine,
+  percentileLine,
   seasonCandleMarkers,
   seasonChartMarkers,
   visibleRange,
@@ -122,5 +125,39 @@ describe('bandLines', () => {
 describe('drawdownLine', () => {
   it('is zero or below (worked example)', () => {
     expect(drawdownLine(WORKED).map((p) => p.value)).toEqual([0, 0, -18, -9, 0, -8]);
+  });
+});
+
+describe('indicator series', () => {
+  const [a, b, c, d] = on('2026-01-01', '2026-01-02', '2026-01-05', '2026-01-06');
+  const synced = (point: typeof a, matches: number | null, percentile: number | null) => ({
+    ...point!,
+    source: 'sync' as const,
+    matches,
+    percentile,
+  });
+  const points = [a!, synced(b, 10, 62.5), synced(c, 14, null), synced(d, 15, 63)];
+
+  it('counts matches between syncs and leaves the unknown ones out', () => {
+    expect(matchesLine(points, [])).toEqual([
+      { time: '2026-01-05', value: 4 },
+      { time: '2026-01-06', value: 1 },
+    ]);
+    expect(matchesLine(points, [{ season: 2, date: '2026-01-06' }])).toEqual([
+      { time: '2026-01-05', value: 4 },
+    ]);
+  });
+
+  it('gives the change of every point after the first', () => {
+    expect(changeLine(WORKED).map((p) => p.value)).toEqual(
+      WORKED.slice(1).map((p, i) => p.rating - WORKED[i]!.rating),
+    );
+  });
+
+  it('has the raw percentile of the syncs that carry one', () => {
+    expect(percentileLine(points)).toEqual([
+      { time: '2026-01-02', value: 62.5 },
+      { time: '2026-01-06', value: 63 },
+    ]);
   });
 });

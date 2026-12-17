@@ -2,6 +2,8 @@
 
 import { bollinger } from '../core/analytics/bollinger.ts';
 import { candles } from '../core/analytics/candles.ts';
+import { dailyChanges } from '../core/analytics/dailyChanges.ts';
+import { dailyMatches } from '../core/analytics/dailyMatches.ts';
 import { addDays, daysBetween } from '../core/analytics/dates.ts';
 import { drawdown } from '../core/analytics/drawdown.ts';
 import { sma } from '../core/analytics/sma.ts';
@@ -176,4 +178,26 @@ export function seasonCandleMarkers(
 
 export function drawdownLine(points: readonly DailyPoint[]): LinePoint[] {
   return drawdown(points).points.map((p) => ({ time: p.date, value: p.dd }));
+}
+
+/** Matches played up to each sync from the one before; syncs where that is unknown are left out. */
+export function matchesLine(
+  points: readonly DailyPoint[],
+  markers: readonly SeasonMarker[],
+): LinePoint[] {
+  return dailyMatches(points, markers).flatMap(({ date, matches }) =>
+    matches === null ? [] : [{ time: date, value: matches }],
+  );
+}
+
+/** The rating change of every point from the one before. */
+export function changeLine(points: readonly DailyPoint[]): LinePoint[] {
+  return dailyChanges(points).map(({ date, change }) => ({ time: date, value: change }));
+}
+
+/** The raw percentile of each sync that has one. */
+export function percentileLine(points: readonly DailyPoint[]): LinePoint[] {
+  return points.flatMap(({ date, percentile }) =>
+    percentile === null ? [] : [{ time: date, value: percentile }],
+  );
 }

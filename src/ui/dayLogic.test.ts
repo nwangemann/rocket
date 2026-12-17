@@ -22,6 +22,7 @@ const sync = (date: string, rating: number, matches: number | null): DailyPoint 
   tierId: 3,
   divisionId: 0,
   matches,
+  percentile: null,
   source: matches === null ? 'tracker' : 'sync',
 });
 
