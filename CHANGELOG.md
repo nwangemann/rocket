@@ -42,3 +42,4 @@
 - Lifetime counts per match: the day panel shows the rate beside each change, and the lifetime tiles show the rate of the last 30 days with an arrow against the 30 before.
 - The drawdown chart became an indicator chart with a choice of drawdown, matches, daily change and percentile.
 - The boost gauge says it is an estimate and gives both tier floors on hover and to screen readers, tier names on the chart stay clear of rank markers, and demo mode no longer reports its data as out of date.
+- Compare mode gives its values in a row above the plot instead of a tooltip over the lines, and the season shelf's arrows moved into the panel header, clear of the cards.
