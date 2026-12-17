@@ -231,6 +231,23 @@ describe('POST /api/sync/start', () => {
   });
 });
 
+/** A payload whose only past-season request failed. */
+function seasonFailing(season: number) {
+  const body = payload();
+  (body.payloads as { seasons: Record<string, unknown> }).seasons = {
+    [String(season)]: { error: 'NetworkError when attempting to fetch resource.' },
+  };
+  return body;
+}
+
+async function planFor(currentSeason: number): Promise<number[]> {
+  return (await app.inject(`/api/sync/plan?currentSeason=${currentSeason}`)).json().seasons;
+}
+
+async function statusWarnings(): Promise<string[]> {
+  return (await app.inject('/api/status')).json().warnings;
+}
+
 describe('GET /api/sync/plan', () => {
   it('asks for every past season at first, none after they are stored', async () => {
     let res = await app.inject('/api/sync/plan?currentSeason=4');
@@ -248,6 +265,26 @@ describe('GET /api/sync/plan', () => {
     expect(seasons).not.toContain(1);
     expect(seasons).not.toContain(38);
     expect(seasons).not.toContain(39);
+  });
+
+  it('waits a week before asking again for a season that failed', async () => {
+    const body = payload();
+    (body.payloads as { seasons: Record<string, unknown> }).seasons = {
+      '1': { error: 'NetworkError when attempting to fetch resource.' },
+      '2': fixture('season-empty.json'),
+    };
+    await post('/api/ingest', body);
+    expect(await planFor(4)).toEqual([3]);
+    clock = new Date(clock.getTime() + 7 * 24 * 60 * 60 * 1000);
+    expect(await planFor(4)).toEqual([1, 3]);
+  });
+
+  it('warns about a failed season once, not when it fails again', async () => {
+    await post('/api/ingest', seasonFailing(37));
+    expect(await statusWarnings()).toContain('1 past season could not be read.');
+    clock = new Date(clock.getTime() + 60_000);
+    await post('/api/ingest', seasonFailing(37));
+    expect(await statusWarnings()).toEqual([]);
   });
 
   it('rejects a missing or bad currentSeason', async () => {

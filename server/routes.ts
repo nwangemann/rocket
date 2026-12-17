@@ -142,7 +142,7 @@ export function registerRoutes(app: FastifyInstance, deps: Deps): void {
       if (raw === undefined || !Number.isInteger(current) || current < 1 || current > 10_000)
         return reply.code(400).send({ error: 'currentSeason must be a positive integer' });
       const plan: SyncPlan = {
-        seasons: missingSeasons(db, current),
+        seasons: missingSeasons(db, current, now()),
         minCollectorVersion: MIN_COLLECTOR_VERSION,
       };
       return plan;

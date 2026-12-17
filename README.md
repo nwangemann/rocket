@@ -39,7 +39,7 @@ Everything works from the keyboard. `1`, `2` and `3` pick 1v1, 2v2 and 3v3; `L`,
 
 ## Status
 
-The dashboard works with the demo player. It is dark only and built for a desktop-sized window; it has not yet been tried on a phone. Syncing your own ratings needs the bookmark described below, which has not yet been tried on the live Tracker Network site, so the first real sync may need adjustments.
+The dashboard works with the demo player. It is dark only and built for a desktop-sized window; it has not yet been tried on a phone. Syncing your own ratings needs the bookmark described below. Tracker Network does not serve every past season to the page: a season it refuses stays missing from the Seasons panel, and Rocket asks for it again once a week.
 
 ## How it gets data
 

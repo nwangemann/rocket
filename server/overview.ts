@@ -9,6 +9,7 @@ import type {
 import { daysBetween } from '../src/core/analytics/dates.ts';
 import { matchesBetween, type PlaylistCount } from '../src/core/analytics/perMatch.ts';
 import { syncWarnings } from '../src/core/sync/health.ts';
+import { failedSeasons, seasonsToAsk, type SeasonFailure } from '../src/core/sync/seasons.ts';
 import type { AllTimePeakRow, LifetimeRow, SeasonResultRow } from '../src/core/tracker/types.ts';
 import type { Db } from './db.ts';
 
@@ -161,6 +162,21 @@ export function lastSync(db: Db): Status['lastSync'] {
   return r ? { receivedAt: r.received_at, via: r.via } : null;
 }
 
+/** For each sync id, the requests that failed at any sync received before it. */
+function failedBeforeEach(db: Db): Map<number, Set<string>> {
+  const rows = db.prepare('SELECT id, failed FROM sync ORDER BY received_at, id').all() as {
+    id: number;
+    failed: string;
+  }[];
+  const seen = new Set<string>();
+  const before = new Map<number, Set<string>>();
+  for (const r of rows) {
+    before.set(r.id, new Set(seen));
+    for (const name of JSON.parse(r.failed) as string[]) seen.add(name);
+  }
+  return before;
+}
+
 /** The newest `limit` syncs with their warnings, newest first. */
 export function recentSyncs(db: Db, limit: number): SyncRecord[] {
   // One more than asked for: the oldest one listed is judged against the sync before it.
@@ -179,11 +195,12 @@ export function recentSyncs(db: Db, limit: number): SyncRecord[] {
     hasLifetime: r.has_lifetime === 1,
     failed: JSON.parse(r.failed as string) as string[],
   }));
+  const before = failedBeforeEach(db);
   return syncs.slice(0, limit).map((sync, i) => {
     const previous = syncs[i + 1] ?? null;
     return {
       ...sync,
-      warnings: syncWarnings(sync, previous),
+      warnings: syncWarnings(sync, previous, before.get(sync.id)),
       gapDays: previous ? daysBetween(previous.localDate, sync.localDate) : null,
     };
   });
@@ -194,14 +211,19 @@ export function revision(db: Db): number {
   return (db.prepare('SELECT coalesce(max(id), 0) AS id FROM sync').get() as { id: number }).id;
 }
 
-/** Every season from 1 to `currentSeason - 1` with no `season_result` row (markers count). */
-export function missingSeasons(db: Db, currentSeason: number): number[] {
-  const have = new Set(
+/**
+ * The past seasons to ask Tracker for: those with no `season_result` row (markers count),
+ * less those that failed in the last week (`seasonsToAsk`).
+ */
+export function missingSeasons(db: Db, currentSeason: number, now: Date): number[] {
+  const stored = new Set(
     (db.prepare('SELECT DISTINCT season FROM season_result').all() as { season: number }[]).map(
       (r) => r.season,
     ),
   );
-  const missing: number[] = [];
-  for (let n = 1; n < currentSeason; n += 1) if (!have.has(n)) missing.push(n);
-  return missing;
+  const failures: SeasonFailure[] = [];
+  for (const r of db.prepare('SELECT received_at, failed FROM sync').all() as Row[])
+    for (const season of failedSeasons(JSON.parse(r.failed as string) as string[]))
+      failures.push({ season, at: r.received_at as string });
+  return seasonsToAsk(currentSeason, stored, failures, now);
 }

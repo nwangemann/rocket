@@ -55,3 +55,4 @@
 - Population distributions: a sync may carry, per ranked playlist, the number of players in each tier and division. They are stored per sync (also on a rebuild), a failed request is named in the sync's warnings, and the demo has one per ranked playlist for its last 30 syncs.
 - Where you stand, above Playstyle: the selected ranked playlist's players by tier and division as a curve in tier colours, your place on it with faint dots for earlier syncs, and the share of players below you beside Tracker's `Top X%`. Left out until a sync brings a distribution; the dashboard answer carries them as `populations`.
 - README pictures retaken for the panels added since, with a new one of Where you stand.
+- A past season Tracker does not serve is asked for again once a week instead of at every sync, and is warned about only the first time it fails.

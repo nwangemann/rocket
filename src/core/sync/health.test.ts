@@ -48,6 +48,17 @@ describe('syncWarnings', () => {
     expect(syncWarnings(sync({ hasLifetime: false }), sync({ hasLifetime: false }))).toEqual([]);
   });
 
+  it('leaves out seasons that failed at an earlier sync', () => {
+    const before = new Set(['season 37', 'season 38']);
+    expect(syncWarnings(sync({ failed: ['season 37', 'season 38'] }), good, before)).toEqual([]);
+    expect(syncWarnings(sync({ failed: ['season 36', 'season 37'] }), good, before)).toEqual([
+      '1 past season could not be read.',
+    ]);
+    expect(syncWarnings(sync({ failed: ['sessions'] }), good, new Set(['sessions']))).toEqual([
+      'The sessions request failed.',
+    ]);
+  });
+
   it('counts failed seasons together', () => {
     expect(syncWarnings(sync({ failed: ['sessions', 'season 37', 'season 38'] }), good)).toEqual([
       'The sessions request failed.',
