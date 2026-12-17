@@ -41,3 +41,17 @@ test('a fallen boss says when and after how many attempts, and moves the chart',
     'false',
   );
 });
+
+test('weekly quests list up to three goals for the week of the latest sync', async ({ page }) => {
+  await page.goto('/');
+  const quests = page.getByRole('region', { name: 'Weekly quests' });
+  await expect(quests).toHaveCount(0);
+  await page.getByRole('button', { name: 'Weekly quests' }).click();
+  await expect(quests.getByText(/^\d of 3 done$/)).toBeVisible();
+  await expect(quests.getByText(/^Week of \d+ \w+ 2026/)).toBeVisible();
+  await expect(quests.locator('.mark')).toHaveCount(3);
+  await expect(quests.getByText(/^Reach /)).toBeVisible();
+  await expect(quests.getByText(/^Win \d+$/)).toBeVisible();
+  await expect(quests.getByText(/^Beat your /)).toBeVisible();
+  await expect(quests.getByText(/^The week before: \d of \d done\.$/)).toBeVisible();
+});

@@ -2045,6 +2045,17 @@ button.mark:focus-visible {
   opacity: 0.45;
 }
 
+/* Weekly quests: three marks across the panel, and a line on the week before. */
+.quests-panel .marks {
+  grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
+}
+
+.quests-last {
+  margin: 0.75rem 0 0;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+}
+
 /* Character sheet. */
 .character-class {
   margin: 0;

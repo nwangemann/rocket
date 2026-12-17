@@ -14,6 +14,7 @@ import { tickerItems } from './tickerLogic.ts';
 import { Heatmap } from './Heatmap.tsx';
 import { AchievementsPanel } from './AchievementsPanel.tsx';
 import { BossPanel } from './BossPanel.tsx';
+import { QuestsPanel } from './QuestsPanel.tsx';
 import { CharacterPanel } from './CharacterPanel.tsx';
 import { useExtras } from './useExtras.ts';
 import { AllocationPanel } from './AllocationPanel.tsx';
@@ -339,6 +340,9 @@ export function Dashboard({ syncKey, reportRequest = null }: Props) {
         ) : null}
       </div>
       {sheet ? <ShortcutsSheet onClose={() => setSheet(false)} /> : null}
+      {data && latestSync && extras.includes('quests') ? (
+        <QuestsPanel series={data.series} lifetime={data.lifetime} asOf={latestSync} />
+      ) : null}
       {population ? <PopulationPanel population={population} /> : null}
       {data && latestSync ? <PlaystylePanel clean={data.clean} asOf={latestSync} /> : null}
       {data && latestSync && extras.includes('character') ? (
