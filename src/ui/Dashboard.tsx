@@ -16,6 +16,7 @@ import { AchievementsPanel } from './AchievementsPanel.tsx';
 import { BossPanel } from './BossPanel.tsx';
 import { QuestsPanel } from './QuestsPanel.tsx';
 import { ExperiencePanel } from './ExperiencePanel.tsx';
+import { PlayerCard } from './PlayerCard.tsx';
 import { CharacterPanel } from './CharacterPanel.tsx';
 import { useExtras } from './useExtras.ts';
 import { AllocationPanel } from './AllocationPanel.tsx';
@@ -117,9 +118,11 @@ type Props = {
   /** Changes when a new sync lands, so the data is read again. */
   syncKey: string;
   reportRequest?: ReportRequest | null;
+  /** The player's name, for the player card. */
+  player?: string | null;
 };
 
-export function Dashboard({ syncKey, reportRequest = null }: Props) {
+export function Dashboard({ syncKey, reportRequest = null, player = null }: Props) {
   const [playlistId, setPlaylistId] = useState(() => playlistFromSearch(window.location.search));
 
   const [goTo, setGoTo] = useState<{ date: string; n: number } | null>(null);
@@ -306,6 +309,18 @@ export function Dashboard({ syncKey, reportRequest = null }: Props) {
                 playlistName={playlistName(playlistId)}
                 points={points}
                 onGo={(date) => setGoTo((prev) => ({ date, n: (prev?.n ?? 0) + 1 }))}
+              />
+            ) : null}
+            {extras.includes('card') && latestSync ? (
+              <PlayerCard
+                player={player}
+                playlistId={playlistId}
+                points={points}
+                results={series?.results ?? NO_RESULTS.results}
+                seasonMarkers={series?.seasonMarkers ?? NO_MARKERS}
+                snapshot={data.overview.playlists.find((p) => p.playlistId === playlistId) ?? null}
+                clean={data.clean}
+                asOf={latestSync}
               />
             ) : null}
             <Heatmap

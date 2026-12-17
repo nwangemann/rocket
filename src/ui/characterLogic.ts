@@ -2,6 +2,7 @@
 
 import { ATTRIBUTE_MAX, type CharacterSheet } from '../core/analytics/character.ts';
 import {
+  PLAYSTYLE_AXES,
   PLAYSTYLE_RECENT_MIN,
   RECENT_DAYS,
   type Playstyle,
@@ -18,6 +19,11 @@ const ATTRIBUTES: Record<PlaystyleAxis, { name: string; noun: string; from: stri
   mvps: { name: 'Clutch', noun: 'Closer', from: 'MVPs per match' },
   shooting: { name: 'Accuracy', noun: 'Marksman', from: 'Shooting %' },
 };
+
+/** The six attribute names, in the radar's order. */
+export const ATTRIBUTE_NAMES: readonly string[] = PLAYSTYLE_AXES.map(
+  (axis) => ATTRIBUTES[axis].name,
+);
 
 export type AttributeRow = {
   axis: PlaystyleAxis;

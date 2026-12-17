@@ -144,7 +144,11 @@ export function App() {
           />
         ) : null}
         {status.lastSync ? (
-          <Dashboard syncKey={String(status.revision)} reportRequest={reportRequest} />
+          <Dashboard
+            syncKey={String(status.revision)}
+            reportRequest={reportRequest}
+            player={status.player}
+          />
         ) : null}
       </main>
       <Footer />

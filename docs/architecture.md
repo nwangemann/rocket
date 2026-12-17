@@ -271,38 +271,38 @@ The date and time in the name are the computer's own, not the day that ends at 0
 
 Components:
 
-| File                                                                            | Responsibility                                                                        |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `App.tsx`                                                                       | Reads the status; renders the header, banner, setup panel, dashboard and footer.      |
-| `Header.tsx`                                                                    | Logo, player name, "last synced" text, Sync and Setup buttons, or the demo badge.     |
-| `Banner.tsx`                                                                    | One sync message with a Dismiss button.                                               |
-| `SetupPanel.tsx`, `SyncHistory.tsx`                                             | How to sync, the bookmark link, Import file, and the list of recent syncs.            |
-| `Footer.tsx`                                                                    | The disclaimer, the Background lights switch and the switches of the optional panels. |
-| `Dashboard.tsx`                                                                 | Loads `/dashboard`, holds the page state and lays out every panel.                    |
-| `PlaylistTabs.tsx`                                                              | Tabs for 1v1, 2v2 and 3v3 and a "More" select.                                        |
-| `Hero.tsx`, `BoostGauge.tsx`                                                    | The current rating, rank, gauge and headline.                                         |
-| `Tiles.tsx`, `CountUp.tsx`                                                      | The summary tiles and their counting numbers.                                         |
-| `ChartPanel.tsx`                                                                | Chart controls and the state shared by the charts under it.                           |
-| `RatingChart.tsx`                                                               | The main chart.                                                                       |
-| `IndicatorChart.tsx`                                                            | The second chart under it.                                                            |
-| `CompareChart.tsx`                                                              | 1v1, 2v2 and 3v3 on one chart.                                                        |
-| `ChartTooltip.tsx`                                                              | The tooltip both charts share.                                                        |
-| `Navigator.tsx`, `TierShare.tsx`                                                | The overview strip and the tier share bar under the main chart.                       |
-| `DayDrawer.tsx`                                                                 | The details of one day.                                                               |
-| `RecordsPanel.tsx`                                                              | The five records.                                                                     |
-| `AchievementsPanel.tsx`                                                         | The achievements cabinet.                                                             |
-| `BossPanel.tsx`, `CharacterPanel.tsx`, `QuestsPanel.tsx`, `ExperiencePanel.tsx` | The optional panels: boss fights, the character sheet, weekly quests and experience.  |
-| `Heatmap.tsx`                                                                   | The calendar of daily changes.                                                        |
-| `SeasonsPanel.tsx`                                                              | Past seasons: `CareerArc.tsx`, `SeasonShelf.tsx` and `SeasonsTable.tsx`.              |
-| `PopulationPanel.tsx`                                                           | Where you stand.                                                                      |
-| `PlaystylePanel.tsx`                                                            | Playstyle.                                                                            |
-| `AllocationPanel.tsx`                                                           | Where the time goes.                                                                  |
-| `LifetimeTiles.tsx`                                                             | Lifetime totals.                                                                      |
-| `SessionReport.tsx`                                                             | The session report card.                                                              |
-| `Ticker.tsx`                                                                    | The scrolling playlist ticker.                                                        |
-| `ShortcutsSheet.tsx`                                                            | The keyboard shortcuts dialog.                                                        |
-| `RankBadge.tsx`, `BadgeGallery.tsx`                                             | The rank badge, and a page showing every badge.                                       |
-| `theme/`                                                                        | `Panel`, `Button`, `Choice` and `tokens.css`.                                         |
+| File                                                                                              | Responsibility                                                                                        |
+| ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `App.tsx`                                                                                         | Reads the status; renders the header, banner, setup panel, dashboard and footer.                      |
+| `Header.tsx`                                                                                      | Logo, player name, "last synced" text, Sync and Setup buttons, or the demo badge.                     |
+| `Banner.tsx`                                                                                      | One sync message with a Dismiss button.                                                               |
+| `SetupPanel.tsx`, `SyncHistory.tsx`                                                               | How to sync, the bookmark link, Import file, and the list of recent syncs.                            |
+| `Footer.tsx`                                                                                      | The disclaimer, the Background lights switch and the switches of the optional panels.                 |
+| `Dashboard.tsx`                                                                                   | Loads `/dashboard`, holds the page state and lays out every panel.                                    |
+| `PlaylistTabs.tsx`                                                                                | Tabs for 1v1, 2v2 and 3v3 and a "More" select.                                                        |
+| `Hero.tsx`, `BoostGauge.tsx`                                                                      | The current rating, rank, gauge and headline.                                                         |
+| `Tiles.tsx`, `CountUp.tsx`                                                                        | The summary tiles and their counting numbers.                                                         |
+| `ChartPanel.tsx`                                                                                  | Chart controls and the state shared by the charts under it.                                           |
+| `RatingChart.tsx`                                                                                 | The main chart.                                                                                       |
+| `IndicatorChart.tsx`                                                                              | The second chart under it.                                                                            |
+| `CompareChart.tsx`                                                                                | 1v1, 2v2 and 3v3 on one chart.                                                                        |
+| `ChartTooltip.tsx`                                                                                | The tooltip both charts share.                                                                        |
+| `Navigator.tsx`, `TierShare.tsx`                                                                  | The overview strip and the tier share bar under the main chart.                                       |
+| `DayDrawer.tsx`                                                                                   | The details of one day.                                                                               |
+| `RecordsPanel.tsx`                                                                                | The five records.                                                                                     |
+| `AchievementsPanel.tsx`                                                                           | The achievements cabinet.                                                                             |
+| `BossPanel.tsx`, `CharacterPanel.tsx`, `QuestsPanel.tsx`, `ExperiencePanel.tsx`, `PlayerCard.tsx` | The optional panels: boss fights, the character sheet, weekly quests, experience and the player card. |
+| `Heatmap.tsx`                                                                                     | The calendar of daily changes.                                                                        |
+| `SeasonsPanel.tsx`                                                                                | Past seasons: `CareerArc.tsx`, `SeasonShelf.tsx` and `SeasonsTable.tsx`.                              |
+| `PopulationPanel.tsx`                                                                             | Where you stand.                                                                                      |
+| `PlaystylePanel.tsx`                                                                              | Playstyle.                                                                                            |
+| `AllocationPanel.tsx`                                                                             | Where the time goes.                                                                                  |
+| `LifetimeTiles.tsx`                                                                               | Lifetime totals.                                                                                      |
+| `SessionReport.tsx`                                                                               | The session report card.                                                                              |
+| `Ticker.tsx`                                                                                      | The scrolling playlist ticker.                                                                        |
+| `ShortcutsSheet.tsx`                                                                              | The keyboard shortcuts dialog.                                                                        |
+| `RankBadge.tsx`, `BadgeGallery.tsx`                                                               | The rank badge, and a page showing every badge.                                                       |
+| `theme/`                                                                                          | `Panel`, `Button`, `Choice` and `tokens.css`.                                                         |
 
 Logic, hooks and chart helpers (plain TypeScript, unit tested where there is arithmetic):
 
@@ -329,6 +329,7 @@ Logic, hooks and chart helpers (plain TypeScript, unit tested where there is ari
 | `recordsLogic.ts`, `heatmapLogic.ts`                                        | The records list; the heatmap grid and colours.                                                                                              |
 | `achievementsLogic.ts`                                                      | The title, requirement, status and badge of each achievement.                                                                                |
 | `bossLogic.ts`, `characterLogic.ts`, `questsLogic.ts`, `experienceLogic.ts` | The words of each boss; the attribute names, class and bars of the character sheet; the words of each quest; the level line and season bars. |
+| `cardLogic.ts`, `cardPaint.ts`                                              | What the player card shows, as plain data; the canvas drawing of it.                                                                         |
 | `careerLogic.ts`, `seasonsLogic.ts`                                         | The career arc layout; the text of the season table and lifetime tiles.                                                                      |
 | `populationLogic.ts`, `playstyleLogic.ts`                                   | The population curve; the radar and sparklines.                                                                                              |
 | `allocationLogic.ts`, `reportLogic.ts`                                      | The allocation bars and line; the text of the session report.                                                                                |
@@ -468,7 +469,7 @@ The Compare toggle, or the `C` key, swaps the main chart for `CompareChart`.
 
 ### Optional panels
 
-Boss fights, the character sheet, weekly quests and experience are off until switched on in the footer. `extras.ts` keeps the choice in `localStorage` and is a small store: the footer writes it, and `Dashboard.tsx` reads it through `useExtras`, so a switch shows or hides its panel at once.
+Boss fights, the character sheet, weekly quests, experience and the player card are off until switched on in the footer. `extras.ts` keeps the choice in `localStorage` and is a small store: the footer writes it, and `Dashboard.tsx` reads it through `useExtras`, so a switch shows or hides its panel at once.
 
 - **Boss fights.** `BossPanel.tsx` sits under the achievements and shows `bossFights` for the selected playlist: one boss per tier from the one above the first ranked point up to the one above the highest reached, highest first.
   - A boss falls on the first day a point sits in its tier or above, and stays fallen.
@@ -487,6 +488,11 @@ Boss fights, the character sheet, weekly quests and experience are off until swi
   - **Level.** `levelOf` turns the lifetime wins into a level: level 1 begins at no wins, and going from level N to N + 1 takes 10 × N wins, so the levels begin at 0, 10, 30, 60, 100 and so on. The bar is the share of the current level done.
   - **Reward level.** The game's own season reward level is stated as Tracker gives it, when it does.
   - **Season.** `seasonProgress` gives each playlist with matches in the current season a bar from the last multiple of 50 to the next.
+- **Player card.** `PlayerCard.tsx` sits above the calendar and shows the selected playlist as a trading card: the player's name, the latest rating with its rank badge, the class and six attributes of the character sheet, and the season's matches, wins and losses, and peak.
+  - **One drawing.** `cardData` gathers the card as plain data and `paintCard` draws it on a canvas of 600 by 840 units at twice that in pixels, so the picture on the page and the saved file are the same. Canvas cannot read the design tokens, so `cardPaint.ts` repeats the colours it needs, and the card is painted again once its fonts have loaded.
+  - **Save image.** The button turns the canvas into a PNG and hands it to the browser as a download named after the playlist id. Nothing leaves the computer.
+  - **Words.** The canvas has the `img` role and a label that says everything on the card.
+  - **Gaps.** Without a character sheet the attributes read "—" and there is no class. The wins and losses are those of the series' results since the day the season began, so they can add up to fewer than the matches played.
 
 ### Calendar
 

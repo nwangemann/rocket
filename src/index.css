@@ -2120,6 +2120,14 @@ button.mark:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+/* Player card: a canvas drawn at twice its size, shown at a trading card's proportions. */
+.player-card {
+  display: block;
+  width: min(100%, 22rem);
+  height: auto;
+  margin-inline: auto;
+}
+
 /* Character sheet. */
 .character-class {
   margin: 0;

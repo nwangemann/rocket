@@ -66,3 +66,18 @@ test('experience shows the level from lifetime wins and the season bars', async 
   await expect(panel.getByText(/matches towards the next 50$/)).toBeVisible();
   await expect(panel.locator('.xp-seasons li').first()).toContainText(/\d+ matches · \d+ to \d+/);
 });
+
+test('the player card describes the playlist in words and saves as a picture', async ({ page }) => {
+  await page.goto('/?p=13');
+  const panel = page.getByRole('region', { name: 'Player card' });
+  await expect(panel).toHaveCount(0);
+  await page.getByRole('button', { name: 'Player card' }).click();
+  const card = panel.getByRole('img');
+  await expect(card).toHaveAttribute(
+    'aria-label',
+    /^DemoPlayer, Ranked Standard 3v3: rating \d+, .*Striker \d+.*Season \d+: \d+ matches.* as of \d+ \w+ 2026\.$/,
+  );
+  const download = page.waitForEvent('download');
+  await panel.getByRole('button', { name: 'Save image' }).click();
+  expect((await download).suggestedFilename()).toBe('rocket-card-13.png');
+});
