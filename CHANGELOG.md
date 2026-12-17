@@ -12,7 +12,7 @@ The first version.
 - A session report after each sync: per playlist the rating change, matches, wins and losses, rank change and streak, and the lifetime counts that moved. It can be reopened for any past sync.
 - A form guide in the hero: the last ten results as W and L pips.
 - Achievements: tiers reached, feats and lifetime counts, each with the day it was first earned, and the open ones with their progress.
-- Three optional panels, switched on in the footer: boss fights (each tier with the day it fell and the failed attempts before), a character sheet (the playstyle as six attributes from 1 to 20 and a class) and weekly quests (a tier to reach, wins to collect and a rate to beat, set from the weeks before).
+- Four optional panels, switched on in the footer: boss fights (each tier with the day it fell and the failed attempts before), a character sheet (the playstyle as six attributes from 1 to 20 and a class) weekly quests (a tier to reach, wins to collect and a rate to beat, set from the weeks before) and experience (lifetime wins as a level, and the season's matches towards the next 50).
 - Records (best and worst day, longest rise, deepest drawdown and recovery, highest rating), each of which moves the chart to its day.
 - A calendar of the last 12 months, one hexagon per day, coloured by the day's change.
 - Seasons as a career chart over a shelf of cards, with a plain table behind a switch.

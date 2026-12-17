@@ -3,13 +3,14 @@
 /** The `localStorage` key that holds the ids of the optional panels switched on, comma-separated. */
 export const EXTRAS_KEY = 'rocket.extras';
 
-export const EXTRAS = ['boss', 'character', 'quests'] as const;
+export const EXTRAS = ['boss', 'character', 'quests', 'experience'] as const;
 export type Extra = (typeof EXTRAS)[number];
 
 export const EXTRA_LABELS: Record<Extra, string> = {
   boss: 'Boss fights',
   character: 'Character sheet',
   quests: 'Weekly quests',
+  experience: 'Experience',
 };
 
 /** The panels a stored value switches on, in the fixed order; anything unknown is ignored. */

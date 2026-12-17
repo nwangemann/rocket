@@ -55,11 +55,12 @@ Up is blue and down is orange everywhere.
 
 **Optional panels**
 
-Three more panels are off until you switch them on at the foot of the page. The choice is remembered.
+Four more panels are off until you switch them on at the foot of the page. The choice is remembered.
 
 - **Boss fights.** Each tier is a boss: the day it fell, and how many times you reached Division IV of the tier below and dropped back first.
 - **Character sheet.** Your playstyle as six attributes from 1 to 20 (Striker, Playmaker, Keeper, Volume, Clutch, Accuracy), the last 30 days against your own long run, with a class named after the two strongest.
 - **Weekly quests.** Up to three goals for the week, Monday to Sunday, set from what you did in the weeks before: a tier to reach, a number of wins, and a rate to beat such as your shooting %. They are checked at every sync, with a line on how the week before went.
+- **Experience.** Your lifetime wins as a level, where each level takes 10 more wins than the one before, and each playlist's matches this season towards the next 50.
 
 A day runs until 4 in the morning, so a session that goes past midnight counts to the evening it started. Days without a played match have no point but keep their place on the charts; nothing is filled in.
 

@@ -15,6 +15,7 @@ import { Heatmap } from './Heatmap.tsx';
 import { AchievementsPanel } from './AchievementsPanel.tsx';
 import { BossPanel } from './BossPanel.tsx';
 import { QuestsPanel } from './QuestsPanel.tsx';
+import { ExperiencePanel } from './ExperiencePanel.tsx';
 import { CharacterPanel } from './CharacterPanel.tsx';
 import { useExtras } from './useExtras.ts';
 import { AllocationPanel } from './AllocationPanel.tsx';
@@ -350,6 +351,9 @@ export function Dashboard({ syncKey, reportRequest = null }: Props) {
       ) : null}
       {data && allocationInput ? (
         <AllocationPanel input={allocationInput} current={currentSeason(data.overview.playlists)} />
+      ) : null}
+      {data && extras.includes('experience') ? (
+        <ExperiencePanel overview={data.overview} season={currentSeason(data.overview.playlists)} />
       ) : null}
       {data?.overview.lifetime ? (
         <LifetimeTiles tiles={lifetimeTiles(data.overview.lifetime, data.lifetime)} />

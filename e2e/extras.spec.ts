@@ -55,3 +55,14 @@ test('weekly quests list up to three goals for the week of the latest sync', asy
   await expect(quests.getByText(/^Beat your /)).toBeVisible();
   await expect(quests.getByText(/^The week before: \d of \d done\.$/)).toBeVisible();
 });
+
+test('experience shows the level from lifetime wins and the season bars', async ({ page }) => {
+  await page.goto('/');
+  const panel = page.getByRole('region', { name: 'Experience' });
+  await expect(panel).toHaveCount(0);
+  await page.getByRole('button', { name: 'Experience' }).click();
+  await expect(panel.getByText(/^Level \d+$/)).toBeVisible();
+  await expect(panel.getByText(/^[\d,]+ lifetime wins · \d+ of \d+ to level \d+$/)).toBeVisible();
+  await expect(panel.getByText(/matches towards the next 50$/)).toBeVisible();
+  await expect(panel.locator('.xp-seasons li').first()).toContainText(/\d+ matches · \d+ to \d+/);
+});
