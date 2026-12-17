@@ -5,6 +5,7 @@ import {
   type AllocationInput,
 } from '../core/analytics/allocation.ts';
 import { allocationBars, allocationLine } from './allocationLogic.ts';
+import { seasonLabel } from '../core/tracker/constants.ts';
 import { compareColor } from './compareData.ts';
 import { Panel } from './theme/Panel.tsx';
 
@@ -43,7 +44,7 @@ export function AllocationPanel({ input, current }: Props) {
           >
             {seasons.map((s) => (
               <option key={s} value={s}>
-                Season {s}
+                {seasonLabel(s)}
                 {s === current ? ' (current)' : ''}
               </option>
             ))}
@@ -55,7 +56,7 @@ export function AllocationPanel({ input, current }: Props) {
       ) : (
         <table className="allocation">
           <caption className="sr-only">
-            Ranked matches and rating change by playlist in season {season}
+            Ranked matches and rating change by playlist in {seasonLabel(season)}
           </caption>
           <thead>
             <tr>

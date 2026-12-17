@@ -43,7 +43,7 @@ test('with one ranked playlist played the panel says it in one line', async ({ p
 
   const panel = page.getByRole('region', { name: 'Where the time goes' });
   await expect(
-    panel.getByText(/^All \d+ matches in season \d+ were Ranked Standard 3v3/),
+    panel.getByText(/^All \d+ matches in Season \d+ were Ranked Standard 3v3/),
   ).toBeVisible();
   await expect(panel.getByRole('table')).toHaveCount(0);
 });

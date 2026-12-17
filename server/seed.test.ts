@@ -11,7 +11,7 @@ beforeEach(() => {
 afterEach(() => db.close());
 
 describe('demo seed', () => {
-  it('seeds once and serves a series of about 240 points', async () => {
+  it('seeds once and serves a series of about 180 points', async () => {
     expect(ensureDemoData(db)).toBe(true);
     expect(ensureDemoData(db)).toBe(false);
     const matches = db.prepare('SELECT count(*) AS n FROM match_result').get() as { n: number };
@@ -33,8 +33,8 @@ describe('demo seed', () => {
     });
     const dashboard = (await app.inject('/api/dashboard')).json();
     const series = dashboard.series.find((s: { playlistId: number }) => s.playlistId === 13);
-    expect(series.points.length).toBeGreaterThan(200);
-    expect(series.points.length).toBeLessThan(280);
+    expect(series.points.length).toBeGreaterThan(100);
+    expect(series.points.length).toBeLessThan(264);
     expect(series.points.some((p: { source: string }) => p.source === 'sync')).toBe(true);
     expect(series.points.some((p: { source: string }) => p.source === 'tracker')).toBe(true);
     expect(series.seasonMarkers).toHaveLength(2);

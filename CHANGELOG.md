@@ -56,3 +56,7 @@
 - Where you stand, above Playstyle: the selected ranked playlist's players by tier and division as a curve in tier colours, your place on it with faint dots for earlier syncs, and the share of players below you beside Tracker's `Top X%`. Left out until a sync brings a distribution; the dashboard answer carries them as `populations`.
 - README pictures retaken for the panels added since, with a new one of Where you stand.
 - A past season Tracker does not serve is asked for again once a week instead of at every sync, and is warned about only the first time it fails.
+- Sync messages have a Dismiss button: a dismissed message stays hidden until the next sync or until it changes.
+- Background lights: the two glows breathe slowly and a faint beam crosses the window now and then, with a switch in the footer; still under reduced motion.
+- The demo player is on the way up: a steady climb, a slump and a surge to new highs, with percentiles that agree with the demo population and enough single-playlist days for the playstyle profile.
+- Where the time goes names seasons as the rest of the page does.

@@ -82,7 +82,15 @@ Only `/sync/plan` and `/ingest` answer CORS, for `https://rocketleague.tracker.n
 
 ## Demo data
 
-`src/core/demo/generate.ts` produces rows for every table for `DemoPlayer` from a seed: 400 days ending 2026-12-15, about 60% of days active per playlist (1v1, 2v2, 3v3, casual), a random walk of 3 to 9 rating points per match, pulled gently towards a rising trend, and a synthetic ladder (tier `t` starts at `100 + 60 t`, four divisions each). Seasons last about 90 days across the daily series, and their results follow it (final rating is the series value at the season's end, peak its maximum in that season); thirteen seasons of results in all, the earlier ones climbing gradually into the start of the series, a row for the current season that equals the latest snapshot, and the all-time peaks are included. The last 135 days (two seasons) also have sync rows; earlier days have Tracker history only, so both sources show in the series. `npm run demo` seeds `data/demo.db` when the file is missing or has no sync; the same data feeds the browser tests and README screenshots.
+`src/core/demo/generate.ts` produces rows for every table for `DemoPlayer` from a seed. The player it describes is on the way up:
+
+- **Span.** 400 days ending 2026-12-15, on a synthetic ladder (tier `t` starts at `100 + 60 t`, four divisions each).
+- **Days.** About one day in five is a rest day. On every other day one playlist is the day's focus (2v2 most often, then 3v3, 1v1 and casual) and each other playlist joins one time in five, so days with a single playlist are common, as the playstyle profile needs.
+- **Ratings.** Each match moves the rating 3 to 9 points; a win is likelier the further the rating sits below a trend line. The trend rises steadily, dips in a slump two thirds of the way through and surges over the last 60 days, so the series ends at or near all-time highs. 3v3 slips back a little in the last week, which leaves it just under a tier it has already reached.
+- **Seasons.** About 90 days each across the daily series, and their results follow it (final rating is the series value at the season's end, peak its maximum in that season). Thirteen seasons of results in all: the earlier ones climb gradually into the start of the series, and the current season's row equals the latest snapshot. All-time peaks are included.
+- **Syncs.** The last 135 days (two seasons) also have sync rows; earlier days have Tracker history only, so both sources show in the series. The last 30 syncs carry a population distribution, and every snapshot's percentile is read from the same curve.
+
+`npm run demo` seeds `data/demo.db` when the file is missing, has no sync, or was seeded by an older generator (`DEMO_DATA_VERSION` in `server/seed.ts`). The same data feeds the browser tests and the README screenshots.
 
 ## The bookmarklet
 

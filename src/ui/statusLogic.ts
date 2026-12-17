@@ -39,6 +39,17 @@ export function bannerFor(status: Status, error: string | null): Banner | null {
   return null;
 }
 
+/** The `localStorage` key that holds the key of the dismissed banner. */
+export const BANNER_DISMISSED_KEY = 'rocket.banner.dismissed';
+
+/**
+ * What a dismissal remembers: the banner's kind and text and the data revision it was shown
+ * for. The same banner after a new sync, or a different one, has another key and shows again.
+ */
+export function bannerKey(banner: Banner, revision: number): string {
+  return `${banner.kind}|${revision}|${banner.message}`;
+}
+
 /**
  * The automatic prompt: once per page session, when the last sync is
  * stale and none is pending. Never in demo mode, never without a configured player.

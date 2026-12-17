@@ -5,7 +5,7 @@ test('the hero shows the rating, the rank and a boost gauge when the next tier f
 }) => {
   await page.goto('/?p=13');
   const hero = page.getByRole('region', { name: 'Current rating' });
-  const gauge = hero.getByRole('img', { name: /95% of the way to Champion I/ });
+  const gauge = hero.getByRole('img', { name: /\d+% of the way to Champion I/ });
   await expect(gauge).toBeVisible();
   const floors = /estimated from your own history: Diamond III from \d+, Champion I from \d+/;
   await expect(gauge).toHaveAccessibleName(floors);

@@ -1,7 +1,7 @@
 // What the "Where the time goes" panel shows for one season.
 
 import type { Allocation } from '../core/analytics/allocation.ts';
-import { playlistName } from '../core/tracker/constants.ts';
+import { playlistName, seasonLabel } from '../core/tracker/constants.ts';
 import { signed, toneOf, type Tone } from './tilesLogic.ts';
 
 const MINUS = '−';
@@ -50,8 +50,8 @@ export function allocationBars(result: Allocation): AllocationBar[] {
 export function allocationLine(result: Allocation): string | null {
   if (result.rows.length >= 2) return null;
   const row = result.rows[0];
-  if (!row) return `No ranked matches in season ${result.season}.`;
-  const all = `All ${matchesText(row.matches)} in season ${result.season} were ${playlistName(row.playlistId)}`;
+  if (!row) return `No ranked matches in ${seasonLabel(result.season)}.`;
+  const all = `All ${matchesText(row.matches)} in ${seasonLabel(result.season)} were ${playlistName(row.playlistId)}`;
   if (row.change === null || row.perMatch === null) return `${all}.`;
   return `${all}: ${signed(row.change)}, ${signedTenths(row.perMatch)} per match.`;
 }

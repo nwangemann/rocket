@@ -1,5 +1,7 @@
 // Seeded demo data for `DemoPlayer`. Pure: the same seed gives the same rows.
-// The ratings follow a synthetic ladder defined here, not Tracker's real one.
+// The ratings follow a synthetic ladder defined here, not Tracker's real one. The story is a
+// player on the way up: a steady climb, a slump two thirds of the way through, then a surge to
+// new peaks over the last weeks.
 
 import { addDays } from '../analytics/dates.ts';
 import type {
@@ -25,9 +27,27 @@ const SEASON_DAYS = 90;
 /** Days before the end whose matches all have a result, as Tracker's sessions reach back. The
  * last active day before them keeps only its last match per playlist, so one day is partly known. */
 const MATCH_DAYS = 10;
-/** How far the trend line the walk is pulled towards rises over the whole series. */
-const TREND_RISE = 280;
-const ACTIVE_SHARE = 0.6;
+/** How far the trend line the walk is pulled towards rises steadily over the whole series. */
+const TREND_RISE = 220;
+/** The slump: how deep the trend dips, where in the series (0 to 1) and how wide. */
+const SLUMP = { depth: 70, centre: 0.66, width: 0.07 };
+/** The surge over the last `SURGE_DAYS` days, in rating points per playlist. */
+const SURGE_DAYS = 60;
+const SURGE: Record<number, number> = { 10: 90, 11: 170, 13: 175, 0: 60 };
+/** 3v3 touches the next tier, slips back a week before the end and is climbing again on the last
+ * day, so one playlist shows progress towards a tier it has already reached. */
+const SETBACK = { playlistId: 13, depth: 55, daysBeforeEnd: 6, width: 4 };
+/** Share of days with no play at all. */
+const REST_SHARE = 0.18;
+/** On a day with play, one playlist is the day's focus (weights below) and always played; each
+ * other playlist joins with `JOIN_SHARE`. Days with one playlist alone are common this way. */
+const FOCUS: readonly (readonly [playlistId: number, weight: number])[] = [
+  [11, 0.4],
+  [13, 0.3],
+  [10, 0.18],
+  [0, 0.12],
+];
+const JOIN_SHARE = 0.2;
 const FIRST_PAST_SEASON = 27;
 const RANKED = [10, 11, 13] as const;
 /** The last syncs that carry a distribution per ranked playlist, as collector version 2 syncs. */
@@ -42,7 +62,55 @@ const POPULATION: Record<number, { players: number; peak: number; spread: number
 
 const MIN_RATING = 120;
 const MAX_RATING = 1450;
-const START_RATING: Record<number, number> = { 10: 600, 11: 700, 13: 800, 0: 500 };
+const START_RATING: Record<number, number> = { 10: 640, 11: 760, 13: 740, 0: 560 };
+
+/** 0 to 1 along an S-curve. */
+function smooth(x: number): number {
+  const t = Math.min(1, Math.max(0, x));
+  return t * t * (3 - 2 * t);
+}
+
+/** The rating a playlist is pulled towards on a day: the steady rise, the slump and the surge. */
+function trendAt(playlistId: number, day: number): number {
+  const t = day / (DEMO_DAYS - 1);
+  const slump = SLUMP.depth * Math.exp(-((t - SLUMP.centre) ** 2) / (2 * SLUMP.width ** 2));
+  const surge =
+    (SURGE[playlistId] ?? 0) * smooth((day - (DEMO_DAYS - 1 - SURGE_DAYS)) / SURGE_DAYS);
+  const setback =
+    playlistId === SETBACK.playlistId
+      ? SETBACK.depth *
+        Math.exp(-((day - (DEMO_DAYS - 1 - SETBACK.daysBeforeEnd)) ** 2) / (2 * SETBACK.width ** 2))
+      : 0;
+  return (START_RATING[playlistId] ?? 600) + TREND_RISE * t - slump + surge - setback;
+}
+
+/** The demo population curve of a ranked playlist: a weight per ladder index 4 to 91. */
+function curveWeights(playlistId: number): number[] {
+  const population = POPULATION[playlistId];
+  if (!population) return [];
+  const weights: number[] = [];
+  for (let index = 4; index < 23 * 4; index += 1)
+    weights.push(Math.exp(-((index - population.peak) ** 2) / (2 * population.spread ** 2)));
+  return weights;
+}
+
+/**
+ * The percentile a snapshot carries: the share of the demo population below the rating's tier
+ * and division, so it agrees with the distribution the same playlist is seeded with. Casual has
+ * no distribution and uses a straight line over the rating range.
+ */
+function percentileOf(playlistId: number, rating: number): number {
+  const weights = curveWeights(playlistId);
+  let share = (rating - 100) / 13.5;
+  if (weights.length > 0) {
+    const { tierId, divisionId } = ladder(rating);
+    const at = tierId * 4 + divisionId;
+    const sum = weights.reduce((a, b) => a + b, 0);
+    const below = weights.reduce((a, w, i) => (i + 4 < at ? a + w : a), 0);
+    share = (below / sum) * 100;
+  }
+  return Math.round(Math.min(99.9, Math.max(0.1, share)) * 10) / 10;
+}
 
 /** Tier and division on the synthetic ladder: tier t starts at 100 + 60 t, four divisions each. */
 export function ladder(rating: number): { tierId: number; divisionId: number } {
@@ -160,16 +228,21 @@ export function generateDemo(seed: number): DemoData {
 
     const active: number[] = [];
     const dayMatches: Omit<DemoMatch, 'syncId'>[] = [];
+    const resting = next() < REST_SHARE;
+    let pick = next();
+    const focus = FOCUS.find(([, weight]) => (pick -= weight) < 0)?.[0] ?? 11;
+    const recent = day >= DEMO_DAYS - SURGE_DAYS;
     for (const id of DEMO_PLAYLISTS) {
-      if (next() >= ACTIVE_SHARE) continue;
+      const joins = next() < JOIN_SHARE;
+      if (resting || (id !== focus && !joins)) continue;
       active.push(id);
       const s = state.get(id);
       if (!s) continue;
       const matches = int(1, 6);
       for (let m = 0; m < matches; m += 1) {
-        // A pull towards a slowly rising trend keeps each season's end near the one before it.
-        const trend = (START_RATING[id] ?? 600) + (TREND_RISE * day) / (DEMO_DAYS - 1);
-        const win = next() < Math.min(0.65, Math.max(0.35, 0.5 + (trend - s.rating) / 500));
+        // The further the rating sits below the trend, the likelier a win.
+        const trend = trendAt(id, day);
+        const win = next() < Math.min(0.74, Math.max(0.32, 0.5 + (trend - s.rating) / 260));
         const step = int(3, 9);
         s.rating = Math.min(MAX_RATING, Math.max(MIN_RATING, s.rating + (win ? step : -step)));
         s.streak = win ? Math.max(1, s.streak + 1) : Math.min(-1, s.streak - 1);
@@ -184,9 +257,10 @@ export function generateDemo(seed: number): DemoData {
           playedAt: `${date}T17:${String(10 + m * 5).padStart(2, '0')}:00.000Z`,
         });
         totals.wins += win ? 1 : 0;
-        totals.goals += int(0, 3);
+        // Sharper in front of goal during the surge.
+        totals.goals += int(0, 3) + (recent && next() < 0.35 ? 1 : 0);
         totals.assists += int(0, 2);
-        totals.saves += int(0, 3);
+        totals.saves += int(0, 3) + (recent && next() < 0.2 ? 1 : 0);
         totals.shots += int(1, 6);
         totals.mvps += win && next() < 0.35 ? 1 : 0;
         totals.score += int(150, 650);
@@ -224,7 +298,7 @@ export function generateDemo(seed: number): DemoData {
         divisionId,
         matchesPlayed: s.seasonMatches,
         winStreak: s.streak,
-        percentile: Math.round(Math.min(99.9, Math.max(0.1, (s.rating - 100) / 13.5)) * 10) / 10,
+        percentile: percentileOf(playlistId, s.rating),
         seasonPeak: s.seasonPeak,
       });
     }
@@ -315,11 +389,8 @@ function demoDistributions(seed: number, syncs: readonly DemoSync[]): DemoDistri
     for (const playlistId of RANKED) {
       const population = POPULATION[playlistId];
       if (!population) continue;
-      const { players, peak, spread } = population;
-      const total = players * (1 + 0.004 * i);
-      const weights: number[] = [];
-      for (let index = 4; index < 23 * 4; index += 1)
-        weights.push(Math.exp(-((index - peak) ** 2) / (2 * spread ** 2)));
+      const total = population.players * (1 + 0.004 * i);
+      const weights = curveWeights(playlistId);
       const sum = weights.reduce((a, b) => a + b, 0);
       weights.forEach((weight, w) => {
         const index = w + 4;

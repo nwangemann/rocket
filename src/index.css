@@ -26,18 +26,25 @@ body {
 }
 
 /*
- * Two glows, top-left and bottom-right of the window. Each is a box that fades to nothing at its
- * own edge (closest-side), so no edge shows at any scroll position or page height; being fixed,
- * they do not move when the page grows, so they count for no layout shift.
+ * Arena lights. Two glows, top-left and bottom-right of the window, and one faint beam. Each glow
+ * is a box that fades to nothing at its own edge (closest-side), so no edge shows at any scroll
+ * position or page height; being fixed, they do not move when the page grows, so they count for
+ * no layout shift. Panels are opaque and sit above, so the light shows only between them and
+ * never behind text.
  */
 body::before,
-body::after {
+body::after,
+.arena-light {
   content: '';
   position: fixed;
   z-index: -1;
+  pointer-events: none;
+}
+
+body::before,
+body::after {
   width: min(60rem, 100%);
   height: 40rem;
-  pointer-events: none;
 }
 
 body::before {
@@ -50,6 +57,58 @@ body::after {
   right: 0;
   bottom: 0;
   background: radial-gradient(closest-side, rgb(255 138 31 / 0.12), transparent);
+}
+
+/* The beam: a soft slanted band, parked off the left edge until it sweeps. */
+.arena-light {
+  top: -25vh;
+  left: 0;
+  width: 45vw;
+  height: 150vh;
+  background: linear-gradient(90deg, transparent, rgb(143 163 200 / 0.07), transparent);
+  transform: translateX(-70vw) skewX(-14deg);
+}
+
+/*
+ * The lights breathe and the beam crosses now and then. Only `opacity` and `transform` change,
+ * so the browser moves three ready-made layers and repaints nothing. The periods differ, so the
+ * pattern does not visibly repeat. Still with reduced motion, and with the footer switch off.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-ambient='off']) body::before {
+    animation: arena-breathe 23s ease-in-out infinite alternate;
+  }
+
+  :root:not([data-ambient='off']) body::after {
+    animation: arena-breathe 31s ease-in-out -9s infinite alternate;
+  }
+
+  :root:not([data-ambient='off']) .arena-light {
+    animation: arena-sweep 41s linear 4s infinite;
+  }
+}
+
+@keyframes arena-breathe {
+  from {
+    opacity: 0.55;
+    transform: scale(0.94);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes arena-sweep {
+  from {
+    transform: translateX(-70vw) skewX(-14deg);
+  }
+
+  32%,
+  to {
+    transform: translateX(130vw) skewX(-14deg);
+  }
 }
 
 main {
@@ -439,7 +498,19 @@ select.more option {
 }
 
 .banner .panel-frame {
-  padding: 0.75rem 1.5rem 0.75rem 1.75rem;
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem 0.75rem 1.75rem;
+}
+
+.banner-dismiss {
+  flex-shrink: 0;
+}
+
+main:focus {
+  outline: none;
 }
 
 .banner .panel-frame::after {
@@ -892,6 +963,29 @@ table.data-table th.num {
   margin: 0;
   max-width: 60rem;
   text-wrap: balance;
+}
+
+.footer-toggle {
+  margin-top: 0.75rem;
+  padding: 0.2rem 0.6rem;
+  color: var(--text-dim);
+  font: inherit;
+  background: none;
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.footer-toggle::after {
+  content: ': off';
+}
+
+.footer-toggle[aria-pressed='true']::after {
+  content: ': on';
+}
+
+.footer-toggle:hover {
+  color: var(--text);
+  border-color: var(--blue);
 }
 
 @media (max-width: 60rem) {

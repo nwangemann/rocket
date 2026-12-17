@@ -1,12 +1,12 @@
 import { generateDemo, type DemoData } from '../src/core/demo/generate.ts';
 import { transaction, type Db } from './db.ts';
 
-export const DEMO_SEED = 20261216;
+export const DEMO_SEED = 20262637;
 /**
  * Stored in the demo database's `user_version`. Raise it whenever the generator or the seeded
  * tables change, so an existing demo database is seeded again on the next start.
  */
-export const DEMO_DATA_VERSION = 3;
+export const DEMO_DATA_VERSION = 4;
 
 const DEMO_TABLES = [
   'distribution',

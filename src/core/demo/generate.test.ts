@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from '../analytics/dates.ts';
+import { shareBelow } from '../analytics/population.ts';
 import { DEMO_DAYS, DEMO_END_DATE, DEMO_PLAYER, generateDemo, ladder } from './generate.ts';
 
 describe('ladder', () => {
@@ -34,14 +35,14 @@ describe('generateDemo', () => {
     expect(data.allTimePeaks.map((p) => p.playlistId)).toEqual([10, 11, 13]);
   });
 
-  it('covers 400 days with about 60% of days active on each playlist', () => {
+  it('covers 400 days with each playlist active on a sixth to two thirds of them', () => {
     for (const playlistId of [10, 11, 13, 0]) {
       const dates = data.historyPoints
         .filter((p) => p.playlistId === playlistId)
         .map((p) => p.date);
       expect(new Set(dates).size).toBe(dates.length);
-      expect(dates.length).toBeGreaterThan(DEMO_DAYS * 0.5);
-      expect(dates.length).toBeLessThan(DEMO_DAYS * 0.7);
+      expect(dates.length).toBeGreaterThan(DEMO_DAYS / 6);
+      expect(dates.length).toBeLessThan(DEMO_DAYS * 0.66);
       expect(dates.toSorted()).toEqual(dates);
       expect(dates.at(-1)! <= DEMO_END_DATE).toBe(true);
     }
@@ -58,8 +59,8 @@ describe('generateDemo', () => {
       const step = Math.abs(three[i]!.rating - three[i - 1]!.rating);
       expect(step).toBeLessThanOrEqual(9 * 6);
     }
-    // A slow upward drift over the 400 days.
-    expect(three.at(-1)!.rating).toBeGreaterThan(three[0]!.rating);
+    // A clear climb over the 400 days.
+    expect(three.at(-1)!.rating).toBeGreaterThan(three[0]!.rating + 150);
   });
 
   it('has snapshots only on active days, lifetime totals that never shrink, two seasons', () => {
@@ -116,6 +117,35 @@ describe('generateDemo', () => {
       for (let i = 1; i < results.length; i += 1)
         expect(Math.abs(results[i]!.rating! - results[i - 1]!.rating!)).toBeLessThan(150);
     }
+  });
+
+  it('ends on a surge: every ranked playlist peaks in the last 30 days', () => {
+    for (const playlistId of [10, 11, 13]) {
+      const points = data.historyPoints.filter((p) => p.playlistId === playlistId);
+      const peak = Math.max(...points.map((p) => p.rating));
+      const peakDate = points.findLast((p) => p.rating === peak)!.date;
+      expect(peakDate > addDays(DEMO_END_DATE, -30)).toBe(true);
+    }
+  });
+
+  it('carries a percentile that agrees with the seeded distribution', () => {
+    const lastSync = data.syncs.at(-1)!;
+    for (const snapshot of data.snapshots.filter((s) => s.syncId === lastSync.id)) {
+      if (snapshot.playlistId === 0) continue;
+      const rows = data.distributions.filter(
+        (d) => d.syncId === lastSync.id && d.playlistId === snapshot.playlistId,
+      );
+      const share = shareBelow(rows, snapshot.tierId!, snapshot.divisionId!)!;
+      expect(Math.abs(share - snapshot.percentile!)).toBeLessThan(1);
+    }
+  });
+
+  it('has enough days with one ranked playlist alone for the playstyle profile', () => {
+    const alone = data.syncs.filter((sync) => {
+      const rows = data.snapshots.filter((s) => s.syncId === sync.id);
+      return rows.length === 1 && rows[0]!.playlistId !== 0;
+    });
+    expect(alone.length).toBeGreaterThanOrEqual(30);
   });
 
   it('puts nothing real in the data', () => {

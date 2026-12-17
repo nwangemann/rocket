@@ -33,11 +33,10 @@ async function routeClean(page: Page, days: number) {
 }
 
 test('with too few clean days the playstyle panel says how many there are', async ({ page }) => {
+  await routeClean(page, 6);
   await page.goto('/');
   const panel = page.getByRole('region', { name: 'Playstyle' });
-  await expect(panel).toContainText(
-    /Needs 20 days when only one playlist was played \(\d+ so far\)\./,
-  );
+  await expect(panel).toContainText('Needs 20 days when only one playlist was played (6 so far).');
   await expect(panel.getByRole('table')).toHaveCount(0);
 });
 

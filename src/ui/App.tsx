@@ -5,8 +5,30 @@ import { Dashboard, type ReportRequest } from './Dashboard.tsx';
 import { Footer } from './Footer.tsx';
 import { Header } from './Header.tsx';
 import { NotConfigured, SetupPanel } from './SetupPanel.tsx';
-import { bannerFor, shouldAutoSync, showSetupByDefault } from './statusLogic.ts';
+import {
+  BANNER_DISMISSED_KEY,
+  bannerFor,
+  bannerKey,
+  shouldAutoSync,
+  showSetupByDefault,
+} from './statusLogic.ts';
 import { useNow, useStatus } from './useStatus.ts';
+
+function readDismissed(): string | null {
+  try {
+    return localStorage.getItem(BANNER_DISMISSED_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function storeDismissed(key: string) {
+  try {
+    localStorage.setItem(BANNER_DISMISSED_KEY, key);
+  } catch {
+    // Storage refused (private mode): the banner stays hidden for this page session only.
+  }
+}
 
 function messageOf(error: unknown): string {
   return error instanceof ApiError || error instanceof Error ? error.message : String(error);
@@ -25,6 +47,8 @@ export function App() {
     [],
   );
   const prompted = useRef(false);
+  const main = useRef<HTMLElement>(null);
+  const [dismissed, setDismissed] = useState(readDismissed);
 
   const sync = useCallback(async () => {
     setStarting(true);
@@ -83,6 +107,21 @@ export function App() {
     );
 
   const banner = bannerFor(status, error);
+  const shownBanner =
+    banner && (banner.kind === 'error' || bannerKey(banner, status.revision) !== dismissed)
+      ? banner
+      : null;
+  const dismissBanner = () => {
+    if (!banner) return;
+    if (banner.kind === 'error') setError(null);
+    else {
+      const key = bannerKey(banner, status.revision);
+      storeDismissed(key);
+      setDismissed(key);
+    }
+    // The button is gone: focus moves to the top of the page instead of being lost.
+    main.current?.focus();
+  };
   const setupOpen = !status.demo && showSetupByDefault(status) !== setupToggled;
 
   return (
@@ -95,8 +134,8 @@ export function App() {
         onSync={() => void sync()}
         onToggleSetup={() => setSetupToggled((open) => !open)}
       />
-      <main>
-        {banner ? <Banner banner={banner} /> : null}
+      <main ref={main} tabIndex={-1}>
+        {shownBanner ? <Banner banner={shownBanner} onDismiss={dismissBanner} /> : null}
         {setupOpen ? (
           <SetupPanel
             onImport={importFile}

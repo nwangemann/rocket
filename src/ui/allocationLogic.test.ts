@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { allocationBars, allocationLine, signedTenths } from './allocationLogic.ts';
 
 const WORKED = {
-  season: 25,
+  season: 39,
   total: 100,
   rows: [
     { playlistId: 13, matches: 60, share: 60, change: 45, perMatch: 0.8 },
@@ -29,17 +29,17 @@ describe('allocationLine', () => {
   });
 
   it('says it in one line for one playlist', () => {
-    const one = { season: 25, total: 60, rows: WORKED.rows.slice(0, 1) };
+    const one = { season: 39, total: 60, rows: WORKED.rows.slice(0, 1) };
     expect(allocationLine(one)).toBe(
-      'All 60 matches in season 25 were Ranked Standard 3v3: +45, +0.8 per match.',
+      'All 60 matches in Season 25 were Ranked Standard 3v3: +45, +0.8 per match.',
     );
-    const unknown = { season: 25, total: 10, rows: WORKED.rows.slice(2) };
-    expect(allocationLine(unknown)).toBe('All 10 matches in season 25 were Ranked Duel 1v1.');
+    const unknown = { season: 39, total: 10, rows: WORKED.rows.slice(2) };
+    expect(allocationLine(unknown)).toBe('All 10 matches in Season 25 were Ranked Duel 1v1.');
   });
 
   it('says so with no ranked matches', () => {
     expect(allocationLine({ season: 3, total: 0, rows: [] })).toBe(
-      'No ranked matches in season 3.',
+      'No ranked matches in Season 3 (legacy).',
     );
   });
 });

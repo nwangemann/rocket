@@ -93,6 +93,23 @@ test('a thin sync shows what is wrong with it', async ({ page }) => {
   ).toBeVisible();
 });
 
+test('a sync warning can be dismissed and stays hidden until the next sync', async ({ page }) => {
+  let current = status({ warnings: ['The history request failed.'] });
+  await page.route('**/api/status', (route) => route.fulfill({ json: current }));
+  await page.goto('/');
+  const message = page.getByText('The last sync looks incomplete.');
+  await expect(message).toBeVisible();
+  await page.getByRole('button', { name: 'Dismiss this message' }).click();
+  await expect(message).toHaveCount(0);
+  await expect(page.locator('main')).toBeFocused();
+  await page.reload();
+  await expect(page.getByText('Last synced just now')).toBeVisible();
+  await expect(message).toHaveCount(0);
+  current = status({ warnings: ['The history request failed.'], revision: 2 });
+  await page.reload();
+  await expect(message).toBeVisible();
+});
+
 test('a stale app prompts one sync on load and shows the pending banner', async ({ page }) => {
   let current = status({ stale: true });
   let started = 0;
@@ -118,4 +135,24 @@ test('an unreachable server shows a message', async ({ page }) => {
   await page.route('**/api/status', (route) => route.abort());
   await page.goto('/');
   await expect(page.getByRole('alert')).toContainText('Cannot reach the Rocket server');
+});
+
+test('the background lights switch stops the animation and is remembered', async ({ page }) => {
+  await page.goto('/');
+  const light = page.locator('.arena-light');
+  const toggle = page.getByRole('button', { name: 'Background lights' });
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(light).toHaveCSS('animation-name', 'arena-sweep');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(light).toHaveCSS('animation-name', 'none');
+  await page.reload();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(light).toHaveCSS('animation-name', 'none');
+});
+
+test('the background lights stay still with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.locator('.arena-light')).toHaveCSS('animation-name', 'none');
 });

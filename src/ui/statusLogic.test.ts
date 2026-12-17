@@ -4,6 +4,7 @@ import {
   PENDING_MESSAGE,
   STALE_MESSAGE,
   bannerFor,
+  bannerKey,
   lastSyncedText,
   shouldAutoSync,
   showSetupByDefault,
@@ -137,5 +138,18 @@ describe('showSetupByDefault', () => {
     expect(showSetupByDefault(status({ lastSync: null, configured: false, player: null }))).toBe(
       false,
     );
+  });
+});
+
+describe('bannerKey', () => {
+  const warning = { kind: 'warning' as const, message: 'The last sync looks incomplete.' };
+
+  it('is the same for the same banner and revision', () => {
+    expect(bannerKey(warning, 4)).toBe(bannerKey({ ...warning }, 4));
+  });
+
+  it('changes with a new sync or a new message', () => {
+    expect(bannerKey(warning, 5)).not.toBe(bannerKey(warning, 4));
+    expect(bannerKey({ ...warning, message: 'Other.' }, 4)).not.toBe(bannerKey(warning, 4));
   });
 });
