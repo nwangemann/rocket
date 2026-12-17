@@ -84,3 +84,12 @@ test('market readings give momentum, swing, support and resistance', async ({ pa
   await expect(panel.getByText(/^±\d+ a day$/)).toBeVisible();
   await expect(panel.getByText(/^\d+–\d+$/).first()).toBeVisible();
 });
+
+test('splits name the best and worst weekday and the day after a big day', async ({ page }) => {
+  await page.goto('/?p=13');
+  const panel = page.getByRole('region', { name: 'Splits' });
+  await expect(panel.locator('.reading')).toHaveCount(4);
+  await expect(panel.getByText('Best weekday', { exact: true })).toBeVisible();
+  await expect(panel.getByText(/day$/).first()).toBeVisible();
+  await expect(panel.getByText('After a +20 day', { exact: true })).toBeVisible();
+});

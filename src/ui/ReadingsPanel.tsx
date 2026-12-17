@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import type { RatingPoint } from '../core/analytics/types.ts';
-import { marketReadings, type Reading } from './readingsLogic.ts';
+import { marketReadings, splitReadings, type Reading } from './readingsLogic.ts';
 import { Panel } from './theme/Panel.tsx';
 
 type Props = {
-  /** The panel's id, as in its switch: `market`. */
+  /** The panel's id, as in its switch: `market`, `splits`. */
   id: string;
   title: string;
   note: string;
@@ -47,6 +47,25 @@ export function MarketPanel({
       id="market"
       title="Market readings"
       note={`${playlistName} read the way a price chart is: how stretched the latest run is, how big a day's move tends to be, and the ratings where the most days were spent.`}
+      readings={readings}
+    />
+  );
+}
+
+/** Splits, an optional panel: the best and worst weekday, and the day after a big day. */
+export function SplitsPanel({
+  playlistName,
+  points,
+}: {
+  playlistName: string;
+  points: readonly RatingPoint[];
+}) {
+  const readings = useMemo(() => splitReadings(points), [points]);
+  return (
+    <ReadingsPanel
+      id="splits"
+      title="Splits"
+      note={`${playlistName} split the way a batting average is: the rating change of a day played by its weekday, and of the day played after a big day.`}
       readings={readings}
     />
   );
