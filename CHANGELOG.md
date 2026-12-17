@@ -2,62 +2,50 @@
 
 ## Unreleased
 
-- Project scaffold: Vite, React and TypeScript, checks, rank and playlist constants.
-- Parsers for the profile, history and season responses.
-- Series maths: period change, candles, moving averages, Bollinger bands, drawdown and tier floors.
-- SQLite storage and ingest of a sync, with the daily series read back from it.
-- Local API: status, sync start and plan, ingest, import, series and overview, with demo mode and a rebuild from the stored raw files.
-- Seeded demo data for a synthetic player.
-- The Rocket Sync bookmarklet and its build.
-- App shell: header with sync controls and last-sync time, banner for pending, stale and failed syncs, setup panel with the bookmark link and file import, automatic prompt when the last sync is over 24 hours old.
-- Playlist tabs (1v1, 2v2, 3v3 and a select for the others) and summary tiles: current rating, 7-day, 30-day, 90-day and 1-year change, drawdown from peak and all-time peak.
-- Rating line chart with range buttons (1M, 3M, 6M, 1Y, All), 7 and 30 point moving averages, tier-floor lines and season markers.
-- Weekly and monthly candles with an active-days histogram, Bollinger bands, and a drawdown chart that shares the main chart's time range.
-- Seasons table for the selected playlist, lifetime totals, keyboard and screen-reader pass on tabs, range buttons, chart types and toggles, README with demo screenshots.
-- Chart skin: gradient area and glow under the rating line, tier floors in tier colours, and one shared crosshair and tooltip across the rating and drawdown charts.
-- Rank events (up, down, new high) and a rank journey ribbon on the rating chart, with an Events toggle.
-- Navigator strip under the rating chart: a draggable, resizable window that sets the visible range, follows the range buttons and works from the keyboard.
-- Day drawer: click a point on either chart for that day's rating, rank, change, matches and lifetime changes, with previous and next day, Escape and focus return. New `GET /lifetime` route.
-- Calendar heatmap: one hexagonal cell per day for the last 12 months, coloured by the day's change, with a legend, keyboard movement and a click or Enter that opens the day drawer.
-- Compare mode: 1v1, 2v2 and 3v3 on one chart as change since the left edge of the view, from a button or the C key.
-- Records panel (best and worst day, longest rise, deepest drawdown and recovery, highest rating) that moves the chart to each day, and a ticker of every playlist with its latest change.
-- Season shelf (cards with a Table toggle for the plain table) and keyboard shortcuts for playlist, chart type, compare and a list of keys.
-- Rank markers show tier changes only; season labels stay inside the plot; background glows no longer show an edge; demo seasons last about 90 days.
-- Load-in sequence, cross-fade between playlists, reduced-motion handling, a layout-shift free load and an accessibility scan with no violations.
-- Raw files are gzipped, an unchanged history is stored once, two syncs in the same millisecond keep separate folders, and `ROCKET_DATA_DIR` moves the data folder.
-- A day now runs until 04:00, so play after midnight counts to the evening before.
-- An imported file counts for the day it was collected, a file imported twice is recognised, and an older file never replaces newer data.
-- A sync that came back thin or partly failed says so in a banner: no ratings, a shortened history, missing lifetime totals or failed requests. New `GET /syncs` route.
-- A sync file the bookmark saved to `~/Downloads` (or `ROCKET_DOWNLOADS`) is imported at start and while a sync is pending, then moved to `data/imported/`. A file that cannot be imported stays, and a banner says why.
-- When Rocket refuses a sync, the bookmark shows the reason and saves no file.
-- The setup panel lists past syncs: when, what each brought, what was missing, and gaps of more than a day.
-- The page reads its data in one request, `GET /dashboard` (in place of `/series`, `/overview` and `/lifetime`), and changes playlist without another. Changing playlist quickly no longer reports an error.
-- The charts have a calendar time axis: every day, week or month has its place, also without a point, and the pointer reads the nearest point there. Moving averages and bands stop where more than 14 days have no point. The navigator is exact to the day in every chart type.
-- `npm start` and `npm run demo` run one process on `http://127.0.0.1:3100`: the server also serves the built page, builds it first when it is out of date, and opens it in the browser (`ROCKET_OPEN=0` stops that). A second start opens the Rocket that is already running, and says so when the port is taken by another program or by the other mode. `npm run dev` and `npm run dev:demo` run the server with Vite for development.
-- `npm run backup` writes the database, the raw files and the imported files to one archive in `~/Rocket backups` (or `ROCKET_BACKUP_DIR`), also while Rocket is running. It checks the archive by unpacking it, and never replaces or deletes an older one.
-- The hero shows where the rating stands among players (`Top X%`) and the current run of wins or losses, which the ticker shows too.
-- A headline in the hero says what stands out, such as a new highest rating or the 30-day change.
-- A career chart above the season cards: final rating, season peak and matches of every season, with the current one marked.
-- The day drawer leaves matches unknown when a new season began since the previous sync, even if the new count is higher.
-- Lifetime counts per match: the day panel shows the rate beside each change, and the lifetime tiles show the rate of the last 30 days with an arrow against the 30 before.
-- The drawdown chart became an indicator chart with a choice of drawdown, matches, daily change and percentile.
-- The boost gauge says it is an estimate and gives both tier floors on hover and to screen readers, tier names on the chart stay clear of rank markers, and demo mode no longer reports its data as out of date.
-- Compare mode gives its values in a row above the plot instead of a tooltip over the lines, and the season shelf's arrows moved into the panel header, clear of the cards.
-- Recent match results from the `sessions` response: playlist, win or loss, season match count and rating, stored per match (also on a rebuild), with demo results for the last days.
-- Wins and losses between syncs, counted from match results, read from lifetime wins when only one playlist was played, or estimated from the rating change with a step per match calibrated from the player's own results.
-- The day panel shows wins and losses beside the matches ("4–2") with where they come from, and the points per match used for an estimate.
-- A fifth indicator, the win rate over the last 30 days, with a guide at 50% and the rate in the tooltip, marked when it rests on estimates.
-- A session report for each sync against the one before it: per playlist the rating change, matches, wins and losses, rank change and streak, and the lifetime counts that moved with their rate per match beside the 30-day rate. The dashboard answer carries the latest one; new `GET /report?sync=<id>` route for a past sync.
-- The session report shows as a card above the ticker after a sync. Close or Escape hides it until the next sync, and a Report button on each row of the sync list opens the report of that sync.
-- Time at rating: the days spent in each 10-point band and the share of days in each tier, for the visible range, drawn as a faint histogram at the right edge of the rating chart with a tier share bar under the navigator (the Time at rating toggle, on by default).
-- Where the time goes: for a chosen season, each ranked playlist's share of the matches beside its rating change and change per match, in a panel above the lifetime totals.
-- Playstyle, above Where the time goes: goals, assists, saves, shots and MVPs per match and shooting %, read only from days when one ranked playlist was played, the last 30 days against the long run on a radar, with the rating change per match on days each stat was above and at or below its median. A sparkline under them follows each rate over a rolling 30 days. The dashboard answer carries these days as `clean`.
-- Population distributions: a sync may carry, per ranked playlist, the number of players in each tier and division. They are stored per sync (also on a rebuild), a failed request is named in the sync's warnings, and the demo has one per ranked playlist for its last 30 syncs.
-- Where you stand, above Playstyle: the selected ranked playlist's players by tier and division as a curve in tier colours, your place on it with faint dots for earlier syncs, and the share of players below you beside Tracker's `Top X%`. Left out until a sync brings a distribution; the dashboard answer carries them as `populations`.
-- README pictures retaken for the panels added since, with a new one of Where you stand.
-- A past season Tracker does not serve is asked for again once a week instead of at every sync, and is warned about only the first time it fails.
-- Sync messages have a Dismiss button: a dismissed message stays hidden until the next sync or until it changes.
-- Background lights: the two glows breathe slowly and a faint beam crosses the window now and then, with a switch in the footer; still under reduced motion.
-- The demo player is on the way up: a steady climb, a slump and a surge to new highs, with percentiles that agree with the demo population and enough single-playlist days for the playstyle profile.
-- Where the time goes names seasons as the rest of the page does.
-- The server refuses requests addressed to another host name and changes asked for by other sites, refuses a sync whose season or playlist keys are not numbers, keeps the stored all-time peaks when a profile brings none, and a rebuild that fails leaves the database as it was.
+The first version.
+
+### Dashboard
+
+- A hero with the current rating, rank badge, place among players (`Top X%`), current streak, a boost gauge for progress through the tier and a headline on what stands out.
+- Tiles for change over 7, 30, 90 and 365 days, drawdown from the peak and the all-time peak.
+- Playlist tabs for 1v1, 2v2 and 3v3 with a menu for the others, kept in the address, and a ticker of every playlist.
+- A session report after each sync: per playlist the rating change, matches, wins and losses, rank change and streak, and the lifetime counts that moved. It can be reopened for any past sync.
+- Records (best and worst day, longest rise, deepest drawdown and recovery, highest rating), each of which moves the chart to its day.
+- A calendar of the last 12 months, one hexagon per day, coloured by the day's change.
+- Seasons as a career chart over a shelf of cards, with a plain table behind a switch.
+- Where you stand: the playlist's players by tier and division, the player's place among them and at earlier syncs, and the share of players below.
+- Playstyle: per-match rates and shooting %, the last 30 days against the long run, read from days when one ranked playlist was played.
+- Where the time goes: each ranked playlist's share of a season's matches beside its rating change.
+- Lifetime totals with a rate per match over the last 30 days.
+
+### Charts
+
+- A rating chart as a line, weekly candles or monthly candles, with range buttons and a navigator strip that sets the range by mouse or keyboard.
+- Overlays: 7 and 30 point moving averages, Bollinger bands, tier floors, season markers, rank and new-high markers, a tier ribbon and time at rating.
+- A calendar time axis: every day, week or month keeps its place, also without a point. Averages and bands stop across gaps of more than 14 days.
+- Compare mode: 1v1, 2v2 and 3v3 as change since the start of the visible range.
+- An indicator chart with drawdown, matches, daily change, percentile or 30-day win rate, sharing one crosshair and tooltip with the rating chart.
+- A day panel for any point: rating, rank, change, matches with wins and losses, and lifetime changes per match.
+
+### Sync and storage
+
+- The Rocket Sync bookmark collects the profile, history, recent matches and past seasons in the player's own browser and sends them to the local server. When it cannot reach the server it saves a file, which is imported from the downloads folder.
+- An automatic prompt to sync when the last one is over 24 hours old, and a list of past syncs with what each brought.
+- Messages for a pending, out-of-date or incomplete sync, each with a Dismiss button that hides it until the next sync.
+- SQLite storage with a gzipped copy of every response, from which the database can be rebuilt. A rebuild that fails leaves the database as it was.
+- Wins and losses between syncs: counted from match results, read from lifetime wins when one playlist was played, or estimated from the rating change.
+- A day runs until 04:00, so play after midnight counts to the evening before.
+- A past season Tracker does not serve is asked for again once a week and warned about once.
+- `npm start` runs one process that serves the page and the API on `127.0.0.1` and opens the browser. `npm run backup` writes a checked archive of everything stored.
+- The server refuses requests addressed to another host name and changes asked for by other sites, and accepts only numbered season and playlist keys in a sync.
+
+### Demo
+
+- A seeded demo player on the way up: a steady climb, a slump and a surge to new highs across 400 days, thirteen seasons, match results, population curves and lifetime totals. `npm run demo` shows it without any sync.
+
+### Look, accessibility and motion
+
+- A dark arena theme: blue for up and orange for down, cut-corner panels, original rank badges and self-hosted open-licence fonts.
+- Background lights that breathe slowly and a faint beam that crosses the window, with a switch in the footer.
+- Everything works from the keyboard, with shortcuts for playlist, chart type and compare. Charts have text alternatives, and an automated scan of the main views finds no accessibility violations.
+- A load-in sequence, a cross-fade between playlists and count-up numbers, all off under the system's reduced-motion setting. The page does not shift while it loads.

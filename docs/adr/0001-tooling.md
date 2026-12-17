@@ -18,4 +18,4 @@ rocket is a local browser app with a small server. It needs a fast dev server, s
 
 ## Consequences
 
-The same tooling as the sibling web projects, so what is learned in one carries to the others.
+One command checks types, lint, formatting and tests, and it runs before every commit.

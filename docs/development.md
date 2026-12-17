@@ -22,7 +22,7 @@ The Husky pre-commit hook runs `npm run check`, and commitlint enforces Conventi
 | Vite dev server                            | 5180 |
 | API behind the Vite preview, demo mode     | 3190 |
 
-The preview entries are in `.claude/launch.json`: `rocket-web` is Vite with the demo API, `rocket-build` the built app in demo mode. `ROCKET_API_PORT` moves the API port of any command; the bookmark always sends to 3100.
+`ROCKET_API_PORT` moves the API port of any command; the bookmark always sends to 3100.
 
 ## Tests never touch Tracker Network
 
@@ -30,7 +30,19 @@ Unit and browser tests use the synthetic files in `fixtures/` and generated demo
 
 ## Configuration
 
-Copy `.env.example` to `.env` (git-ignored) and set the platform and player name. Optional settings: `ROCKET_API_PORT` (3100), `ROCKET_DATA_DIR`, which moves the whole `data/` folder (databases, raw files and imported files), `ROCKET_DOWNLOADS`, the folder where saved sync files are looked for (`~/Downloads`), `ROCKET_BACKUP_DIR`, where `npm run backup` puts its archives (`~/Rocket backups`), and `ROCKET_OPEN=0`, which stops a start from opening the page in the browser. In all folder settings `~/` and paths relative to the project work.
+Copy `.env.example` to `.env` (git-ignored) and set the platform and player name.
+
+| Setting             | Default            | What it does                                                        |
+| ------------------- | ------------------ | ------------------------------------------------------------------- |
+| `ROCKET_PLATFORM`   | `epic`             | The platform segment of the player's Tracker profile address        |
+| `ROCKET_PLAYER`     | none               | The one player Rocket keeps                                         |
+| `ROCKET_API_PORT`   | 3100               | The port of the page and the API. The bookmark always sends to 3100 |
+| `ROCKET_DATA_DIR`   | `data/`            | Where the databases, raw files and imported files are kept          |
+| `ROCKET_DOWNLOADS`  | `~/Downloads`      | Where saved sync files are looked for                               |
+| `ROCKET_BACKUP_DIR` | `~/Rocket backups` | Where `npm run backup` puts its archives                            |
+| `ROCKET_OPEN`       | on                 | `0` stops a start from opening the page in the browser              |
+
+In all folder settings `~/` and paths relative to the project work.
 
 ## Running
 
@@ -65,7 +77,7 @@ In development Vite proxies `/api` to the API port (`ROCKET_API_PORT`, read from
 
 ## API
 
-All routes are under `/api` and answer JSON, an unknown one with a 404. Every other path is a file of the built page (`npm start`, `npm run demo`) or a 404. The server listens on 127.0.0.1 only and takes bodies up to 10 MB. Errors are `{ "error": "<message>" }`.
+All routes are under `/api` and answer JSON, an unknown one with a 404. Every other path is a file of the built page (`npm start`, `npm run demo`) or a 404. The server listens on 127.0.0.1 only and takes bodies up to 10 MB. Errors are `{ "error": "<message>" }`. A request whose `Host` is not this machine, or a change asked for by a page of another site, gets a 403; Tracker's origin may post to `/ingest` only.
 
 | Route                              | Does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -109,3 +121,4 @@ The pictures in `docs/images/` are taken from `npm run demo` with headless Chrom
 | `candles.png`    | The chart panel: 2v2, 3M, weekly candles, MA 30 on                                                       |
 | `drawer.png`     | A window 1000 px high, scrolled to the records, with the day panel open on the last day                  |
 | `population.png` | The Where you stand panel, 2v2                                                                           |
+| `playstyle.png`  | The Playstyle panel                                                                                      |

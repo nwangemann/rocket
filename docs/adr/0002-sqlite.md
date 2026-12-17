@@ -5,7 +5,7 @@
 
 ## Context
 
-rocket stores a few thousand rows for one player on one Mac, and must start with one command. The backend baseline for the sibling projects is a Postgres sandbox in Docker.
+rocket stores a few thousand rows for one player on one computer, and must start with one command. A client-server database such as Postgres would add a second process and a container to a single-user app.
 
 ## Decision
 

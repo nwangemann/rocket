@@ -20,5 +20,5 @@ The dashboard is about a car-football game. A neon-arena look suits it, but the 
 ## Consequences
 
 - No light-theme work, and no per-user theming.
-- Reviewers can check the originality rule by searching for image and font files and for `iconUrl` in `src/ui`.
+- Anyone can check the originality rule by searching for image and font files and for `iconUrl` in `src/ui`.
 - Blue and orange stay apart for colour-blind viewers, which green and red would not.

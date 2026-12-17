@@ -1,74 +1,243 @@
 # Architecture
 
-One package: a Vite and React page, and a small Node server that stores data in SQLite and serves the built page.
+Rocket is one package: a Vite and React page, and a small Node server that stores data in SQLite and serves the built page. One process serves both.
 
-## Layers
+## Overview
 
-- `src/core/`: pure TypeScript with no React, DOM or Node imports. It runs in the browser and under Node directly.
-- `src/ui/`: React components.
-- `server/`: the API and database, run as TypeScript by Node 24 (erasable syntax only, relative imports with `.ts` extensions, no `@/` alias).
-- `src/collector/`: the bookmarklet source, browser code that imports nothing from outside its folder.
-- `migrations/`: SQL applied in name order at server start.
-- `fixtures/tracker/`: synthetic response shapes for `DemoPlayer`, used by tests.
+```text
+Tracker page (the user's browser)
+  └─ bookmarklet (src/collector)
+        │  POST /api/ingest, or a saved file picked up from the downloads folder
+        ▼
+server/ (Fastify, Node 24)
+  ├─ raw payload files, one folder per sync (gzipped JSON)
+  └─ SQLite (node:sqlite)
+        │  GET /api/dashboard: everything, in one request per sync
+        ▼
+src/core (pure analytics, shared by the server and the page)
+        ▼
+src/ui (React panels and lightweight-charts)
+```
 
-## Core modules
+| Layer              | Role                                                                                                              |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `src/core/`        | Pure TypeScript with no React, DOM or Node imports. It runs in the browser and under Node directly.               |
+| `server/`          | The API and database, run as TypeScript by Node 24 (erasable syntax only, relative `.ts` imports, no `@/` alias). |
+| `src/collector/`   | The bookmarklet source: browser code that imports nothing from outside its folder.                                |
+| `src/ui/`          | React components, with their arithmetic in plain `*Logic.ts` and `*Data.ts` files beside them.                    |
+| `migrations/`      | SQL applied in name order at server start.                                                                        |
+| `fixtures/tracker` | Synthetic response shapes for `DemoPlayer`, used by tests.                                                        |
 
-- `src/core/tracker/constants.ts`: playlist, tier and division names, and `seasonLabel`.
-- `src/core/tracker/types.ts`: the row types, one per database table.
-- `src/core/tracker/parse.ts`: `parseProfile`, `parseHistory` and `parseSeasonSegments`, from unknown JSON to typed rows.
-- `src/core/tracker/sessions.ts`: `parseSessions`, the recent match results from the `sessions` response (playlist by name, win or loss, season match count, rating after).
-- `src/core/tracker/distribution.ts`: `parseDistribution`, one playlist's population distribution (player count per tier and division, in ladder order).
-- `src/core/analytics/`: pure functions over a daily series (`DailyPoint[]`, in `types.ts`), one file each. Dates are `YYYY-MM-DD` strings with UTC arithmetic only (`dates.ts`).
-  - `periodDelta(points, days | 'all', asOf)`: change over a period, with a `partial` flag when the series starts too late.
-  - `candles(points, 'week' | 'month')`: ISO-week or calendar-month candles with active-day counts.
-  - `sma(points, n)`, `ema(points, n)`, `bollinger(points, n, k)`: moving averages and bands, aligned with the points.
-  - `drawdown(points)`: per-point distance below the running peak, and a summary.
-  - `tierFloors(points)`: the lowest rating seen in each tier.
-  - `tierProgress(rating, tierId, floors)`: 0 to 1 between this tier's floor and the next tier's, or null when either is unknown.
-  - `dailyChanges(points)`: `{ date, change, gapDays }` for every point after the first.
-  - `dailyMatches(points, seasonMarkers)`: `{ date, matches }` for every sync point: the matches since the previous sync point, null when a count is missing, the count went down or a new season began between the two.
-  - `perMatch.ts`: `matchesBetween(earlier, later)` adds up what every playlist counted between two syncs (null when one is new, changed season, has no count or went down); `rateBetween(rows, from, to, stat)` divides a lifetime count's difference by those matches, one decimal; `rate30(rows, stat)` gives the rate of the last 30 days, the rate of the 30 before and the direction. The `lifetime` rows of `/dashboard` carry `matchesSince`, the matches since the previous row. Lifetime totals cover every mode, also ones with no match count, so the rates are per counted match.
-  - `results.ts`: wins and losses between two sync points of one playlist. `cleanWins(earlier, later, winsDifference)` gives the real wins when exactly one playlist's count rose, every other count is unchanged and known in the same season, and the lifetime wins difference lies between 0 and the matches. `intervalResult(interval, matches, step)` takes the first rule that applies: stored match results covering every match (source `matches`), the wins of a clean interval (`lifetime`), match results covering some with the rest estimated from the residual change, or an estimate, wins = round((n + d / k) / 2) clamped to 0..n (`estimated`); no matches gives `none` and unknown matches null. `stepOf` sets the step k per match: the median of d / (2w − n) over intervals with exactly known wins, else the median size of one-match changes, each needing five samples, else 9. `resultsFor(intervals, matches)` calibrates k per playlist and resolves every interval.
-  - `sessionReport.ts`: the session report of a pair of syncs. `sessionReport({ earlier, later, stored, steps, lifetimeRows })` takes each sync's latest snapshot per playlist (carried forward) and lifetime counts. Each playlist whose season, season count or rating changed gets its rating change, its matches (null across a season change), its wins and losses from `intervalResult` over the pair (with `cleanWins` on the whole account and the playlist's step), a rank change only when the tier or division moved (labels from `rankLabel`, "Diamond II div 3"), and its streak; most matches first. Each lifetime count that moved gets its change, the matches all playlists counted (`matchesBetween`), the rate per match and the 30-day rate from `rate30`, compared as above, below or same by the rounded values (null when either is missing). With no playlist moved there are no lifetime lines.
-  - `allocation.ts`: where one season's ranked matches went. `allocation(input, season)` takes each ranked playlist's matches (1v1, 2v2, 3v3 and 4v4, the playlists named Ranked) from the latest snapshot when it is of that season, else from the season result, and leaves out those with none. Each row has its share (whole percentages that add up to 100, from `wholeShares` in `shares.ts`), its change (the last rating in the season minus the first point on or after the season's marker, null under two points or without a marker; a season ends at the next marker) and its change per match to one decimal. Rows are ordered by matches. `allocationSeasons` lists the seasons with ranked matches, newest first.
-  - `timeAtRating.ts`: how long the rating spent at each level. `timeAtRating(points, floors)` counts every calendar day from the first point to the last at the rating of the latest point at or before it; across a gap of more than 14 days only the point's own day counts. Days are grouped by 10-point band (`bandOf`, ascending) and by tier (`tierAt`: the highest tier whose estimated floor is at or below the rating; a rating below every floor is left out of the tiers). Tier shares are whole percentages that add up to 100 (largest remainders take the leftover points), largest first. `enough` is false below 14 counted days.
-  - `playstyle.ts`: the playstyle profile, built only from clean intervals (`CleanInterval`: the date, playlist, matches, rating change and the lifetime differences of goals, assists, saves, shots and MVPs). `ratesOf` gives each stat per match as sum over sum over the intervals where that stat is known, shooting as goals over shots, and the rating change per match as Σ change over Σ matches. `recentOf(intervals, asOf)` keeps those ending in the 30 days up to `asOf`. `radar` has one axis per stat with a long-run above 0: recent over long-run, clamped to 0..2. `medianSplit` splits the intervals at the median of a stat's per-match rate and gives the rating change per match above it and at or below it, null when either side has fewer than 10. `trends` gives each axis's rate over the 30 days up to every date with a clean interval, where that window holds at least 5. `playstyle(intervals, asOf)` puts these together: `enough` from 20 intervals, `compared` from 5 recent ones (else the radar carries the long-run alone).
-  - `population.ts`: where the player stands in a playlist's population. `shareBelow(rows, tier, division)` is the percent of players in every tier and division below the given one (tier × 4 + division as one scale, `ladderIndex`), one decimal, null for an empty distribution. `population(playlistId, syncs)` takes the syncs that brought a distribution, oldest first, and gives the latest curve with its total, the player's place there with its share below and Tracker's percentile, and the earlier places as a trail, each read against its own sync's distribution; a sync without a rank is left out of the trail, and an empty distribution is skipped.
-  - `headline({ points, progress, winStreak })`: up to three sentences as of the last point, the first that apply of a new highest rating, the 30-day change (left out when partial or zero), the distance below the peak, the way to the next tier and a run of three or more wins or losses. Fewer than two points: none.
-  - `relative(points, fromDate)`: `{ date, value }` for each point from `fromDate`, as its rating minus the rating of the first point at or after `fromDate` (compare mode).
-  - `records(points)`: best and worst day, longest run of rising points, deepest drawdown with its recovery, and the highest rating with its first date (ties go to the earlier day).
-  - `rankEvents(points)`: `{ date, kind: 'up' | 'down' | 'high', tierId, divisionId }` for each change of `tierId * 4 + divisionId` from the previous point, and for each rating above every earlier rating (not for the first point).
-- `src/ui/chartData.ts` builds the indicator series (`matchesLine`, `changeLine`, `percentileLine`, `winRateLine`) as `{ time, value }` points, leaving out days with no value. `winRateLine` takes the `results` of a series: at each sync point, the wins over the matches of the intervals ending in the 30 days up to it, as a whole percentage, left out under 20 matches and marked estimated when any interval in the window was. A `DailyPoint` carries Tracker's percentile for sync points only.
+How the data moves:
 
-## Database
+1. The Sync button asks the server to open the player's Tracker profile in the browser.
+2. On that page the bookmarklet reads the responses and posts them to the server. If the post fails it saves a file instead.
+3. The server keeps the raw payload on disk and stores typed rows in SQLite in one transaction.
+4. The page reads `/api/dashboard` once per sync. Changing playlist needs no request.
+5. Functions in `src/core/analytics` turn the daily series into what each panel shows.
 
-SQLite through `node:sqlite` ([ADR 2](adr/0002-sqlite.md)). `migrations/001_init.sql` creates six tables: `sync` (one row per sync), `snapshot` (one row per playlist per sync), `lifetime` (one per sync), `history_point` (Tracker's daily history, upserted), `season_result` (season-end numbers, upserted) and `all_time_peak` (replaced each sync). `002_sync_health.sql` adds to `sync` what each sync brought: playlists, rated playlists, history points, past seasons, whether lifetime totals came back, and the names of failed requests. `003_match_result.sql` adds `match_result`: one row per recent match from the sessions response, keyed by playlist, season and the season match count after the match, with its result and the rating after it; the first sync that sees a match keeps it. `004_distribution.sql` adds `distribution`: one row per sync, ranked playlist, tier and division, with the number of players there; a collector version 1 sync has none. Times are ISO 8601 UTC text and dates are `YYYY-MM-DD`. A sync's `local_date` is its gaming day: the calendar date in the Mac's time zone, with a new day starting at 04:00 by the wall clock, so a late session counts to the evening it began. Tracker's own history dates are UTC days and are stored as given.
+The response types are in `src/core/api/types.ts`, shared by the server and the page. Tests are Vitest unit tests next to the code and Playwright browser tests against the production build; see [development](development.md).
 
-- `server/db.ts`: `openDb(path)` opens a file or `:memory:`, turns on foreign keys and applies pending migrations; `transaction(db, work)`.
-- `server/ingest.ts`: `ingest(db, payload, via, rawRoot, options)` checks the body (400 on a malformed one) and the player (422 when the profile's handle is not the configured one), writes the raw payload files (`server/raw.ts`), then stores everything in one transaction. A file counts for when it was collected: its `collectedAt` is taken as the receive time when valid and not in the future, and a file whose `collectedAt` is already stored is answered with that sync and `duplicate: true`. "Latest" is by receive time, then id, everywhere. A sync older than the newest stored one only fills holes: it adds missing history points and season results and leaves the all-time peaks alone. A season that came back empty is stored as one `season_result` row with playlist id -1, so it is not requested again. Match results from the sessions are stored under the sync's current season; a match whose count is above the playlist's count in the same profile belongs to an earlier season and is left out, and nothing is stored when the profile gives no current season. A rebuild replays the stored sessions, so it gives the same rows. Distributions are stored under the sync that brought them, for the ranked playlists only (another key is ignored); a failed one is recorded in `failed` as `2v2 distribution`, and the sync goes on. Raw files keep them as `distribution-<playlist id>`, so a rebuild stores them again.
-- `src/core/sync/health.ts`: `syncWarnings(sync, previous, failedBefore)`, a pure function that puts in words what looks wrong with a sync next to the one before it: no playlists or none rated, a history below 80% of the last one, missing lifetime totals, failed requests. A past season that also failed at an earlier sync is not warned about again ([ADR 4](adr/0004-unserved-seasons.md)).
-- `src/core/sync/seasons.ts`: `seasonsToAsk`, the past seasons `/sync/plan` asks for: every one not stored, less those that failed in the last 7 days. Warnings are computed on read (`recentSyncs` in `server/overview.ts`) and never stored.
-- `server/raw.ts`: `writeRaw` and `readRaw` for the raw folders, one per sync, named after the receive time with `:` as `-` (a second sync of the same millisecond gets `_2`). Files are gzipped compact JSON; plain `.json` is read too. An unchanged history is kept once and referred to by folder name, so a raw folder may need an earlier one.
-- `server/series.ts`: `dailySeries(db, playlistId)` builds the daily series: Tracker's history points, with the last sync of each local date laid over them (the sync point wins) and null ratings left out; `seasonMarkers(db)` gives the first local date each season was seen in a sync.
-- `server/results.ts`: `withResults(db, series)` adds wins and losses to each series of `/dashboard`. Each pair of consecutive sync points is an interval: its matches from `dailyMatches`, its rating change, the two season counts and the season of the later point. The interval is clean when, between the last syncs of its two dates, `cleanWins` finds only this playlist's count moved (by the same matches) with the lifetime wins difference in range. With the stored `match_result` rows, `resultsFor` resolves every interval; each series carries `results` (one per sync point with known matches, by date, with wins, losses, source and the matches known) and `step` (the playlist's step per match, null without an interval). `cleanIntervals(db, series)` gives the clean intervals of the ranked playlists for the playstyle profile: the sync intervals of each series whose wins `cleanWins` reads from the lifetime totals, with the differences of the lifetime goals, assists, saves, shots and MVPs between the two dates' last syncs (null where either lacks one). `/dashboard` carries them as `clean`, oldest first.
-- `server/population.ts`: `populations(db)` gives the population of 1v1, 2v2 and 3v3, each that has a distribution, for `/dashboard` as `populations`. The player's tier, division and percentile at each sync are those of the latest snapshot with a rank up to that sync, since a sync need not list every playlist.
-- `server/report.ts`: `reportFor(db, id, series)` gives the session report of sync `id`, or of the latest good sync when `id` is null: that sync against the good sync before it, a sync with no playlists counting as failed and left out. Null for a failed sync, the first good one, or none. It walks every sync in order to carry each playlist's snapshot forward, reads the steps from the series' `step`, and passes the lifetime rows up to that sync for the 30-day rate. `/dashboard` carries `report` for the latest sync; `GET /report?sync=<id>` answers for any sync (null as above, 404 for an unknown id, 400 for a bad one).
+## Core
 
-## Testing
+### Tracker parsing (`src/core/tracker/`)
 
-Vitest for unit tests next to the code, Playwright for browser tests against the production build. See [development](development.md).
+| File              | Responsibility                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `constants.ts`    | Playlist, tier and division names, the main playlist ids and `seasonLabel`.                                        |
+| `types.ts`        | The row types, one per database table.                                                                             |
+| `parse.ts`        | `parseProfile`, `parseHistory` and `parseSeasonSegments`: unknown JSON to typed rows.                              |
+| `sessions.ts`     | `parseSessions`: recent match results (playlist by name, win or loss, season match count, rating after).           |
+| `distribution.ts` | `parseDistribution`: one playlist's population distribution (player count per tier and division, in ladder order). |
+
+### Sync rules (`src/core/sync/`)
+
+- `health.ts`: `syncWarnings(sync, previous, failedBefore)` puts in words what looks wrong with a sync next to the one before it: no playlists or none rated, a history below 80% of the last one, missing lifetime totals, failed requests. A past season that also failed at an earlier sync is not warned about again ([ADR 4](adr/0004-unserved-seasons.md)).
+- `seasons.ts`: `seasonsToAsk` gives the past seasons `/sync/plan` asks for: every one not stored, less those that failed in the last 7 days.
+
+### Analytics (`src/core/analytics/`)
+
+Pure functions over a daily series (`DailyPoint[]`). Dates are `YYYY-MM-DD` strings with UTC arithmetic only. A `DailyPoint` carries Tracker's percentile for sync points only.
+
+| File               | Responsibility                                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `types.ts`         | `DailyPoint` and the shared result types.                                                                                |
+| `dates.ts`         | Date arithmetic on `YYYY-MM-DD` strings, in UTC.                                                                         |
+| `window.ts`        | `assertWindow`: a moving window must be a positive integer.                                                              |
+| `shares.ts`        | `wholeShares`: whole percentages that add up to 100 (largest remainders take the leftover points).                       |
+| `fixture.ts`       | Test helpers: `series` builds points from pairs, `WORKED` is a small example checked by hand.                            |
+| `periodDelta.ts`   | Change over a period (days or `'all'`), with a `partial` flag when the series starts too late.                           |
+| `candles.ts`       | ISO-week or calendar-month candles with active-day counts.                                                               |
+| `sma.ts`, `ema.ts` | Moving averages, aligned with the points.                                                                                |
+| `bollinger.ts`     | Bollinger bands over `n` points and `k` standard deviations.                                                             |
+| `drawdown.ts`      | Per-point distance below the running peak, and a summary.                                                                |
+| `tierFloors.ts`    | The lowest rating seen in each tier: the estimated floor.                                                                |
+| `tierProgress.ts`  | 0 to 1 between this tier's floor and the next tier's, or null when either is unknown.                                    |
+| `dailyChanges.ts`  | `{ date, change, gapDays }` for every point after the first.                                                             |
+| `dailyMatches.ts`  | Matches since the previous sync point, per sync point.                                                                   |
+| `perMatch.ts`      | Lifetime counts per counted match, and the 30-day rate with its direction.                                               |
+| `results.ts`       | Wins and losses between two sync points of one playlist.                                                                 |
+| `sessionReport.ts` | What changed between a pair of syncs.                                                                                    |
+| `allocation.ts`    | Where one season's ranked matches went.                                                                                  |
+| `timeAtRating.ts`  | Days spent in each 10-point band and in each tier.                                                                       |
+| `playstyle.ts`     | Per-match rates, the radar, the median split and the trends.                                                             |
+| `population.ts`    | The player's place in a playlist's population.                                                                           |
+| `headline.ts`      | Up to three sentences on what stands out.                                                                                |
+| `relative.ts`      | Each point as its rating minus the rating at a base date (compare mode).                                                 |
+| `records.ts`       | Best and worst day, longest rising run, deepest drawdown with its recovery, highest rating (ties go to the earlier day). |
+| `rankEvents.ts`    | Rank up, rank down and new-high events.                                                                                  |
+
+The modules with rules a reader needs:
+
+**Matches (`dailyMatches`, `perMatch`).**
+
+- `dailyMatches` gives null when a count is missing, the count went down or a new season began between the two points.
+- `matchesBetween(earlier, later)` adds up what every playlist counted between two syncs, null under the same conditions for any playlist.
+- `rateBetween` divides a lifetime count's difference by those matches; `rate30` gives the rate of the last 30 days, of the 30 before, and the direction.
+- Lifetime totals cover every mode, including ones with no match count, so the rates are per counted match.
+
+**Wins and losses (`results.ts`).**
+
+- An interval is _clean_ when exactly one playlist's count rose, every other count is unchanged and known in the same season, and the lifetime wins difference lies between 0 and the matches. `cleanWins` then gives the real wins.
+- `intervalResult` takes the first rule that applies: stored match results covering every match (source `matches`); the wins of a clean interval (`lifetime`); match results covering some, with the rest estimated; or an estimate from the rating change (`estimated`). No matches gives `none`; unknown matches give null.
+- The estimate needs a step, the rating points one match moves. `stepOf` takes the median over intervals with exactly known wins, else the median size of one-match changes (each needs five samples), else 9.
+- `resultsFor(intervals, matches)` calibrates the step per playlist and resolves every interval.
+
+**Session report (`sessionReport.ts`).**
+
+- It compares each sync's latest snapshot per playlist (carried forward) and its lifetime counts.
+- Each playlist whose season, season count or rating changed gets its rating change, matches (null across a season change), wins and losses from `intervalResult`, a rank change only when the tier or division moved, and its streak. Most matches come first.
+- Each lifetime count that moved gets its change, the matches all playlists counted, the rate per match and the 30-day rate, compared as above, below or same.
+- When no playlist moved there are no lifetime lines.
+
+**Allocation (`allocation.ts`).**
+
+- `allocation(input, season)` takes each ranked playlist's matches (1v1, 2v2, 3v3 and 4v4) from the latest snapshot when it is of that season, else from the season result, and leaves out playlists with none.
+- Each row has its share (whole percentages that add up to 100), its rating change over the season and its change per match. Rows are ordered by matches.
+- The change runs from the first point on or after the season's marker to the last point before the next marker; it is null under two points or without a marker.
+- `allocationSeasons` lists the seasons with ranked matches, newest first.
+
+**Time at rating (`timeAtRating.ts`).**
+
+- Every calendar day from the first point to the last counts at the rating of the latest point at or before it. Across a gap of more than 14 days only the point's own day counts.
+- Days are grouped by 10-point band and by tier (the highest tier whose estimated floor is at or below the rating; a rating below every floor is left out of the tiers).
+- Tier shares are whole percentages that add up to 100, largest first. `enough` is false below 14 counted days.
+
+**Playstyle (`playstyle.ts`).**
+
+- It is built only from clean intervals: the date, playlist, matches, rating change and the lifetime differences of goals, assists, saves, shots and MVPs.
+- `ratesOf` gives each stat per match (sum over sum), shooting as goals over shots, and the rating change per match.
+- `recentOf` keeps the intervals ending in the last 30 days. `radar` has one axis per stat with a long-run rate above 0: recent over long-run, clamped to 0..2.
+- `medianSplit` splits the intervals at the median of a stat's rate and gives the rating change per match on each side, null when a side has fewer than 10.
+- `trends` gives each axis's 30-day rolling rate at every date whose window holds at least 5 intervals.
+- `playstyle(intervals, asOf)` puts these together: `enough` from 20 intervals, `compared` from 5 recent ones (otherwise the radar carries the long run alone).
+
+**Population (`population.ts`).**
+
+- `shareBelow(rows, tier, division)` is the percent of players in every tier and division below the given one, to one decimal; null for an empty distribution.
+- `population(playlistId, syncs)` takes the syncs that brought a distribution and gives the latest curve with its total, the player's place there (share below and Tracker's percentile), and the earlier places as a trail.
+- Each trail place is read against its own sync's distribution. A sync without a rank is left out of the trail and an empty distribution is skipped.
+
+**Headline and events.**
+
+- `headline` gives up to three sentences as of the last point, the first that apply of: a new highest rating, the 30-day change (left out when partial or zero), the distance below the peak, the way to the next tier, and a run of three or more wins or losses. Fewer than two points give none.
+- `rankEvents` reports every change of tier or division from the previous point (`up` or `down`), and every rating above all earlier ones (`high`, not for the first point).
+
+### Demo data (`src/core/demo/`)
+
+- `generate.ts` is the pure generator; `server/seed.ts` writes its rows into the database.
+- Match results cover every match of the last 10 days and the last match per playlist of the active day before them, as the sessions response reaches only the latest play.
+- The last 30 demo syncs are collector version 2 and carry a distribution per ranked playlist: a bell curve over the synthetic ladder that grows a little with each sync.
+- Each demo snapshot's percentile is the share of that curve below its tier and division, so the hero's `Top X%` and the Where you stand panel agree.
+- At a demo start the rows are seeded into an empty database, and seeded again when the database's `user_version` is not the generator's `DEMO_DATA_VERSION`.
 
 ## Server
 
-`server/config.ts` reads `.env` and the demo flag. `server/routes.ts` builds the Fastify app (`buildApp`) from injected dependencies: the database, the config, a clock and the function that opens a browser. `server/overview.ts` holds the read queries for `/status`, `/syncs` and `/dashboard` and the missing-season query for `/sync/plan` (stored seasons and each season's latest failure, judged by `seasonsToAsk`); `server/series.ts` builds the daily series. `server/rebuild.ts` replays the raw folders into a fresh database beside the stored one and swaps it in only when every folder was read, so a replay that fails changes nothing. Every request passes one check first (`allowed` in `routes.ts`): the `Host` must name this machine, and a request that changes something must come from the app's own page, from no page, or, for ingest, from Tracker; anything else gets a 403. Season and playlist keys of a sync must be numbers, since they become file names in the raw folder. The response types are in `src/core/api/types.ts`, shared with the UI.
+`server/routes.ts` builds the Fastify app (`buildApp`) from injected dependencies: the database, the config, a clock and the function that opens a browser. `server/config.ts` reads `.env` and the demo flag.
 
-One process serves the page and the API (`npm start`). `server/start.ts` is its entry: `server/launch.ts` finds out what is on the port and decides whether to serve, open the Rocket that runs already or stop with a message; `server/build.ts` decides whether the page must be built; `server/page.ts` reads `dist/` into a map in memory and serves only the names in that map, hashed assets with a long cache time and everything else with `no-cache`. `server/serve.ts` opens the database, imports waiting files and listens. `server/index.ts` is the API alone, for development behind Vite.
+### Routes
 
-The demo generator is in `src/core/demo/generate.ts` (pure); `server/seed.ts` writes its rows into the database. Demo match results cover every match of the last 10 days and the last match per playlist of the active day before them, as the sessions response reaches only the latest play. The last 30 demo syncs are collector version 2 and carry a distribution per ranked playlist: a bell curve over the synthetic ladder's tiers 1 to 22 that grows a little with each sync. Each demo snapshot's percentile is the share of that curve below its tier and division, so the hero's `Top X%` and the Where you stand panel agree. At a demo start the rows are seeded into an empty database, and seeded again when the database's `user_version` is not the generator's `DEMO_DATA_VERSION`.
+All routes are under `/api`.
 
-`server/waiting.ts` imports sync files that the bookmarklet saved to the downloads folder. It looks once when the server starts and at each `/status` read while a sync is pending, oldest file first. An imported or already stored file moves to `data/imported/`; a file that is refused or unreadable stays, and the reason is `Status.importProblem`. It does nothing in demo mode or without a player.
+| Route               | Purpose                                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------------------- |
+| `GET /status`       | The player, the last sync, pending and stale flags, warnings, the import problem, the data revision. |
+| `GET /syncs`        | The newest syncs with what each brought and its warnings.                                            |
+| `POST /sync/start`  | Opens the Tracker profile in the browser and marks a sync as pending for 5 minutes.                  |
+| `GET /sync/plan`    | The past seasons the bookmarklet should collect, and the minimum collector version.                  |
+| `POST /ingest`      | Takes a payload from the bookmarklet.                                                                |
+| `POST /import`      | Takes a payload from a file chosen in the page.                                                      |
+| `GET /dashboard`    | Everything the dashboard shows.                                                                      |
+| `GET /report?sync=` | The session report of one sync.                                                                      |
 
-`server/backup.ts` (`npm run backup`, through `scripts/backup.ts`) writes `rocket-<date>-<time>.tar.gz`, with `rocket.db`, `raw/` and `imported/` at its top level. It runs beside the app:
+- **Request check.** Every request passes `allowed` first. The `Host` must name this machine. A request that changes something must come from the app's own page, from no page, or, for ingest, from Tracker. Anything else gets a 403.
+- **Refusals.** Sync is off in demo mode and without a player (409). A payload from an older collector gets a 426. Season and playlist keys of a sync must be numbers, since they become file names in the raw folder.
+- **Read queries.** `server/overview.ts` holds the queries for `/status`, `/syncs` and `/dashboard`, and the missing-season query for `/sync/plan`. Sync warnings are computed on read and never stored.
+
+### Database
+
+SQLite through `node:sqlite` ([ADR 2](adr/0002-sqlite.md)). `server/db.ts` has `openDb(path)`, which opens a file or `:memory:`, turns on foreign keys and applies pending migrations, and `transaction(db, work)`.
+
+| Migration              | Adds                                                                                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `001_init.sql`         | `sync` (one row per sync), `snapshot` (per playlist per sync), `lifetime` (per sync), `history_point`, `season_result` and `all_time_peak`.            |
+| `002_sync_health.sql`  | What each sync brought: playlists, rated playlists, history points, past seasons, whether lifetime totals came back, and the names of failed requests. |
+| `003_match_result.sql` | `match_result`: one row per recent match, keyed by playlist, season and the season match count after it, with its result and the rating after.         |
+| `004_distribution.sql` | `distribution`: one row per sync, ranked playlist, tier and division, with the number of players there.                                                |
+
+- `history_point` and `season_result` are upserted; `all_time_peak` is replaced each sync. The first sync that sees a match keeps its `match_result` row.
+- Times are ISO 8601 UTC text and dates are `YYYY-MM-DD`.
+- A sync's `local_date` is its gaming day: the calendar date in the computer's time zone, with a new day starting at 04:00 by the wall clock, so a late session counts to the evening it began.
+- Tracker's own history dates are UTC days and are stored as given.
+
+### Ingest (`server/ingest.ts`, `server/raw.ts`)
+
+`ingest(db, payload, via, rawRoot, options)` checks the body (400 on a malformed one) and the player (422 when the profile's handle is not the configured one), writes the raw payload files, then stores everything in one transaction.
+
+- **Time.** A file counts for when it was collected: its `collectedAt` is the receive time when valid and not in the future. "Latest" is by receive time, then id, everywhere.
+- **Duplicates.** A file whose `collectedAt` is already stored is answered with that sync and `duplicate: true`.
+- **Older syncs.** A sync older than the newest stored one only fills holes: it adds missing history points and season results and leaves the all-time peaks alone.
+- **Empty seasons.** A season that came back empty is stored as one `season_result` row with playlist id -1, so it is not requested again.
+- **Match results.** They are stored under the sync's current season. A match whose count is above the playlist's count in the same profile belongs to an earlier season and is left out. Nothing is stored when the profile gives no current season.
+- **Distributions.** They are stored under the sync that brought them, for the ranked playlists only. A failed one is recorded in `failed` (as `2v2 distribution`) and the sync goes on. A collector version 1 sync has none.
+- **Raw folders.** One per sync, named after the receive time. Files are gzipped compact JSON; plain `.json` is read too. An unchanged history is kept once and referred to by folder name, so a raw folder may need an earlier one.
+- **Rebuild.** `server/rebuild.ts` replays the raw folders into a fresh database beside the stored one and swaps it in only when every folder was read, so a replay that fails changes nothing. Replaying gives the same rows, match results and distributions included.
+
+### Building `/dashboard`
+
+| File                   | Responsibility                                                                                                                |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `server/series.ts`     | `dailySeries`: Tracker's history points with the last sync of each local date laid over them. `seasonMarkers`: season starts. |
+| `server/results.ts`    | `withResults` adds wins, losses and the step to each series; `cleanIntervals` feeds the playstyle profile.                    |
+| `server/population.ts` | `populations`: the population of 1v1, 2v2 and 3v3, each that has a distribution.                                              |
+| `server/report.ts`     | `reportFor`: the session report of a sync.                                                                                    |
+| `server/overview.ts`   | The playlists, lifetime totals, season results and sync records.                                                              |
+
+- **Series.** Where a sync and a history point share a date, the sync point wins. Null ratings are left out. A season's marker is the first local date it was seen in a sync.
+- **Results.** Each pair of consecutive sync points is an interval, with its matches, rating change, season counts and season. With the stored `match_result` rows, `resultsFor` resolves every interval. Each series carries `results` (one per sync point with known matches) and `step` (null without an interval).
+- **Clean intervals.** `/dashboard` carries the clean intervals of the ranked playlists as `clean`, oldest first, each with the lifetime differences between the two dates' last syncs (null where either lacks one).
+- **Lifetime.** The `lifetime` rows carry `matchesSince`, the matches since the previous row.
+- **Population.** The player's tier, division and percentile at each sync are those of the latest snapshot with a rank up to that sync, since a sync need not list every playlist.
+- **Report.** `reportFor(db, id, series)` compares a sync with the good sync before it; a sync with no playlists counts as failed. With a null id it reports the latest good sync. It is null for a failed sync, the first good one, or none. `/dashboard` carries `report` for the latest sync; `GET /report` answers 404 for an unknown id and 400 for a bad one.
+
+### Starting and serving
+
+- `server/start.ts` is the entry of `npm start`. `server/launch.ts` finds out what is on the port and decides whether to serve, open the Rocket that runs already, or stop with a message.
+- `server/build.ts` decides whether the page must be built.
+- `server/page.ts` reads `dist/` into a map in memory and serves only the names in that map: hashed assets with a long cache time, everything else with `no-cache`.
+- `server/serve.ts` opens the database, imports waiting files and listens.
+- `server/index.ts` is the API alone, for development behind Vite.
+
+### Waiting files (`server/waiting.ts`)
+
+- It imports sync files that the bookmarklet saved to the downloads folder, oldest first.
+- It looks once when the server starts and at each `/status` read while a sync is pending.
+- An imported or already stored file moves to `data/imported/`. A file that is refused or unreadable stays, and the reason is `Status.importProblem`.
+- It does nothing in demo mode or without a player.
+
+### Backup (`server/backup.ts`)
+
+`npm run backup` (through `scripts/backup.ts`) writes `rocket-<date>-<time>.tar.gz`, with `rocket.db`, `raw/` and `imported/` at its top level. It runs beside the app:
 
 1. `VACUUM INTO` on a read-only connection copies the database as of one moment, with committed writes that are still in the WAL.
 2. The raw and imported files are copied after it, so every sync in the copy has its raw folder, and copied again until nothing in them changed for a quarter of a second, so no sync is caught half written. A sync that arrives after the database copy can be in `raw/` only; `npm run rebuild` brings it in.
@@ -79,66 +248,290 @@ The date and time in the name are the computer's own, not the day that ends at 0
 
 ## Collector
 
-`src/collector/` is the bookmarklet and imports nothing from outside its folder. `collect(env)` reads the profile, history and sessions from the open Tracker page, asks `/sync/plan` which past seasons are missing (collecting none when the server cannot be reached), reads those 300 ms apart, and POSTs the payload to `/ingest`. A failed season or history request is stored as `{ "error": … }`; a failed profile stops the sync. When the server refuses the data (400 or 422), the box shows its reason and nothing is saved, because a file would be refused too. When the POST fails in any other way, the same payload is saved as `rocket-sync-<time>.json`, which the server picks up from the downloads folder; the Import file control takes it too. A 426 answer gives the update message.
+`src/collector/` is the bookmarklet. `collector.ts` holds `collect(env)`, which takes everything it touches (fetch, location, sleep, clock, download, progress) as arguments. `main.ts` wires it to the real page and shows progress in a small box in the corner.
 
-## Interface shell
+- `collect` reads the profile, history and sessions from the open Tracker page.
+- It asks `/sync/plan` which past seasons are missing (collecting none when the server cannot be reached) and reads those 300 ms apart.
+- It POSTs the payload to `/ingest`.
+- A failed season or history request is stored as `{ "error": … }`. A failed profile stops the sync.
+- When the server refuses the data (400 or 422), the box shows its reason and nothing is saved, because a file would be refused too. A 426 answer gives the update message.
+- When the POST fails in any other way, the same payload is saved as `rocket-sync-<time>.json`. The server picks it up from the downloads folder, and the Import file control takes it too.
 
-`src/api.ts` holds the typed fetch helpers. `src/ui/App.tsx` reads `/status` through `useStatus` (on load, every 10 minutes, and every 3 seconds while a sync is pending) and renders the header, the banner and the setup panel. The banner has a Dismiss button: a dismissed warning, pending or stale banner is remembered in `localStorage` by its kind, its text and the data revision (`bannerKey`), so it stays hidden across reloads and shows again after the next sync or when the message changes; a dismissed error is cleared. Focus moves to the main region. What the banner says, the "last synced" text and the once-per-page automatic sync prompt are pure functions in `src/ui/statusLogic.ts`. The setup panel lists the newest syncs from `/syncs` (`SyncHistory.tsx`, row text in `syncLogic.ts`): where each came from, what it brought, what is missing, and a mark when more than a day passed since the one before. Each row has a Report button that asks `App` to open that sync's session report; `App` hands the request (sync id, the button, a counter) to `Dashboard`. Demo mode shows a "Demo data" badge in place of the sync controls. Without `ROCKET_PLAYER` the page tells the user to create `.env`. The bookmark link is set on the element directly, because React refuses `javascript:` URLs as a prop.
+## UI
 
-## Dashboard
+`src/main.tsx` loads the fonts and styles, applies the stored background-lights choice and renders `App`, or the badge gallery for `/?gallery=badges`. `src/api.ts` holds the typed fetch helpers.
 
-`src/ui/Dashboard.tsx` reads everything from `/dashboard` in one request per sync, through `useLoad` (which drops an answer that belongs to an older request), so a change of playlist needs no request, and shows the playlist tabs and the summary tiles. `PlaylistTabs` is a tablist for 1v1, 2v2 and 3v3 with arrow-key movement, plus a "More" select for other playlists that have data; the choice is kept in the address as `?p=<id>` (3v3, the default, leaves it out). What each tile says is a pure function, `buildTiles` in `src/ui/tilesLogic.ts`: periods count back from the date of the last point, a period the history does not cover is marked with a dagger, and fewer than two points show dashes for the changes.
+### Modules
 
-The session report card (`SessionReport.tsx`, text from `reportView` in `src/ui/reportLogic.ts`) sits above the ticker. It shows the `report` of `/dashboard` (the latest sync) unless that sync's id is stored under `rocket.report.dismissed` in `localStorage`; closing it stores the id, so the card returns only with a newer sync. A Report button in the sync list fetches `GET /report?sync=<id>` and shows that report in the card, with focus on its heading; closing it gives focus back to the button, and closing the latest sync's report this way also dismisses it. A sync with no report says so in the card. Escape closes the card while focus is in it or on nothing, and leaves it to an open dialog first.
+Components:
 
-## Charts
+| File                                | Responsibility                                                                    |
+| ----------------------------------- | --------------------------------------------------------------------------------- |
+| `App.tsx`                           | Reads the status; renders the header, banner, setup panel, dashboard and footer.  |
+| `Header.tsx`                        | Logo, player name, "last synced" text, Sync and Setup buttons, or the demo badge. |
+| `Banner.tsx`                        | One sync message with a Dismiss button.                                           |
+| `SetupPanel.tsx`, `SyncHistory.tsx` | How to sync, the bookmark link, Import file, and the list of recent syncs.        |
+| `Footer.tsx`                        | The disclaimer and the Background lights switch.                                  |
+| `Dashboard.tsx`                     | Loads `/dashboard`, holds the page state and lays out every panel.                |
+| `PlaylistTabs.tsx`                  | Tabs for 1v1, 2v2 and 3v3 and a "More" select.                                    |
+| `Hero.tsx`, `BoostGauge.tsx`        | The current rating, rank, gauge and headline.                                     |
+| `Tiles.tsx`, `CountUp.tsx`          | The summary tiles and their counting numbers.                                     |
+| `ChartPanel.tsx`                    | Chart controls and the state shared by the charts under it.                       |
+| `RatingChart.tsx`                   | The main chart.                                                                   |
+| `IndicatorChart.tsx`                | The second chart under it.                                                        |
+| `CompareChart.tsx`                  | 1v1, 2v2 and 3v3 on one chart.                                                    |
+| `ChartTooltip.tsx`                  | The tooltip both charts share.                                                    |
+| `Navigator.tsx`, `TierShare.tsx`    | The overview strip and the tier share bar under the main chart.                   |
+| `DayDrawer.tsx`                     | The details of one day.                                                           |
+| `RecordsPanel.tsx`                  | The five records.                                                                 |
+| `Heatmap.tsx`                       | The calendar of daily changes.                                                    |
+| `SeasonsPanel.tsx`                  | Past seasons: `CareerArc.tsx`, `SeasonShelf.tsx` and `SeasonsTable.tsx`.          |
+| `PopulationPanel.tsx`               | Where you stand.                                                                  |
+| `PlaystylePanel.tsx`                | Playstyle.                                                                        |
+| `AllocationPanel.tsx`               | Where the time goes.                                                              |
+| `LifetimeTiles.tsx`                 | Lifetime totals.                                                                  |
+| `SessionReport.tsx`                 | The session report card.                                                          |
+| `Ticker.tsx`                        | The scrolling playlist ticker.                                                    |
+| `ShortcutsSheet.tsx`                | The keyboard shortcuts dialog.                                                    |
+| `RankBadge.tsx`, `BadgeGallery.tsx` | The rank badge, and a page showing every badge.                                   |
+| `theme/`                            | `Panel`, `Button`, `Choice` and `tokens.css`.                                     |
 
-`lightweight-charts` 5 draws the rating chart. `ChartPanel` holds the range, mode (line, weekly candles, monthly candles) and overlay state; `RatingChart` owns one chart instance for its whole life (created on mount, removed on unmount). When the data or a toggle changes it rebuilds the series on that instance: the rating line, optional 7 and 30 point moving averages, tier floors as dashed price lines in the tier family colour, with the tier name written on the line, moved left of any rank marker in its way (a small plug-in in `chartPrimitives.ts`, so the price axis keeps only its own ticks; floors are estimated from the player's own history), and season markers placed on the first point on or after the date the season was first seen. The time axis has a slot for every calendar day between the first and last point (every week or month in the candle modes), and a slot without a point stays empty, so distance on the chart is time. The range buttons only set the visible range, counted back from the last point and in whole slots; the series always holds the full history. The library's attribution logo stays on. What the chart is given (range arithmetic, moving-average lines, marker placement, the text alternative) is in `src/ui/chartData.ts`, with unit tests.
+Logic, hooks and chart helpers (plain TypeScript, unit tested where there is arithmetic):
 
-In candle modes the main series is the candles with a histogram of active days in the bottom fifth of the pane; the moving averages, the 20-point Bollinger bands (two standard deviations), the tier floors and the season markers work in every mode. The new series are added before the old ones are removed, and the view is put back afterwards in days, because bar positions move when the series change. In the candle modes an average or a band takes its last value inside each candle. `IndicatorChart` is a second chart instance with the same price-scale width, showing one of five series chosen with `indicatorLine` in `src/ui/chartData.ts`: the drawdown (an area under zero), matches between syncs (bars), daily change (bars in the up and down colours), percentile (a line through sync points) or the win rate over the last 30 days (a line, with a faint dotted guide at 50%; the tooltip adds the rate, its matches and "estimated" while it is shown). The choice is held in `Dashboard`, so it survives a change of playlist. A new series is added before the old one is removed, so the view stays put. The chart has a slot for every day in every mode, and the link to the main chart sets its view; where a series has values for only some days, the shared crosshair takes its nearest one and is left out before the first and after the last. `linkCharts` keeps both on the same days (panning or zooming either moves the other), also when one has candles and the other days, and remembers the range it gave each chart so that its report is not sent back. Only the main chart carries the attribution logo.
+| File                                        | Responsibility                                                                              |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `useStatus.ts`                              | `useStatus` polls `/status`; `useNow` gives the time every 30 seconds for "3 h ago" text.   |
+| `useLoad.ts`                                | Runs a request per key and drops an answer that belongs to an older request.                |
+| `statusLogic.ts`                            | The banner, its dismissal key, the "last synced" text, the automatic sync prompt.           |
+| `syncLogic.ts`                              | The text of each row of the sync list.                                                      |
+| `playlistLogic.ts`                          | The playlist in `?p=`, the default (3v3), the tab labels and the "More" list.               |
+| `tilesLogic.ts`                             | `buildTiles`: what each summary tile says.                                                  |
+| `gauge.ts`                                  | The geometry of the boost gauge.                                                            |
+| `countUp.ts`, `useCountUp.ts`               | The count-up of whole numbers.                                                              |
+| `chartData.ts`                              | Range arithmetic, moving-average lines, marker placement, indicator series, text summaries. |
+| `calendarAxis.ts`, `chartRange.ts`          | The calendar axis and reading and setting a view in days.                                   |
+| `chartPrimitives.ts`                        | Plug-ins that draw on the chart: floor labels, glow, markers, ribbon, time histogram.       |
+| `eventData.ts`                              | The data for the event markers and the rank ribbon.                                         |
+| `linkCharts.ts`                             | Keeps the two charts on the same days.                                                      |
+| `crosshair.ts`                              | Where the crosshair goes and what the tooltip says.                                         |
+| `chartTheme.ts`                             | The token colours as literal strings for the charts.                                        |
+| `compareData.ts`                            | The lines and value rows of compare mode.                                                   |
+| `navigatorLogic.ts`, `timeAtRatingLogic.ts` | The navigator's window arithmetic; the days in view for time at rating.                     |
+| `dayLogic.ts`                               | `dayDetails`: the numbers in the day drawer.                                                |
+| `recordsLogic.ts`, `heatmapLogic.ts`        | The records list; the heatmap grid and colours.                                             |
+| `careerLogic.ts`, `seasonsLogic.ts`         | The career arc layout; the text of the season table and lifetime tiles.                     |
+| `populationLogic.ts`, `playstyleLogic.ts`   | The population curve; the radar and sparklines.                                             |
+| `allocationLogic.ts`, `reportLogic.ts`      | The allocation bars and line; the text of the session report.                               |
+| `tickerLogic.ts`                            | The ticker items.                                                                           |
+| `rankBadge.ts`                              | Which family, chevrons, pips and label a tier gets.                                         |
+| `shortcuts.ts`                              | Maps keys to actions.                                                                       |
+| `viewTransition.ts`                         | Runs a change inside a view transition where the browser has the API.                       |
+| `ambient.ts`                                | Reads, applies and stores the background-lights choice.                                     |
+| `bookmarklet.generated.ts`                  | The built bookmarklet as a link target.                                                     |
 
-The main chart in line mode is an area series (a soft blue gradient under the line) with a blurred copy of the line drawn behind it by the same plug-in file. Candles are blue for up and orange for down. Both charts share one crosshair and one tooltip: each reports the day under the mouse to `ChartPanel`, which hands it to the other chart (`setCrosshairPosition`, with a guard so the programmatic move is not reported back) and to `ChartTooltip`. Over a slot without a point the nearest point is read, the earlier one on a tie, and the crosshair is drawn there. The tooltip shows the date, rating, change from the previous point (from the open on a candle), the rank with a small badge and, on candles, the high and low. It sits beside the crosshair, on the side of the pane the rating line does not run through. Two more plug-ins draw on the main series. Event markers (the Events toggle, on by default) come from `rankEvents` in `src/core/analytics`: a blue triangle for a rank up, an orange one for a rank down, and a yellow diamond for a new all-time high in the series; `rankEvents` reports every change of `tierId * 4 + divisionId` from the previous point, but only changes of tier are drawn (`tierChangeEvents`); the tooltip and the day drawer still list division moves. Season starts are drawn by their own plug-in (an arrow and the season name, the name kept inside the plot), and no event mark is drawn within 44 pixels of one. A kind is thinned to one marker per 16 pixels so a busy stretch stays readable, and on candles each kind appears once per candle. The rank journey ribbon is a 6 pixel band along the bottom of the plot, coloured by tier family over time (runs come from `ribbonRuns`). Both work in every chart mode; the data they draw is built in `src/ui/eventData.ts`. Time at rating: `ChartPanel` follows the main chart's visible range (`watchRange`, days from `shownDays` in `src/ui/timeAtRatingLogic.ts`), runs `timeAtRating` over the points shown with the tier floors, and passes the bands to `RatingChart`, whose `TimeHistogram` primitive draws one faint bar per band from the right edge of the plot, the longest 15% of its width; new bands are set on the primitive without rebuilding the series. `TierShare.tsx` is a thin stacked bar under the navigator with the shares as text. The toggle lives in `Dashboard`, so it survives a change of playlist; under 14 counted days neither is drawn and the toggle says "Needs 14 days". The navigator (`Navigator.tsx`) is an overview strip of the whole series under the main chart, lined up with the plot (the price scale's width is left empty on its right). Its window is the main chart's visible time range: it listens to the chart's range changes, so the range buttons, panning and zooming move it, and moving or resizing the window sets the range on the main chart, which the indicator chart follows. Dragging the window slides it, dragging an edge resizes it (at least 7 days), and a click on the strip outside it centres the window there. It is one focus stop with the slider role: the arrow keys slide it by a tenth of its length, shift with an arrow resizes it from the right edge, Home and End jump to the ends. Moving the window by hand leaves the range buttons with none pressed. The positions are calendar days from the first point; the arithmetic is in `navigatorLogic.ts`, with unit tests. It is HTML and SVG rather than a second chart so it can sit exactly under the plot.
+### Shell, banner and setup
 
-Compare mode (the Compare toggle, or the `C` key) swaps the main chart for `CompareChart.tsx`: the 1v1, 2v2 and 3v3 series on one chart, each in its own line colour (blue, yellow and purple; orange stays free because it means down everywhere else), as change in rating since the left edge of the view, so every line crosses zero there. Moving the view (range buttons, panning, the navigator) re-bases the lines; points before the left edge stay, below or above zero. A fixed row above the plot shows each line's change and rating on the day under the crosshair, or on the latest day, so nothing covers a line. The base comes from `relative` in `src/core/analytics`, and the data and value rows are built in `src/ui/compareData.ts`. All three come with the one `/dashboard` request. The axis runs from the first day of any of them to the last, and the chart keeps the range buttons and the navigator; the indicator chart, overlays and event markers belong to one playlist and are left out while comparing. `src/ui/shortcuts.ts` maps keys to actions and ignores keys meant for text fields.
+- **Status.** `App` reads `/status` through `useStatus`: on load, every 10 minutes, and every 3 seconds while a sync is pending.
+- **Banner.** `bannerFor` picks one message: an error first, then pending, then a warning (a file that was not imported, a sync that looks incomplete), then stale (the last sync is over 24 hours old). There is none in demo mode.
+- **Dismissing.** A dismissed warning, pending or stale banner is remembered in `localStorage` by its kind, its text and the data revision. It stays hidden across reloads and shows again after the next sync or when the message changes. A dismissed error is cleared. Focus moves to the main region.
+- **Automatic sync.** Once per page session, when the last sync is stale and none is pending, the page starts a sync itself.
+- **Setup panel.** It is the page until the first sync has landed, and opens from the header afterwards. The bookmark link is set on the element directly, because React refuses `javascript:` URLs as a prop.
+- **Sync list.** `SyncHistory` lists the newest syncs from `/syncs`: where each came from, what it brought, what is missing, and a mark when more than a day passed since the one before. Each row has a Report button; `App` hands the request (sync id, the button, a counter) to `Dashboard`.
+- **Demo and unconfigured.** Demo mode shows a "Demo data" badge in place of the sync controls, and the server never reports demo data as stale. Without `ROCKET_PLAYER` the page tells the user to create `.env`.
 
-The ticker (`Ticker.tsx`, data in `tickerLogic.ts`) sits above the playlist tabs: every playlist with data as `3V3 1,021 ▲ 12` (rating and change since the previous point), scrolling like a market ticker; an item selects its playlist. It loops two identical halves with a CSS animation and the second half is hidden from assistive technology and the Tab key. It stops while the pointer is over it, while anything in it has focus, and with its pause button. Under `prefers-reduced-motion` it does not move: it is a plain row that scrolls by hand, with no pause button. The records panel (`RecordsPanel.tsx`, `recordsLogic.ts`) lists the five results of `records` in `src/core/analytics` (best and worst day, longest run of rising points, deepest drawdown with its recovery time, highest rating); each is a button that moves the main chart to that day: the view keeps its width and centres on the day, the range buttons let go, and the crosshair and tooltip are pinned on both charts until the pointer moves over one.
+### Dashboard
 
-The seasons panel (`SeasonsPanel.tsx`) shows the selected playlist's past seasons as a horizontal shelf of cards (`SeasonShelf.tsx`: badge, final rating, change on the season before, rank, peak, matches; newest first, scroll-snapped, with arrow buttons in the panel header, and the row is a keyboard stop so the arrow keys scroll it). Above the shelf the career arc (`CareerArc.tsx`, SVG) draws every season oldest first: the final rating as a line with a dot in the tier family's colour, the season peak as a faint line, matches as bars below, and the current season (the newest one any snapshot is in) marked "so far". Each listed season has one column; a missing rating breaks the line, and with fewer than two rated seasons there is no chart. It is one image with a text alternative; its layout is `careerArc` in `src/ui/careerLogic.ts`, with unit tests. The Table toggle swaps the shelf for the plain table (`SeasonsTable.tsx`), kept for screen readers and dense reading. Keyboard shortcuts are mapped in `src/ui/shortcuts.ts` and handled by `Dashboard.tsx`: `1`, `2`, `3` select 1v1, 2v2, 3v3; `L`, `W`, `M` pick line, weekly or monthly candles (and leave compare mode); `C` toggles compare; `?` opens the shortcuts list (`ShortcutsSheet.tsx`, a modal dialog that returns focus to what had it), which a Keys button also opens. Keys are ignored with a modifier, in text fields and while a dialog is open. The chart type, compare mode and the Table toggle live in `Dashboard.tsx`, so they survive a change of playlist.
+`Dashboard.tsx` reads `/dashboard` in one request per sync through `useLoad`, so a change of playlist needs no request.
 
-The day drawer (`DayDrawer.tsx`) opens from a click on either chart (`subscribeClick`, snapped to the nearest point). It is a modal `<dialog>` as a side panel: the page behind it is inert, Escape or a click on the backdrop closes it, focus moves to its close button on open and goes back to the chart on close (the chart area takes focus programmatically). Previous day and next day, or the left and right arrow keys, step between the points of the series. It shows the rating with its badge and rank, the change from the previous point and the gap in days, rank events of the day, the matches played since the previous sync point (when both points come from syncs in the same season) with the wins and losses among them and their source in small text (from match results, from lifetime wins, or estimated; nothing when no match was played), a note with the step per match ("about 9 points a match") when the result is estimated, and the lifetime changes (goals, saves, assists, shots, wins, MVPs) since the previous sync, which need a sync on the day and an earlier one, each with its rate per counted match when the matches in between are known. The numbers come from `dayDetails` in `src/ui/dayLogic.ts`, `dailyChanges` and `dailyMatches` in `src/core/analytics`, the `lifetime` rows of `/dashboard` and the `results` and `step` of each series, with unit tests. For keyboard use the chart canvas itself is not a control; the calendar heatmap opens the same drawer from its cells.
+- **Order on the page.** Session report, ticker, playlist tabs, hero and tiles, charts, records, calendar, seasons, then four panels outside the playlist's tab panel: Where you stand, Playstyle, Where the time goes and Lifetime.
+- **Playlist.** `PlaylistTabs` is a tablist for 1v1, 2v2 and 3v3 with arrow-key movement, plus a "More" select for other playlists that have data. The choice is kept in the address as `?p=<id>`; 3v3, the default, leaves it out.
+- **State that survives a change of playlist.** The chart type, compare mode, the indicator choice, the Time at rating toggle and the seasons Table toggle live in `Dashboard`.
+- **Keyboard shortcuts.** `1`, `2`, `3` select 1v1, 2v2, 3v3. `L`, `W`, `M` pick line, weekly or monthly candles and leave compare mode. `C` toggles compare. `?` or the Keys button opens the shortcuts list, a modal dialog that returns focus to what had it. Keys are ignored with a modifier, in text fields and while a dialog is open.
 
-The calendar heatmap (`Heatmap.tsx`, arithmetic in `heatmapLogic.ts`, unit tested) is an SVG of pointy-top hexagons in a honeycomb: a column per week (Monday first) and a row per weekday, one cell for each of the 365 days ending at the last point. A day with a point is blue when the rating rose since the previous point and orange when it fell, with opacity from 0.22 to 1 by the size of the change against the 90th percentile of all the changes (never below 8 points); a day with no point is an empty outline, and the first point is a neutral cell. The legend names the point value of full colour. The grid has the grid role with row and gridcell roles and one tab stop (the last day, then the last focused cell); the arrow keys move a week sideways or a day up and down, Home and End jump to the first and last day, Enter or Space or a click opens the day drawer for a day with a point, and focus returns to the cell when the drawer closes. A line under the grid reads the day under the pointer or focus.
+### Hero and tiles
 
-Where the crosshair goes and what the tooltip says are plain functions in `src/ui/crosshair.ts`, with unit tests.
+- **Tiles.** `buildTiles` decides what each tile says. Periods count back from the date of the last point. A period the history does not cover is marked with a dagger. Fewer than two points show dashes for the changes.
+- **Hero.** The first tile is shown as the hero: the rating at display size, the tier and division, the rank badge and the boost gauge. The six other tiles sit beside it. A change tile has an arrow and a coloured top edge, blue for up and orange for down.
+- **Boost gauge.** A 270 degree arc, blue to boost yellow, showing `tierProgress`. Floors are estimated from the player's own history, so the arc is labelled "estimated" and is left out when either floor is unknown. Hovering it, or reading it with a screen reader, gives both floors.
+- **Top X%.** 100 minus Tracker's percentile, rounded and never under 1. It is left out when Tracker gave none.
+- **Streak chip.** The current run (`W3`, `L2`) from the latest sync, left out at zero or when Tracker gave none. The ticker carries the same chip.
+- **Headline.** Along the foot of the hero, `headline` says in up to three sentences what stands out.
+- **Count-up.** Whole numbers in the hero and the tiles count up from zero over 600 ms. Screen readers get the final value at once.
 
-### The calendar axis
+### Rating chart
 
-`src/ui/calendarAxis.ts` builds the slots for a unit (day, week or month) and converts between the library's logical range, which counts slots, and days. Views are kept and compared in days, so a change of chart type keeps the days in view, and the navigator shows and sets exact days in every mode.
+`lightweight-charts` 5 draws the charts. `ChartPanel` holds the range and overlay state. `RatingChart` owns one chart instance for its whole life and rebuilds the series on it when the data or a toggle changes.
 
-Every reader and writer of a view goes through `src/ui/chartRange.ts`. The library applies a new range on the next animation frame and answers with the old one until then, whose slots may belong to another axis. `currentRange` gives the range that was last set, and `watchRange` reports a range only once the chart shows it.
+- **Modes.** Line, weekly candles or monthly candles. The line is an area series with a soft blue gradient and a blurred copy of the line behind it. Candles are blue for up and orange for down, with a histogram of active days in the bottom fifth of the pane.
+- **Overlays.** 7 and 30 point moving averages, 20-point Bollinger bands (two standard deviations), tier floors and season markers work in every mode. In the candle modes an average or a band takes its last value inside each candle.
+- **Tier floors.** Dashed price lines in the tier family colour with the tier name written on the line, so the price axis keeps only its own ticks. A name moves left of any rank marker in its way.
+- **Season markers.** An arrow and the season name on the first point on or after the date the season was first seen.
+- **Event markers** (the Events toggle, on by default). A blue triangle for a rank up, an orange one for a rank down, a yellow diamond for a new all-time high. Only changes of tier are drawn; the tooltip and the day drawer still list division moves. Markers are thinned so a busy stretch stays readable, appear once per candle and kind, and give way to a season marker close by.
+- **Rank journey ribbon.** A thin band along the bottom of the plot, coloured by tier family over time.
+- **Time at rating.** `ChartPanel` runs `timeAtRating` over the points in view and the chart draws one faint bar per 10-point band from the right edge of the plot. `TierShare` is a thin stacked bar under the navigator with the shares as text. Under 14 counted days neither is drawn and the toggle says "Needs 14 days".
+- **Range buttons.** They only set the visible range, counted back from the last point in whole slots. The series always holds the full history.
+- **Switching series.** New series are added before the old ones are removed, and the view is put back afterwards in days, because bar positions move when the series change.
+- **Attribution.** The library's attribution logo stays on the main chart.
 
-Moving averages and bands count points, not days, and stop where more than 14 days have no point: the step across the gap is drawn transparent. The rating, drawdown and compare lines run straight across a gap.
+#### The calendar axis
 
-## Seasons and lifetime
+- The time axis has a slot for every calendar day between the first and last point (every week or month in the candle modes). A slot without a point stays empty, so distance on the chart is time.
+- `calendarAxis.ts` builds the slots and converts between the library's logical range, which counts slots, and days. Views are kept and compared in days, so a change of chart type keeps the days in view.
+- Every reader and writer of a view goes through `chartRange.ts`. The library applies a new range on the next animation frame and answers with the old one until then. `currentRange` gives the range that was last set, and `watchRange` reports a range only once the chart shows it.
+- Moving averages and bands count points, not days, and stop where more than 14 days have no point: the step across the gap is drawn transparent. The rating, drawdown and compare lines run straight across a gap.
 
-`SeasonsTable` shows the selected playlist's rows of the season results in `/dashboard`, newest first, as a table with a caption and column and row headers; `LifetimeTiles` shows the latest lifetime totals with goals per shot, and under each count its rate per counted match over the last 30 days with an arrow against the 30 before (nothing without a sync that far back). The text of both (missing numbers as a dash, thousands separators, the goal rate) is produced by pure functions in `src/ui/seasonsLogic.ts`. `AllocationPanel` ("Where the time goes") sits above the lifetime tiles and covers every playlist, so it is outside the playlist's tab panel. A season select (the current season first, marked, then every season with ranked matches) picks the season for `allocation`; each playlist is a table row with its share bar in its compare colour and a change bar that grows left or right from the middle, the largest change filling half the track (`allocationBars` in `src/ui/allocationLogic.ts`). With fewer than two playlists played, one line of text (`allocationLine`) replaces the table. `PopulationPanel` ("Where you stand") sits above `PlaystylePanel`, outside the tab panel but for the selected playlist: its `Population` from `populations` in `/dashboard`, left out when there is none. A hand-drawn SVG (`curveShape` in `src/ui/populationLogic.ts`) puts the rows in ladder order evenly across and players up the side, the area split into one band per tier in its tier colour, the family names centred under their tiers, a blue marker with a dashed drop line at the player's tier and division, and the trail as faint dots on the latest curve, older ones fainter. Above it, the share of players below the player (`belowLine`) beside Tracker's percentile as `Top X%` (`trackerLine`); under it, the total, the date and the number of earlier places. `PlaystylePanel` ("Playstyle") sits above Where the time goes, also outside the tab panel: it runs `playstyle` over the `clean` intervals of `/dashboard` as of the latest sync date (the last `lifetime` row). Below 20 intervals it shows one line with the count so far. Otherwise an SVG radar (`radarShape` in `src/ui/playstyleLogic.ts`: one spoke per axis clockwise from the top, the outer ring at twice the long run, the dashed long-run ring halfway, the recent polygon filled blue when 5 or more intervals are recent) sits beside a table of each rate, long run and last 30 days with the change against the long run, and the median split's rating change per match above and at or below (a dash when a side has fewer than 10). Under both, one sparkline per rate (`sparks`) draws the 30-day rolling rate from `trends` across the dates from the first clean interval to the latest sync, each with its own y range and the long run as a dashed guide, and the last value beside its name. A line under both states the limit: lifetime totals cover every mode.
+#### Crosshair and tooltip
 
-## Theme
+- Both charts share one crosshair and one tooltip. Each reports the day under the mouse to `ChartPanel`, which hands it to the other chart and to `ChartTooltip`; a guard stops the programmatic move from being reported back.
+- Over a slot without a point the nearest point is read, the earlier one on a tie, and the crosshair is drawn there.
+- The tooltip shows the date, rating, change from the previous point (from the open on a candle), the rank with a small badge and, on candles, the high and low.
+- It sits beside the crosshair, on the side of the pane the rating line does not run through.
 
-`src/ui/theme/tokens.css` holds the design tokens as CSS custom properties (surfaces, text, blue for up, orange for down, boost yellow, tier family colours, the skew angle, the corner cut) and `src/index.css` the page styles on top of them. The page background is the dark surface with a faint hexagon pattern (one inline SVG) and the arena lights: two soft glows, blue at the top left and orange at the bottom right, that slowly breathe, and a faint slanted beam that crosses the window about every 40 seconds. Only `opacity` and `transform` are animated, on three fixed layers behind the opaque panels, so nothing is repainted and no text sits on moving light. The footer's Background lights switch stops them (`src/ui/ambient.ts`, remembered in `localStorage`). `Panel` draws a panel with its top-left and bottom-right corners cut: an outer element carries the hover glow and an inner frame carries the clip-path and the 1px border. `Button` (also used for tabs) and `Choice` (a radio button or checkbox drawn as a chip) are parallelograms whose labels are skewed back upright. The two fonts, Barlow Condensed and Inter, come from Fontsource packages and are bundled; nothing is requested from a font host. `src/ui/chartTheme.ts` repeats the token colours as literal strings for the charts. See ADR 3 for the originality rules.
+#### Compare mode
 
-## Rank badges
+The Compare toggle, or the `C` key, swaps the main chart for `CompareChart`.
 
-`RankBadge` draws a rank as original SVG: a hexagon shield with a two-stop gradient in the tier family's colour, one to three chevrons for I to III, a star for Supersonic Legend, a dash for unranked, and four pips under the shield lit up to the division. It comes in three sizes (`sm`, `md`, `lg`) and is an image with a text alternative such as "Diamond III, Division II", or hidden from screen readers where the same rank is written next to it (the tiles and the seasons table). Which family, chevrons and pips a tier gets, and its label, are pure functions in `src/ui/rankBadge.ts`. `/?gallery=badges` shows all 23 tiers and the four divisions for review.
+- The 1v1, 2v2 and 3v3 series share one chart, each in its own colour: blue, yellow and purple. Orange stays free because it means down everywhere else.
+- Each line is the change in rating since the left edge of the view (`relative`), so every line crosses zero there. Moving the view re-bases the lines.
+- A fixed row above the plot shows each line's change and rating on the day under the crosshair, or on the latest day, so nothing covers a line.
+- The axis runs from the first day of any of the three to the last. The range buttons and the navigator stay; the indicator chart, overlays and event markers belong to one playlist and are left out.
 
-## Hero and tiles
+### Indicator chart
 
-The first tile is shown as a hero (`Hero.tsx`): the rating at display size, the tier and division, the rank badge and the boost gauge. The gauge (`BoostGauge.tsx`, geometry in `gauge.ts`) is a 270 degree arc, blue to boost yellow, showing `tierProgress`: how far the rating sits between its tier's estimated floor and the next tier's. Floors are estimated from the player's own history, so the arc is left out when either floor is unknown; it is labelled "estimated", and hovering it or reading it with a screen reader gives both floors. In demo mode the server never reports the data as stale. Under the rank, `Top X%` is 100 minus Tracker's percentile (the share of players below), rounded and never under 1, and a chip shows the current run (`W3`, `L2`) from the latest sync; the ticker carries the same chip. Each is left out when Tracker gave none, and the chip also at zero. Along the foot of the hero, `headline` says in up to three sentences what stands out. The six other tiles sit beside the hero; a change tile has an arrow and a coloured top edge, blue for up and orange for down. Whole numbers in the hero and the tiles count up from zero over 600 ms (`countUp.ts`, `useCountUp.ts`); the text for screen readers is the final value, and with `prefers-reduced-motion: reduce` the value shows at once and the gauge and tile transitions are off.
+`IndicatorChart` is a second chart instance with the same price-scale width as the main chart. It shows one of five series, chosen with `indicatorLine`:
 
-### Motion, transitions and loading
+| Series       | Drawn as                                                        |
+| ------------ | --------------------------------------------------------------- |
+| Drawdown     | An area under zero.                                             |
+| Matches      | Bars: matches between syncs.                                    |
+| Daily change | Bars in the up and down colours.                                |
+| Percentile   | A line through sync points.                                     |
+| Win rate     | A line over the last 30 days, with a faint dotted guide at 50%. |
 
-- **Load-in.** On the first load the ticker, playlist bar, hero, tiles, chart, records, calendar, seasons, the three panels where you stand, playstyle and where the time goes (together) and lifetime tiles fade and rise 8 px in that order, 40 ms apart (`rise` in `src/index.css`). `main.tsx` puts `data-intro` on the page and takes it off after 2.5 seconds, so a later change of playlist does not replay it.
-- **Change of playlist.** Where the browser has the View Transitions API (`viewTransition.ts`), `Dashboard.tsx` runs the change inside a view transition: the old picture and the new one cross-fade over 220 ms. A change during the fade skips to the newer one. Without the API, the change is instant.
-- **Reduced motion.** Under `prefers-reduced-motion: reduce` there is no load-in, no view transition, no count-up, no drawer slide and the ticker does not move (a global rule in `index.css` turns every animation and transition off as a backstop). Two things run without being asked: the ticker, which stops on hover, on focus and with its pause button, and the background lights, which stop with the switch in the footer and do not run under reduced motion.
-- **No layout shift.** The page does not move while it loads: the dashboard area reserves a screen of height before its data arrives, the ticker keeps its height while empty, the two background glows are fixed to the window, and the display fonts are preloaded (`index.html`).
-- **Accessibility.** The chart containers are `figure` elements with a text summary as their name (a chart that holds the library's attribution link cannot be an `img`). Ticker items read as "3V3 1,058 up 6".
+- **Win rate.** At each sync point: the wins over the matches of the intervals ending in the 30 days up to it, as a whole percentage. It is left out under 20 matches and marked estimated when any interval in the window was; the tooltip adds the rate, its matches and "estimated".
+- **Linking.** `linkCharts` keeps both charts on the same days, also when one has candles and the other days: panning or zooming either moves the other. The indicator chart has a slot for every day in every mode.
+- **Sparse series.** Where a series has values for only some days, the shared crosshair takes its nearest one and is left out before the first and after the last.
+
+### Navigator
+
+`Navigator.tsx` is an overview strip of the whole series under the main chart, lined up with the plot. It is HTML and SVG rather than a second chart so it can sit exactly under the plot.
+
+- Its window is the main chart's visible range. The range buttons, panning and zooming move it; moving or resizing the window sets the range on the main chart, which the indicator chart follows.
+- Dragging the window slides it, dragging an edge resizes it (at least 7 days), and a click on the strip outside it centres the window there.
+- It is one focus stop with the slider role. The arrow keys slide it by a tenth of its length, Shift with an arrow resizes it from the right edge, Home and End jump to the ends.
+- Moving the window by hand leaves the range buttons with none pressed.
+
+### Day drawer
+
+`DayDrawer.tsx` opens from a click on either chart (snapped to the nearest point) and from a cell of the calendar.
+
+- **Dialog.** It is a modal `<dialog>` as a side panel: the page behind it is inert, and Escape or a click on the backdrop closes it. Focus moves to its close button on open and back to the opener on close.
+- **Stepping.** Previous day and next day, or the left and right arrow keys, step between the points of the series.
+- **Rating.** The rating with its badge and rank, the change from the previous point, the gap in days, and the rank events of the day.
+- **Matches.** The matches played since the previous sync point (when both points come from syncs in the same season) with the wins and losses among them and their source: from match results, from lifetime wins, or estimated. An estimated result adds the step per match ("about 9 points a match").
+- **Lifetime.** The changes in goals, saves, assists, shots, wins and MVPs since the previous sync, each with its rate per counted match when the matches in between are known. They need a sync on the day and an earlier one.
+- **Keyboard.** The chart canvas is not a control; the calendar opens the same drawer from its cells.
+
+### Records
+
+`RecordsPanel.tsx` lists the five results of `records`: best day, worst day, longest run of rising points, deepest drawdown with its recovery time, and highest rating.
+
+- Each is a button that moves the main chart to that day. The view keeps its width and centres on the day, and the range buttons let go.
+- The crosshair and tooltip are pinned on both charts until the pointer moves over one.
+
+### Calendar
+
+`Heatmap.tsx` is an SVG of pointy-top hexagons in a honeycomb: a column per week (Monday first) and a row per weekday, one cell for each of the 365 days ending at the last point.
+
+- **Colour.** A day with a point is blue when the rating rose since the previous point and orange when it fell. Opacity grows with the size of the change against the 90th percentile of all changes (never below 8 points), and the legend names the point value of full colour. A day with no point is an empty outline; the first point is a neutral cell.
+- **Keyboard.** The grid has the grid role and one tab stop. The arrow keys move a week sideways or a day up and down; Home and End jump to the first and last day.
+- **Opening a day.** Enter, Space or a click opens the day drawer for a day with a point, and focus returns to the cell when the drawer closes.
+- **Readout.** A line under the grid reads the day under the pointer or focus.
+
+### Seasons
+
+`SeasonsPanel.tsx` shows the selected playlist's past seasons from the season results in `/dashboard`.
+
+- **Career arc.** `CareerArc.tsx` (SVG) draws every season oldest first: the final rating as a line with a dot in the tier family's colour, the season peak as a faint line, and matches as bars below. The current season is marked "so far". A missing rating breaks the line, and with fewer than two rated seasons there is no chart. It is one image with a text alternative.
+- **Shelf.** `SeasonShelf.tsx` is a horizontal, scroll-snapped row of cards, newest first: badge, final rating, change on the season before, rank, peak and matches. Arrow buttons in the panel header scroll it, and the row is a keyboard stop so the arrow keys scroll it too.
+- **Table.** The Table toggle swaps the shelf for `SeasonsTable.tsx`, a plain table with a caption and column and row headers, for screen readers and dense reading.
+
+### Where you stand
+
+`PopulationPanel.tsx` shows the selected playlist's `Population` from `/dashboard`, and is left out when there is none.
+
+- A hand-drawn SVG puts the ladder's tiers and divisions evenly across and players up the side. The area is split into one band per tier in its tier colour, with the family names under their tiers.
+- A blue marker with a dashed drop line stands at the player's tier and division. Earlier places are faint dots on the latest curve, older ones fainter.
+- Above the curve: the share of players below the player, beside Tracker's percentile as `Top X%`. Under it: the total, the date and the number of earlier places.
+
+### Playstyle
+
+`PlaystylePanel.tsx` runs `playstyle` over the `clean` intervals of `/dashboard` as of the latest sync date.
+
+- Below 20 clean intervals it shows one line with the count so far.
+- **Radar.** One spoke per stat, clockwise from the top. The outer ring is twice the long run and a dashed ring marks the long run. The recent polygon is filled blue when 5 or more intervals are recent.
+- **Table.** Each rate for the long run and the last 30 days with the change between them, and the median split's rating change per match above and at or below the median (a dash when a side has fewer than 10).
+- **Sparklines.** One per rate: the 30-day rolling rate from the first clean interval to the latest sync, each with its own y range, the long run as a dashed guide and the last value beside its name.
+- A line under the panel states the limit: lifetime totals cover every mode.
+
+### Where the time goes
+
+`AllocationPanel.tsx` covers every ranked playlist, whichever tab is selected.
+
+- A season select (the current season first, marked, then every season with ranked matches) picks the season for `allocation`.
+- Each playlist is a table row with its share bar in its compare colour and a change bar that grows left or right from the middle; the largest change fills half the track.
+- With fewer than two playlists played, one line of text replaces the table.
+
+### Lifetime
+
+`LifetimeTiles.tsx` shows the latest lifetime totals with goals per shot.
+
+- Under each count is its rate per counted match over the last 30 days, with an arrow against the 30 days before. Nothing is shown without a sync that far back.
+- Missing numbers show as a dash, and large numbers have thousands separators.
+
+### Session report
+
+`SessionReport.tsx` is a card above the ticker, with its text from `reportView`.
+
+- It shows the `report` of `/dashboard` (the latest sync) unless that sync's id is stored as dismissed in `localStorage`. Closing it stores the id, so the card returns only with a newer sync.
+- A Report button in the sync list fetches `GET /report?sync=<id>` and shows that report in the card, with focus on its heading. Closing it gives focus back to the button; closing the latest sync's report this way also dismisses it.
+- A sync with no report says so in the card.
+- Escape closes the card while focus is in it or on nothing, and leaves an open dialog to close first.
+
+### Ticker
+
+`Ticker.tsx` sits above the playlist tabs: every playlist with data as `3V3 1,021 ▲ 12` (rating and change since the previous point), scrolling like a market ticker. An item selects its playlist.
+
+- It loops two identical halves with a CSS animation. The second half is hidden from assistive technology and the Tab key.
+- It stops while the pointer is over it, while anything in it has focus, and with its pause button.
+- Under `prefers-reduced-motion` it does not move: it is a plain row that scrolls by hand, with no pause button.
+- Items read as "3V3 1,058 up 6" to a screen reader.
+
+### Rank badges
+
+`RankBadge` draws a rank as original SVG: a hexagon shield with a two-stop gradient in the tier family's colour, one to three chevrons for I to III, a star for Supersonic Legend, a dash for unranked, and four pips under the shield lit up to the division.
+
+- It comes in three sizes (`sm`, `md`, `lg`).
+- It is an image with a text alternative such as "Diamond III, Division II", or hidden from screen readers where the same rank is written next to it.
+- `/?gallery=badges` shows all 23 tiers and the four divisions on one page.
+
+### Theme and background lights
+
+The app is dark only. See [ADR 3](adr/0003-visual-identity.md) for the originality rules.
+
+- **Tokens.** `src/ui/theme/tokens.css` holds the design tokens as CSS custom properties: surfaces, text, blue for up, orange for down, boost yellow, tier family colours, the skew angle and the corner cut. `src/index.css` holds the page styles on top of them, and `chartTheme.ts` repeats the colours as literal strings for the charts.
+- **Components.** `Panel` draws a panel with its top-left and bottom-right corners cut. `Button` (also used for tabs) and `Choice` (a radio button or checkbox drawn as a chip) are parallelograms whose labels are skewed back upright.
+- **Fonts.** Barlow Condensed and Inter come from Fontsource packages and are bundled; nothing is requested from a font host.
+- **Background.** The dark surface carries a faint hexagon pattern (one inline SVG) and the arena lights: two soft glows, blue at the top left and orange at the bottom right, that slowly breathe, and a faint slanted beam that crosses the window about every 40 seconds.
+- **Cost.** Only `opacity` and `transform` are animated, on three fixed layers behind the opaque panels, so nothing is repainted and no text sits on moving light.
+- **Switch.** The footer's Background lights switch stops the lights. `ambient.ts` marks the page with `data-ambient="off"` and remembers the choice in `localStorage`; the lights are on by default.
+
+### Accessibility and motion
+
+- **Load-in.** On the first load the panels fade and rise in page order, 40 ms apart. `main.tsx` puts `data-intro` on the page and takes it off after 2.5 seconds, so a later change of playlist does not replay it.
+- **Change of playlist.** Where the browser has the View Transitions API, the change runs inside a view transition: the old picture and the new one cross-fade over 220 ms, and a change during the fade skips to the newer one. Without the API the change is instant.
+- **Reduced motion.** Under `prefers-reduced-motion: reduce` there is no load-in, view transition, count-up, drawer slide, ticker movement or background animation. A global rule in `index.css` turns every animation and transition off as a backstop.
+- **Motion that starts by itself.** Two things move without being asked, and each has a control: the ticker (hover, focus or its pause button) and the background lights (the footer switch).
+- **No layout shift.** The dashboard area reserves a screen of height before its data arrives, the ticker keeps its height while empty, the background lights are fixed to the window, and the display fonts are preloaded in `index.html`.
+- **Charts.** The chart containers are `figure` elements with a text summary as their name; a chart that holds the library's attribution link cannot be an `img`. The day drawer is reachable from the calendar by keyboard.
+- **Focus.** Dialogs (the day drawer, the shortcuts list) return focus to what opened them, and a dismissed banner moves focus to the main region.

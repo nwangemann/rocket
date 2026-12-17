@@ -6,6 +6,7 @@ The charts are drawn with Lightweight Charts, version 5, copyright TradingView, 
 
 - Source and licence: <https://github.com/tradingview/lightweight-charts>
 - The package includes parts of tslib (Microsoft Corporation, BSD Zero Clause License).
+- It depends on fancy-canvas 2 (copyright TradingView, Inc., MIT License), which is part of the built app.
 
 ## Fonts
 
