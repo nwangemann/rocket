@@ -338,7 +338,7 @@ Logic, hooks and chart helpers (plain TypeScript, unit tested where there is ari
 | `shortcuts.ts`                                                              | Maps keys to actions.                                                                                                                        |
 | `viewTransition.ts`                                                         | Runs a change inside a view transition where the browser has the API.                                                                        |
 | `ambient.ts`                                                                | Reads, applies and stores the background-lights choice.                                                                                      |
-| `extras.ts`, `useExtras.ts`                                                 | Which optional panels are switched on: read, stored, and shared between the footer and the dashboard.                                        |
+| `extras.ts`, `useExtras.ts`                                                 | Which optional panels are shown: read, stored, and shared between the footer and the dashboard.                                              |
 | `bookmarklet.generated.ts`                                                  | The built bookmarklet as a link target.                                                                                                      |
 
 ### Shell, banner and setup
@@ -469,7 +469,7 @@ The Compare toggle, or the `C` key, swaps the main chart for `CompareChart`.
 
 ### Optional panels
 
-Boss fights, the character sheet, weekly quests, experience and the player card are off until switched on in the footer. `extras.ts` keeps the choice in `localStorage` and is a small store: the footer writes it, and `Dashboard.tsx` reads it through `useExtras`, so a switch shows or hides its panel at once.
+Boss fights, the character sheet, weekly quests, experience and the player card are shown unless switched off in the footer. `extras.ts` keeps the ids switched off in `localStorage` (the value `all` switches every one off) and is a small store: the footer writes it, and `Dashboard.tsx` reads it through `useExtras`, so a switch shows or hides its panel at once.
 
 - **Boss fights.** `BossPanel.tsx` sits under the achievements and shows `bossFights` for the selected playlist: one boss per tier from the one above the first ranked point up to the one above the highest reached, highest first.
   - A boss falls on the first day a point sits in its tier or above, and stays fallen.

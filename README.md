@@ -55,7 +55,7 @@ Up is blue and down is orange everywhere.
 
 **Optional panels**
 
-Five more panels are off until you switch them on at the foot of the page. The choice is remembered.
+Five more panels can each be switched off at the foot of the page. The choice is remembered. The pictures here leave them out.
 
 - **Boss fights.** Each tier is a boss: the day it fell, and how many times you reached Division IV of the tier below and dropped back first.
 - **Character sheet.** Your playstyle as six attributes from 1 to 20 (Striker, Playmaker, Keeper, Volume, Clutch, Accuracy), the last 30 days against your own long run, with a class named after the two strongest.

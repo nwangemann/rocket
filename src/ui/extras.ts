@@ -1,7 +1,9 @@
-// Optional panels: off until switched on in the footer, and the choice is stored.
+// Optional panels: shown unless switched off in the footer, and the choice is stored.
 
-/** The `localStorage` key that holds the ids of the optional panels switched on, comma-separated. */
-export const EXTRAS_KEY = 'rocket.extras';
+/** The `localStorage` key that holds the ids of the optional panels switched off, comma-separated. */
+export const EXTRAS_OFF_KEY = 'rocket.extras.off';
+/** The stored value that switches every optional panel off, whatever panels there are. */
+export const ALL_OFF = 'all';
 
 export const EXTRAS = ['boss', 'character', 'quests', 'experience', 'card'] as const;
 export type Extra = (typeof EXTRAS)[number];
@@ -14,10 +16,17 @@ export const EXTRA_LABELS: Record<Extra, string> = {
   card: 'Player card',
 };
 
-/** The panels a stored value switches on, in the fixed order; anything unknown is ignored. */
+/** The panels shown for a stored value: all but those it lists, in the fixed order. */
 export function extrasStored(value: string | null): Extra[] {
-  const ids = (value ?? '').split(',');
-  return EXTRAS.filter((extra) => ids.includes(extra));
+  const off = (value ?? '').split(',');
+  if (off.includes(ALL_OFF)) return [];
+  return EXTRAS.filter((extra) => !off.includes(extra));
+}
+
+/** The value to store for the panels shown; null when none is switched off. */
+export function extrasValue(on: readonly Extra[]): string | null {
+  const off = EXTRAS.filter((extra) => !on.includes(extra));
+  return off.length > 0 ? off.join(',') : null;
 }
 
 /** The list with one panel switched on or off, in the fixed order. */
@@ -28,13 +37,13 @@ export function withExtra(on: readonly Extra[], extra: Extra, shown: boolean): E
 const listeners = new Set<() => void>();
 let current: readonly Extra[] | null = null;
 
-/** The panels switched on. The same array until a switch changes, so it can be a store snapshot. */
+/** The panels shown. The same array until a switch changes, so it can be a store snapshot. */
 export function readExtras(): readonly Extra[] {
   if (current) return current;
   try {
-    current = extrasStored(localStorage.getItem(EXTRAS_KEY));
+    current = extrasStored(localStorage.getItem(EXTRAS_OFF_KEY));
   } catch {
-    current = [];
+    current = [...EXTRAS];
   }
   return current;
 }
@@ -48,8 +57,9 @@ export function subscribeExtras(listener: () => void): () => void {
 export function setExtra(extra: Extra, shown: boolean): void {
   current = withExtra(readExtras(), extra, shown);
   try {
-    if (current.length > 0) localStorage.setItem(EXTRAS_KEY, current.join(','));
-    else localStorage.removeItem(EXTRAS_KEY);
+    const value = extrasValue(current);
+    if (value === null) localStorage.removeItem(EXTRAS_OFF_KEY);
+    else localStorage.setItem(EXTRAS_OFF_KEY, value);
   } catch {
     // Storage refused: the choice holds for this page session only.
   }

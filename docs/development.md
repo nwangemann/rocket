@@ -112,7 +112,7 @@ The collector tests use a fake `fetch`; nothing in the test suite contacts Track
 
 ## README screenshots
 
-The pictures in `docs/images/` are taken from `npm run demo` with headless Chromium in a window 1440 px wide, using the Playwright already installed, once the fonts have loaded and the load-in has finished. They show demo data only; retake them when the look of the dashboard changes.
+The pictures in `docs/images/` are taken from `npm run demo` with headless Chromium in a window 1440 px wide, using the Playwright already installed, once the fonts have loaded and the load-in has finished. They show demo data only, with the optional panels switched off (`rocket.extras.off` set to `all` in `localStorage` before the page loads); retake them when the look of the dashboard changes.
 
 | Picture          | Shows                                                                                                    |
 | ---------------- | -------------------------------------------------------------------------------------------------------- |

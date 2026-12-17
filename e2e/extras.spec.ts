@@ -1,26 +1,27 @@
 import { expect, test } from '@playwright/test';
 
-test('the optional panels are off until switched on in the footer, and the choice is kept', async ({
+test('the optional panels show until switched off in the footer, and the choice is kept', async ({
   page,
 }) => {
   await page.goto('/?p=13');
   const boss = page.getByRole('region', { name: 'Boss fights' });
   const sheet = page.getByRole('region', { name: 'Character sheet' });
-  await expect(page.getByRole('region', { name: 'Achievements' })).toBeVisible();
-  await expect(boss).toHaveCount(0);
-  await expect(sheet).toHaveCount(0);
-
-  const bossSwitch = page.getByRole('button', { name: 'Boss fights' });
-  const sheetSwitch = page.getByRole('button', { name: 'Character sheet' });
-  await expect(bossSwitch).toHaveAttribute('aria-pressed', 'false');
-  await bossSwitch.click();
-  await sheetSwitch.click();
   await expect(boss.getByText(/^\d+ of \d+ beaten$/)).toBeVisible();
   await expect(sheet.getByText('Striker', { exact: true })).toBeVisible();
   await expect(sheet.locator('.attribute')).toHaveCount(6);
 
-  await page.reload();
+  const bossSwitch = page.getByRole('button', { name: 'Boss fights' });
+  const sheetSwitch = page.getByRole('button', { name: 'Character sheet' });
   await expect(bossSwitch).toHaveAttribute('aria-pressed', 'true');
+  await bossSwitch.click();
+  await expect(boss).toHaveCount(0);
+  await expect(sheet).toBeVisible();
+
+  await page.reload();
+  await expect(bossSwitch).toHaveAttribute('aria-pressed', 'false');
+  await expect(sheet).toBeVisible();
+  await expect(boss).toHaveCount(0);
+  await bossSwitch.click();
   await expect(boss).toBeVisible();
   await sheetSwitch.click();
   await expect(sheet).toHaveCount(0);
@@ -30,7 +31,6 @@ test('a fallen boss says when and after how many attempts, and moves the chart',
   page,
 }) => {
   await page.goto('/?p=13');
-  await page.getByRole('button', { name: 'Boss fights' }).click();
   const boss = page.getByRole('region', { name: 'Boss fights' });
   await expect(boss.locator('.mark-locked')).toContainText('Not beaten:');
   const fallen = boss.getByRole('button', { name: /Diamond I\b.*Beaten: Fell on \d+ \w+ 2026/ });
@@ -45,8 +45,6 @@ test('a fallen boss says when and after how many attempts, and moves the chart',
 test('weekly quests list up to three goals for the week of the latest sync', async ({ page }) => {
   await page.goto('/');
   const quests = page.getByRole('region', { name: 'Weekly quests' });
-  await expect(quests).toHaveCount(0);
-  await page.getByRole('button', { name: 'Weekly quests' }).click();
   await expect(quests.getByText(/^\d of 3 done$/)).toBeVisible();
   await expect(quests.getByText(/^Week of \d+ \w+ 2026/)).toBeVisible();
   await expect(quests.locator('.mark')).toHaveCount(3);
@@ -59,8 +57,6 @@ test('weekly quests list up to three goals for the week of the latest sync', asy
 test('experience shows the level from lifetime wins and the season bars', async ({ page }) => {
   await page.goto('/');
   const panel = page.getByRole('region', { name: 'Experience' });
-  await expect(panel).toHaveCount(0);
-  await page.getByRole('button', { name: 'Experience' }).click();
   await expect(panel.getByText(/^Level \d+$/)).toBeVisible();
   await expect(panel.getByText(/^[\d,]+ lifetime wins · \d+ of \d+ to level \d+$/)).toBeVisible();
   await expect(panel.getByText(/matches towards the next 50$/)).toBeVisible();
@@ -70,8 +66,6 @@ test('experience shows the level from lifetime wins and the season bars', async 
 test('the player card describes the playlist in words and saves as a picture', async ({ page }) => {
   await page.goto('/?p=13');
   const panel = page.getByRole('region', { name: 'Player card' });
-  await expect(panel).toHaveCount(0);
-  await page.getByRole('button', { name: 'Player card' }).click();
   const card = panel.getByRole('img');
   await expect(card).toHaveAttribute(
     'aria-label',
