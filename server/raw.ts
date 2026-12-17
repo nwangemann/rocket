@@ -85,7 +85,7 @@ export function writeRaw(rawRoot: string, receivedAt: string, body: IngestPayloa
   const folder = createFolder(rawRoot, receivedAt);
   const write = (name: string, value: unknown) =>
     writeFileSync(join(rawRoot, folder, `${name}.json.gz`), gzipSync(JSON.stringify(value)));
-  const { profile, history, sessions, seasons } = body.payloads;
+  const { profile, history, sessions, seasons, distribution } = body.payloads;
   const historyFrom = history === undefined ? null : sameHistoryBefore(rawRoot, folder, history);
   const meta: RawMeta = {
     collectorVersion: body.collectorVersion,
@@ -98,6 +98,8 @@ export function writeRaw(rawRoot: string, receivedAt: string, body: IngestPayloa
   if (history !== undefined && historyFrom === null) write('history', history);
   if (sessions !== undefined) write('sessions', sessions);
   for (const [season, value] of Object.entries(seasons ?? {})) write(`season-${season}`, value);
+  for (const [playlist, value] of Object.entries(distribution ?? {}))
+    if (/^\d+$/.test(playlist)) write(`distribution-${playlist}`, value);
   return folder;
 }
 
@@ -106,9 +108,12 @@ export function readRaw(rawRoot: string, folder: string): IngestPayload {
   const dir = join(rawRoot, folder);
   const meta: RawMeta = readRawFile(dir, 'meta') ?? {};
   const seasons: Record<string, unknown> = {};
+  const distribution: Record<string, unknown> = {};
   for (const name of readdirSync(dir)) {
     const season = /^season-(\d+)\.json(\.gz)?$/.exec(name)?.[1];
     if (season) seasons[season] = readRawFile(dir, `season-${season}`);
+    const playlist = /^distribution-(\d+)\.json(\.gz)?$/.exec(name)?.[1];
+    if (playlist) distribution[playlist] = readRawFile(dir, `distribution-${playlist}`);
   }
   const history = readRawFile(
     meta.historyFrom === undefined ? dir : join(rawRoot, meta.historyFrom),
@@ -125,6 +130,7 @@ export function readRaw(rawRoot: string, folder: string): IngestPayload {
       history,
       sessions: readRawFile(dir, 'sessions'),
       seasons,
+      ...(Object.keys(distribution).length > 0 ? { distribution } : {}),
     },
   };
 }

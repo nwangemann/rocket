@@ -144,4 +144,29 @@ describe('generateDemo', () => {
     const keys = data.matchResults.map((m) => `${m.playlistId}:${m.seasonCount}`);
     expect(new Set(keys).size).toBe(keys.length);
   });
+
+  it('gives each ranked playlist a full distribution for the last 30 syncs', () => {
+    const last = data.syncs.slice(-30);
+    expect(data.syncs.slice(0, -30).every((s) => s.collectorVersion === 1)).toBe(true);
+    expect(last.every((s) => s.collectorVersion === 2)).toBe(true);
+    expect(new Set(data.distributions.map((d) => d.syncId))).toEqual(
+      new Set(last.map((s) => s.id)),
+    );
+    const latest = last.at(-1)?.id;
+    for (const playlistId of [10, 11, 13]) {
+      const rows = data.distributions.filter(
+        (d) => d.playlistId === playlistId && d.syncId === latest,
+      );
+      // Tiers 1 to 22 of the synthetic ladder, four divisions each, in ladder order.
+      expect(rows).toHaveLength(88);
+      expect(rows.map((r) => r.tierId * 4 + r.division)).toEqual(
+        Array.from({ length: 88 }, (_, i) => i + 4),
+      );
+      expect(rows.every((r) => Number.isInteger(r.players) && r.players > 0)).toBe(true);
+      // The player's own bucket has players in it.
+      const snap = data.snapshots.findLast((s) => s.playlistId === playlistId);
+      const own = rows.find((r) => r.tierId === snap?.tierId && r.division === snap?.divisionId);
+      expect(own?.players).toBeGreaterThan(100);
+    }
+  });
 });

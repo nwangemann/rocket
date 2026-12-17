@@ -6,9 +6,10 @@ export const DEMO_SEED = 20261216;
  * Stored in the demo database's `user_version`. Raise it whenever the generator or the seeded
  * tables change, so an existing demo database is seeded again on the next start.
  */
-export const DEMO_DATA_VERSION = 2;
+export const DEMO_DATA_VERSION = 3;
 
 const DEMO_TABLES = [
+  'distribution',
   'match_result',
   'snapshot',
   'lifetime',
@@ -110,6 +111,16 @@ export function seedDemo(db: Db, data: DemoData = generateDemo(DEMO_SEED)): void
         m.ratingAfter,
         m.playedAt,
         m.syncId,
+      );
+    for (const d of data.distributions)
+      run(
+        `INSERT INTO distribution (sync_id, playlist_id, tier_id, division, players)
+         VALUES (?, ?, ?, ?, ?)`,
+        d.syncId,
+        d.playlistId,
+        d.tierId,
+        d.division,
+        d.players,
       );
     for (const p of data.allTimePeaks)
       run(

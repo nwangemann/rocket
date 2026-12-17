@@ -16,6 +16,12 @@ describe('demo seed', () => {
     expect(ensureDemoData(db)).toBe(false);
     const matches = db.prepare('SELECT count(*) AS n FROM match_result').get() as { n: number };
     expect(matches.n).toBeGreaterThan(10);
+    const distributions = db
+      .prepare(
+        'SELECT count(DISTINCT sync_id) AS syncs, count(DISTINCT playlist_id) AS playlists FROM distribution',
+      )
+      .get();
+    expect({ ...(distributions as object) }).toEqual({ syncs: 30, playlists: 3 });
     const app = buildApp({
       db,
       config: readConfig({ ROCKET_DEMO: '1' }, '/x'),

@@ -67,6 +67,7 @@ describe('openDb', () => {
       '001_init.sql',
       '002_sync_health.sql',
       '003_match_result.sql',
+      '004_distribution.sql',
     ]);
     for (const table of [
       'sync',
@@ -76,6 +77,7 @@ describe('openDb', () => {
       'season_result',
       'all_time_peak',
       'match_result',
+      'distribution',
     ])
       expect(count(db, table)).toBe(0);
   });
@@ -260,6 +262,7 @@ describe('ingest', () => {
       'season_result',
       'all_time_peak',
       'match_result',
+      'distribution',
     ])
       expect(count(db, table)).toBe(0);
     expect(readdirSync(rawRoot)).toEqual([]);
@@ -645,6 +648,104 @@ describe('match results', () => {
     const rebuilt = openDb(':memory:');
     replayRaw(rebuilt, rawRoot, 'DemoPlayer', 'UTC');
     expect(matchRows(rebuilt)).toEqual(matchRows());
+    rebuilt.close();
+  });
+});
+
+/** A collector version 2 payload: the fixture distribution for 2v2, and 1v1 and 3v3 as given. */
+function withDistribution(others: Record<string, unknown> = {}): IngestPayload {
+  const p = payload();
+  p.collectorVersion = 2;
+  p.payloads.distribution = { '11': fixture('distribution.shape.json'), ...others };
+  return p;
+}
+
+function distributionRows(on: Db = db): unknown[] {
+  return on
+    .prepare(
+      `SELECT sync_id, playlist_id, tier_id, division, players FROM distribution
+       ORDER BY sync_id, playlist_id, tier_id, division`,
+    )
+    .all()
+    .map((row) => ({ ...(row as object) }));
+}
+
+describe('distributions', () => {
+  it('stores one row per tier and division of each playlist, under the sync', () => {
+    ingest(db, withDistribution(), 'bookmarklet', rawRoot, at(16));
+    const rows = distributionRows();
+    expect(rows).toHaveLength(85);
+    expect(rows[0]).toEqual({
+      sync_id: 1,
+      playlist_id: 11,
+      tier_id: 1,
+      division: 0,
+      players: 3718,
+    });
+    expect(rows.at(-1)).toMatchObject({ playlist_id: 11, tier_id: 22, division: 0 });
+  });
+
+  it("keeps each sync's distribution, also from an older file", () => {
+    ingest(db, withDistribution(), 'bookmarklet', rawRoot, at(17));
+    ingest(db, withDistribution(), 'bookmarklet', rawRoot, at(16));
+    const bySync = db
+      .prepare('SELECT sync_id, count(*) AS n FROM distribution GROUP BY sync_id ORDER BY sync_id')
+      .all()
+      .map((row) => ({ ...(row as object) }));
+    expect(bySync).toEqual([
+      { sync_id: 1, n: 85 },
+      { sync_id: 2, n: 85 },
+    ]);
+  });
+
+  it('records a failed request by playlist and goes on with the others', () => {
+    const p = withDistribution({ '10': { error: '403' }, '13': { error: '500' } });
+    ingest(db, p, 'bookmarklet', rawRoot, at(16));
+    expect(count(db, 'distribution')).toBe(85);
+    expect(db.prepare('SELECT failed FROM sync').get()).toEqual({
+      failed: JSON.stringify(['1v1 distribution', '3v3 distribution']),
+    });
+  });
+
+  it('ignores a key that is not a ranked playlist', () => {
+    const shape = fixture('distribution.shape.json');
+    ingest(
+      db,
+      withDistribution({ '0': shape, x: shape, '27': { error: '403' } }),
+      'bookmarklet',
+      rawRoot,
+      at(16),
+    );
+    expect(db.prepare('SELECT DISTINCT playlist_id FROM distribution').all()).toEqual([
+      { playlist_id: 11 },
+    ]);
+    expect(db.prepare('SELECT failed FROM sync').get()).toEqual({ failed: '[]' });
+  });
+
+  it('stores none for a version 1 sync and refuses an unreadable one', () => {
+    ingest(db, payload(), 'bookmarklet', rawRoot, at(16));
+    expect(count(db, 'distribution')).toBe(0);
+    const p = payload();
+    (p.payloads as Record<string, unknown>).distribution = [1, 2];
+    expect(() => ingest(db, p, 'bookmarklet', rawRoot, at(17))).toThrow(
+      'The distributions are not readable',
+    );
+  });
+
+  it('keeps the raw responses and gives the same rows when replayed', () => {
+    ingest(db, withDistribution({ '10': { error: '403' } }), 'bookmarklet', rawRoot, at(16));
+    ingest(db, payload(), 'bookmarklet', rawRoot, at(17));
+    const [first] = readdirSync(rawRoot).toSorted();
+    expect(readdirSync(join(rawRoot, first ?? ''))).toEqual(
+      expect.arrayContaining(['distribution-10.json.gz', 'distribution-11.json.gz']),
+    );
+    const rebuilt = openDb(':memory:');
+    replayRaw(rebuilt, rawRoot, 'DemoPlayer', 'UTC');
+    expect(distributionRows(rebuilt)).toEqual(distributionRows());
+    expect(rebuilt.prepare('SELECT failed FROM sync ORDER BY id').all()).toEqual([
+      { failed: JSON.stringify(['1v1 distribution']) },
+      { failed: '[]' },
+    ]);
     rebuilt.close();
   });
 });

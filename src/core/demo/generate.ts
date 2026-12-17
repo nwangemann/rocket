@@ -4,6 +4,7 @@
 import { addDays } from '../analytics/dates.ts';
 import type {
   AllTimePeakRow,
+  DistributionRow,
   HistoryPointRow,
   LifetimeRow,
   MatchResultRow,
@@ -29,6 +30,15 @@ const TREND_RISE = 280;
 const ACTIVE_SHARE = 0.6;
 const FIRST_PAST_SEASON = 27;
 const RANKED = [10, 11, 13] as const;
+/** The last syncs that carry a distribution per ranked playlist, as collector version 2 syncs. */
+const DISTRIBUTION_SYNCS = 30;
+/** The demo population of each ranked playlist at the first of those syncs, and the ladder index
+ * (tier × 4 + division) its curve peaks at, with the curve's spread in divisions. */
+const POPULATION: Record<number, { players: number; peak: number; spread: number }> = {
+  10: { players: 310_000, peak: 30, spread: 13 },
+  11: { players: 920_000, peak: 36, spread: 15 },
+  13: { players: 540_000, peak: 38, spread: 14 },
+};
 
 const MIN_RATING = 120;
 const MAX_RATING = 1450;
@@ -62,7 +72,10 @@ export type DemoData = {
   seasonResults: SeasonResultRow[];
   allTimePeaks: AllTimePeakRow[];
   matchResults: DemoMatch[];
+  distributions: DemoDistribution[];
 };
+
+export type DemoDistribution = DistributionRow & { playlistId: number; syncId: number };
 
 export type DemoMatch = MatchResultRow & { season: number; syncId: number };
 
@@ -128,6 +141,7 @@ export function generateDemo(seed: number): DemoData {
     seasonResults: [],
     allTimePeaks: [],
     matchResults: [],
+    distributions: [],
   };
 
   for (let day = 0; day < DEMO_DAYS; day += 1) {
@@ -284,7 +298,43 @@ export function generateDemo(seed: number): DemoData {
       season: peak.season,
     });
   }
+  data.distributions = demoDistributions(seed, data.syncs.slice(-DISTRIBUTION_SYNCS));
+  for (const sync of data.syncs.slice(-DISTRIBUTION_SYNCS)) sync.collectorVersion = 2;
   return data;
+}
+
+/**
+ * A distribution per ranked playlist for each of `syncs`: a bell curve over the synthetic
+ * ladder's tiers 1 to 22, four divisions each, that fills up a little with each sync. Drawn from
+ * its own generator, so the rest of the demo does not change with it.
+ */
+function demoDistributions(seed: number, syncs: readonly DemoSync[]): DemoDistribution[] {
+  const next = random(seed ^ 0x5eed);
+  const rows: DemoDistribution[] = [];
+  syncs.forEach((sync, i) => {
+    for (const playlistId of RANKED) {
+      const population = POPULATION[playlistId];
+      if (!population) continue;
+      const { players, peak, spread } = population;
+      const total = players * (1 + 0.004 * i);
+      const weights: number[] = [];
+      for (let index = 4; index < 23 * 4; index += 1)
+        weights.push(Math.exp(-((index - peak) ** 2) / (2 * spread ** 2)));
+      const sum = weights.reduce((a, b) => a + b, 0);
+      weights.forEach((weight, w) => {
+        const index = w + 4;
+        const noise = 1 + (next() - 0.5) * 0.02;
+        rows.push({
+          playlistId,
+          syncId: sync.id,
+          tierId: Math.floor(index / 4),
+          division: index % 4,
+          players: Math.max(1, Math.round(((total * weight) / sum) * noise)),
+        });
+      });
+    }
+  });
+  return rows;
 }
 
 /** The matches the sessions would still reach: see `MATCH_DAYS`. */

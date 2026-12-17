@@ -1,7 +1,13 @@
 import { addDays } from '../src/core/analytics/dates.ts';
 import { parseHistory, parseProfile, parseSeasonSegments } from '../src/core/tracker/parse.ts';
+import { MAIN_PLAYLIST_IDS } from '../src/core/tracker/constants.ts';
+import { parseDistribution } from '../src/core/tracker/distribution.ts';
 import { parseSessions } from '../src/core/tracker/sessions.ts';
-import type { MatchResultRow, SeasonResultRow } from '../src/core/tracker/types.ts';
+import type {
+  DistributionRow,
+  MatchResultRow,
+  SeasonResultRow,
+} from '../src/core/tracker/types.ts';
 import { transaction, type Db } from './db.ts';
 import { writeRaw } from './raw.ts';
 
@@ -17,6 +23,8 @@ export type IngestPayload = {
     history?: any;
     sessions?: any;
     seasons?: Record<string, any>;
+    /** Collector version 2: one response per ranked playlist, keyed by playlist id. */
+    distribution?: Record<string, any>;
   };
 };
 
@@ -73,6 +81,8 @@ function validate(body: unknown): IngestPayload {
     throw new IngestError(400, 'The profile is missing or failed');
   if (payloads.seasons !== undefined && !isRecord(payloads.seasons))
     throw new IngestError(400, 'The past seasons are not readable');
+  if (payloads.distribution !== undefined && !isRecord(payloads.distribution))
+    throw new IngestError(400, 'The distributions are not readable');
   return body as unknown as IngestPayload;
 }
 
@@ -119,6 +129,31 @@ function matchResults(
       return count === undefined || count === null || m.seasonCount <= count;
     })
     .map((m) => ({ ...m, season }));
+}
+
+/** How a failed distribution request is named in the sync's `failed` list. */
+const SHORT_NAMES: Readonly<Record<number, string>> = { 10: '1v1', 11: '2v2', 13: '3v3' };
+
+/**
+ * The distribution rows of each ranked playlist in the payload, and the names of the requests
+ * that failed. A key that is not a ranked playlist id is ignored.
+ */
+function distributions(payload: Record<string, unknown> | undefined): {
+  rows: (DistributionRow & { playlistId: number })[];
+  failed: string[];
+} {
+  const rows: (DistributionRow & { playlistId: number })[] = [];
+  const failed: string[] = [];
+  for (const [key, value] of Object.entries(payload ?? {})) {
+    const playlistId = /^\d+$/.test(key) ? Number(key) : null;
+    if (playlistId === null || !MAIN_PLAYLIST_IDS.includes(playlistId)) continue;
+    if (isFailure(value)) {
+      failed.push(`${SHORT_NAMES[playlistId]} distribution`);
+      continue;
+    }
+    for (const row of parseDistribution(value).rows) rows.push({ ...row, playlistId });
+  }
+  return { rows, failed };
 }
 
 const SEASON_RESULT_SQL = `
@@ -170,6 +205,8 @@ export function ingest(
   const failed: string[] = [];
   if (isFailure(payload.payloads.history)) failed.push('history');
   if (isFailure(payload.payloads.sessions)) failed.push('sessions');
+  const distribution = distributions(payload.payloads.distribution);
+  failed.push(...distribution.failed);
   const markers: number[] = [];
   for (const [key, value] of Object.entries(payload.payloads.seasons ?? {})) {
     const season = /^\d+$/.test(key) ? Number(key) : null;
@@ -296,6 +333,17 @@ export function ingest(
         m.ratingAfter,
         m.playedAt,
         id,
+      );
+
+    for (const d of distribution.rows)
+      run(
+        `INSERT INTO distribution (sync_id, playlist_id, tier_id, division, players)
+         VALUES (?, ?, ?, ?, ?)`,
+        id,
+        d.playlistId,
+        d.tierId,
+        d.division,
+        d.players,
       );
 
     if (older) return id;

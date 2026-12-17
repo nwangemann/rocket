@@ -80,3 +80,18 @@ export type ParsedSessions = {
   /** Matches left out: unknown playlist, no season count, or a repeated key. */
   skipped: number;
 };
+
+/** One tier and division of a playlist's population distribution, with its player count. */
+export type DistributionRow = {
+  tierId: number;
+  /** 0-based, as `divisionId` elsewhere. */
+  division: number;
+  players: number;
+};
+
+export type ParsedDistribution = {
+  /** In ladder order: by tier, then division. */
+  rows: DistributionRow[];
+  /** Entries left out: a tier, division or count that is not a whole number in range, or a repeat. */
+  skipped: number;
+};

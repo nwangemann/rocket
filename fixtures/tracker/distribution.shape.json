@@ -1,0 +1,458 @@
+{
+  "data": {
+    "playlist": "Ranked Doubles 2v2",
+    "season": 38,
+    "tiers": [
+      {
+        "tierId": 1,
+        "divisions": [
+          {
+            "division": 0,
+            "players": 3718
+          },
+          {
+            "division": 1,
+            "players": 4308
+          },
+          {
+            "division": 2,
+            "players": 4972
+          },
+          {
+            "division": 3,
+            "players": 5713
+          }
+        ]
+      },
+      {
+        "tierId": 2,
+        "divisions": [
+          {
+            "division": 0,
+            "players": 6536
+          },
+          {
+            "division": 1,
+            "players": 7446
+          },
+          {
+            "division": 2,
+            "players": 8446
+          },
+          {
+            "division": 3,
+            "players": 9539
+          }
+        ]
+      },
+      {
+        "tierId": 3,
+        "divisions": [
+          {
+            "division": 0,
+            "players": 10726
+          },
+          {
+            "division": 1,
+            "players": 12009
+          },
+          {
+            "division": 2,
+            "players": 13386
+          },
+          {
+            "division": 3,
+            "players": 14855
+          }
+        ]
+      },
+      {
+        "tierId": 4,
+        "divisions": [
+          {
+            "division": 0,
+            "players": 16413
+          },
+          {
+            "division": 1,
+            "players": 18055
+          },
+          {
+            "division": 2,
+            "players": 19773
+          },
+          {
+            "division": 3,
+            "players": 21560
+          }
+        ]
+      },
+      {
+        "tierId": 5,
+        "divisions": [
+          {
+            "division": 0,
+            "players": 23404
+          },
+          {
+            "division": 1,
+            "players": 25294
+          },
+          {
+            "division": 2,
+            "players": 27215
+          },
+          {
+            "division": 3,
+            "players": 29153
+          }
+        ]
+      },
+      {
+        "tierId": 6,
+        "divisions": [
+          {
+            "division": 0,
+            "players": 31091
+          },
+          {
+            "division": 1,
+            "players": 33012
+          },
+          {
+            "division": 2,
+            "players": 34895
+          },
+          {
+            "division": 3,
+            "players": 36723
+          }
+        ]
+      },
+      {
+        "tierId": 7,
+        "divisions": [
+          {
+            "division": 0,
+            "players": 38475
+          },
+          {
+            "division": 1,
+            "players": 40133
+          },
+          {
+            "division": 2,
+            "players": 41677
+          },
+          {
+            "division": 3,
+            "players": 43088
+          }
+        ]
+      },
+      {
+        "tierId": 8,
+        "divisions": [
+          {
+            "division": 0,
+            "players": 44350
+          },
+          {
+            "division": 1,
+            "players": 45446
+          },
+          {
+            "division": 2,
+            "players": 46363
+          },
+          {
+            "division": 3,
+            "players": 47090
+          }
+        ]
+      },
+      {
+        "tierId": 9,
+        "divisions": [
+          {
+            "division": 0,
+            "players": 47615
+          },
+          {
+            "division": 1,
+            "players": 47933
+          },
+          {
+            "division": 2,
+            "players": 48040
+          },
+          {
+            "division": 3,
+            "players": 47933
+          }
+        ]
+      },
+      {
+        "tierId": 10,
+        "divisions": [
+          {
+            "division": 0,
+            "players": 47615
+          },
+          {
+            "division": 1,
+            "players": 47090
+          },
+          {
+            "division": 2,
+            "players": 46363
+          },
+          {
+            "division": 3,
+            "players": 45446
+          }
+        ]
+      },
+      {
+        "tierId": 11,
+        "divisions": [
+          {
+            "division": 0,
+            "players": 44350
+          },
+          {
+            "division": 1,
+            "players": 43088
+          },
+          {
+            "division": 2,
+            "players": 41677
+          },
+          {
+            "division": 3,
+            "players": 40133
+          }
+        ]
+      },
+      {
+        "tierId": 12,
+        "divisions": [
+          {
+            "division": 0,
+            "players": 38475
+          },
+          {
+            "division": 1,
+            "players": 36723
+          },
+          {
+            "division": 2,
+            "players": 34895
+          },
+          {
+            "division": 3,
+            "players": 33012
+          }
+        ]
+      },
+      {
+        "tierId": 13,
+        "divisions": [
+          {
+            "division": 0,
+            "players": 31091
+          },
+          {
+            "division": 1,
+            "players": 29153
+          },
+          {
+            "division": 2,
+            "players": 27215
+          },
+          {
+            "division": 3,
+            "players": 25294
+          }
+        ]
+      },
+      {
+        "tierId": 14,
+        "divisions": [
+          {
+            "division": 0,
+            "players": 23404
+          },
+          {
+            "division": 1,
+            "players": 21560
+          },
+          {
+            "division": 2,
+            "players": 19773
+          },
+          {
+            "division": 3,
+            "players": 18055
+          }
+        ]
+      },
+      {
+        "tierId": 15,
+        "divisions": [
+          {
+            "division": 0,
+            "players": 16413
+          },
+          {
+            "division": 1,
+            "players": 14855
+          },
+          {
+            "division": 2,
+            "players": 13386
+          },
+          {
+            "division": 3,
+            "players": 12009
+          }
+        ]
+      },
+      {
+        "tierId": 16,
+        "divisions": [
+          {
+            "division": 0,
+            "players": 10726
+          },
+          {
+            "division": 1,
+            "players": 9539
+          },
+          {
+            "division": 2,
+            "players": 8446
+          },
+          {
+            "division": 3,
+            "players": 7446
+          }
+        ]
+      },
+      {
+        "tierId": 17,
+        "divisions": [
+          {
+            "division": 0,
+            "players": 6536
+          },
+          {
+            "division": 1,
+            "players": 5713
+          },
+          {
+            "division": 2,
+            "players": 4972
+          },
+          {
+            "division": 3,
+            "players": 4308
+          }
+        ]
+      },
+      {
+        "tierId": 18,
+        "divisions": [
+          {
+            "division": 0,
+            "players": 3718
+          },
+          {
+            "division": 1,
+            "players": 3195
+          },
+          {
+            "division": 2,
+            "players": 2734
+          },
+          {
+            "division": 3,
+            "players": 2331
+          }
+        ]
+      },
+      {
+        "tierId": 19,
+        "divisions": [
+          {
+            "division": 0,
+            "players": 1979
+          },
+          {
+            "division": 1,
+            "players": 1674
+          },
+          {
+            "division": 2,
+            "players": 1411
+          },
+          {
+            "division": 3,
+            "players": 1185
+          }
+        ]
+      },
+      {
+        "tierId": 20,
+        "divisions": [
+          {
+            "division": 0,
+            "players": 992
+          },
+          {
+            "division": 1,
+            "players": 828
+          },
+          {
+            "division": 2,
+            "players": 690
+          },
+          {
+            "division": 3,
+            "players": 573
+          }
+        ]
+      },
+      {
+        "tierId": 21,
+        "divisions": [
+          {
+            "division": 0,
+            "players": 476
+          },
+          {
+            "division": 1,
+            "players": 394
+          },
+          {
+            "division": 2,
+            "players": 327
+          },
+          {
+            "division": 3,
+            "players": 271
+          }
+        ]
+      },
+      {
+        "tierId": 22,
+        "divisions": [
+          {
+            "division": 0,
+            "players": 226
+          }
+        ]
+      }
+    ]
+  }
+}
