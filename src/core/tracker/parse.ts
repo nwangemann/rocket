@@ -13,22 +13,22 @@ import type {
 
 type Rec = Record<string, unknown>;
 
-function asRecord(value: unknown): Rec | null {
+export function asRecord(value: unknown): Rec | null {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     ? (value as Rec)
     : null;
 }
 
-function asNumber(value: unknown): number | null {
+export function asNumber(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
-function asString(value: unknown): string | null {
+export function asString(value: unknown): string | null {
   return typeof value === 'string' ? value : null;
 }
 
 /** Every response wraps its content in `data`; read `json.data ?? json`. */
-function unwrap(json: unknown): unknown {
+export function unwrap(json: unknown): unknown {
   return asRecord(json)?.data ?? json;
 }
 

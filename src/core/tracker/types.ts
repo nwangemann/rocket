@@ -63,3 +63,20 @@ export type ParsedProfile = {
   /** The current season's playlist segments, as season results. */
   seasonResults: SeasonResultRow[];
 };
+
+/** One match from the `sessions` response. The season is not in the payload; ingest adds it. */
+export type MatchResultRow = {
+  playlistId: number;
+  /** The playlist's season match count after this match. */
+  seasonCount: number;
+  result: 'win' | 'loss' | null;
+  ratingAfter: number | null;
+  /** ISO time the match was collected, or null. */
+  playedAt: string | null;
+};
+
+export type ParsedSessions = {
+  matches: MatchResultRow[];
+  /** Matches left out: unknown playlist, no season count, or a repeated key. */
+  skipped: number;
+};

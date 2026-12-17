@@ -16,6 +16,7 @@ One package: a Vite and React page, and a small Node server that stores data in 
 - `src/core/tracker/constants.ts`: playlist, tier and division names, and `seasonLabel`.
 - `src/core/tracker/types.ts`: the row types, one per database table.
 - `src/core/tracker/parse.ts`: `parseProfile`, `parseHistory` and `parseSeasonSegments`, from unknown JSON to typed rows.
+- `src/core/tracker/sessions.ts`: `parseSessions`, the recent match results from the `sessions` response (playlist by name, win or loss, season match count, rating after).
 - `src/core/analytics/`: pure functions over a daily series (`DailyPoint[]`, in `types.ts`), one file each. Dates are `YYYY-MM-DD` strings with UTC arithmetic only (`dates.ts`).
   - `periodDelta(points, days | 'all', asOf)`: change over a period, with a `partial` flag when the series starts too late.
   - `candles(points, 'week' | 'month')`: ISO-week or calendar-month candles with active-day counts.
