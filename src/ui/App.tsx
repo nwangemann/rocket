@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, importPayload, startSync } from '../api.ts';
 import { Banner } from './Banner.tsx';
-import { Dashboard } from './Dashboard.tsx';
+import { Dashboard, type ReportRequest } from './Dashboard.tsx';
 import { Footer } from './Footer.tsx';
 import { Header } from './Header.tsx';
 import { NotConfigured, SetupPanel } from './SetupPanel.tsx';
@@ -18,6 +18,12 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [setupToggled, setSetupToggled] = useState(false);
+  const [reportRequest, setReportRequest] = useState<ReportRequest | null>(null);
+  const openReport = useCallback(
+    (syncId: number, opener: HTMLElement) =>
+      setReportRequest((prev) => ({ syncId, opener, n: (prev?.n ?? 0) + 1 })),
+    [],
+  );
   const prompted = useRef(false);
 
   const sync = useCallback(async () => {
@@ -91,8 +97,16 @@ export function App() {
       />
       <main>
         {banner ? <Banner banner={banner} /> : null}
-        {setupOpen ? <SetupPanel onImport={importFile} syncKey={String(status.revision)} /> : null}
-        {status.lastSync ? <Dashboard syncKey={String(status.revision)} /> : null}
+        {setupOpen ? (
+          <SetupPanel
+            onImport={importFile}
+            syncKey={String(status.revision)}
+            onReport={openReport}
+          />
+        ) : null}
+        {status.lastSync ? (
+          <Dashboard syncKey={String(status.revision)} reportRequest={reportRequest} />
+        ) : null}
       </main>
       <Footer />
     </>

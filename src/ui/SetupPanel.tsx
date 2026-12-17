@@ -25,9 +25,11 @@ type Props = {
   onImport: (text: string) => Promise<string>;
   /** Changes when a new sync lands. */
   syncKey: string;
+  /** Opens the session report of a sync; the button is where focus returns. */
+  onReport: (syncId: number, opener: HTMLElement) => void;
 };
 
-export function SetupPanel({ onImport, syncKey }: Props) {
+export function SetupPanel({ onImport, syncKey, onReport }: Props) {
   const inputId = useId();
   const [message, setMessage] = useState<string | null>(null);
 
@@ -63,7 +65,7 @@ export function SetupPanel({ onImport, syncKey }: Props) {
         <input id={inputId} type="file" accept=".json,application/json" onChange={chosen} />
       </p>
       {message ? <p role="status">{message}</p> : null}
-      <SyncHistory syncKey={syncKey} />
+      <SyncHistory syncKey={syncKey} onReport={onReport} />
     </Panel>
   );
 }

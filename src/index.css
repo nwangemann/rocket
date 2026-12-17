@@ -2220,3 +2220,83 @@ kbd {
   color: var(--text-dim);
   pointer-events: none;
 }
+
+/* Session report: a card above the ticker. */
+.report-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.report-head h2 {
+  margin: 0;
+}
+
+.report-head h2:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 4px;
+}
+
+.report-when,
+.report-empty {
+  margin: 0.25rem 0 0.75rem;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+}
+
+.report-empty {
+  margin-bottom: 0;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.report-playlists,
+.report-lifetime {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.report-playlists li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 1.25rem;
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+.report-name {
+  min-width: 12rem;
+  font-weight: 600;
+}
+
+.report-change {
+  min-width: 3.5rem;
+  font-weight: 600;
+}
+
+.report-change.tone-up,
+.report-streak.tone-up {
+  color: var(--up);
+}
+
+.report-change.tone-down,
+.report-streak.tone-down {
+  color: var(--down);
+}
+
+.report-source {
+  color: var(--text-dim);
+}
+
+.report-lifetime {
+  margin-top: 0.75rem;
+  color: var(--text-dim);
+}
+
+.report-lifetime li + li {
+  margin-top: 0.2rem;
+}

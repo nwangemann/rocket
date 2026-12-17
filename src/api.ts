@@ -1,5 +1,6 @@
 // Typed fetch helpers for the local API.
 
+import type { SessionReport } from './core/analytics/sessionReport.ts';
 import type { DashboardData, Status, SyncRecord } from './core/api/types.ts';
 
 export class ApiError extends Error {
@@ -34,6 +35,10 @@ export const getStatus = () => request<Status>('/status');
 export const getSyncs = () => request<SyncRecord[]>('/syncs');
 
 export const getDashboard = () => request<DashboardData>('/dashboard');
+
+/** The session report of a past sync; null for the first sync or a failed one. */
+export const getReport = (syncId: number) =>
+  request<SessionReport | null>(`/report?sync=${syncId}`);
 
 export const startSync = () => request<{ url: string }>('/sync/start', { method: 'POST' });
 

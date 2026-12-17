@@ -28,7 +28,7 @@ const number = new Intl.NumberFormat('en-US');
 const countText = (value: number | null) => (value === null ? NONE : number.format(value));
 
 /** `2026-12-16 19:05` on the wall clock of a time zone (default: this machine's). */
-function timeText(iso: string, timeZone?: string): string {
+export function timeText(iso: string, timeZone?: string): string {
   const parts = new Intl.DateTimeFormat('en-CA', {
     ...(timeZone ? { timeZone } : {}),
     year: 'numeric',

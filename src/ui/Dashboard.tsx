@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { getDashboard } from '../api.ts';
+import { getDashboard, getReport } from '../api.ts';
+import type { SessionReport as Report } from '../core/analytics/sessionReport.ts';
 import type { DailyPoint } from '../core/analytics/types.ts';
 import type { LifetimeDay, SeasonMarker } from '../core/api/types.ts';
 import { playlistName } from '../core/tracker/constants.ts';
@@ -28,6 +29,8 @@ import { careerArc, currentSeason } from './careerLogic.ts';
 import { lifetimeTiles, seasonRows } from './seasonsLogic.ts';
 import { buildTiles, type Tile } from './tilesLogic.ts';
 import { useLoad } from './useLoad.ts';
+import { SessionReport } from './SessionReport.tsx';
+import { DISMISSED_KEY, showLatest } from './reportLogic.ts';
 
 /** The hero and the six tiles beside it. */
 function Overview({ tiles }: { tiles: readonly Tile[] }) {
@@ -82,12 +85,32 @@ const NO_MARKERS: readonly SeasonMarker[] = [];
 const NO_RESULTS: SeriesResults = { results: [], step: null };
 const PANEL_ID = 'playlist-panel';
 
+/** A past sync's report asked for from the sync list; `n` tells two asks for one sync apart. */
+export type ReportRequest = { syncId: number; opener: HTMLElement; n: number };
+
+function readDismissed(): string | null {
+  try {
+    return window.localStorage.getItem(DISMISSED_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function storeDismissed(syncId: number): void {
+  try {
+    window.localStorage.setItem(DISMISSED_KEY, String(syncId));
+  } catch {
+    // Without storage the card shows again on the next load.
+  }
+}
+
 type Props = {
   /** Changes when a new sync lands, so the data is read again. */
   syncKey: string;
+  reportRequest?: ReportRequest | null;
 };
 
-export function Dashboard({ syncKey }: Props) {
+export function Dashboard({ syncKey, reportRequest = null }: Props) {
   const [playlistId, setPlaylistId] = useState(() => playlistFromSearch(window.location.search));
 
   const [goTo, setGoTo] = useState<{ date: string; n: number } | null>(null);
@@ -97,6 +120,21 @@ export function Dashboard({ syncKey }: Props) {
   const [seasonTable, setSeasonTable] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [day, setDay] = useState<{ date: string; opener: Opener | null } | null>(null);
+  const [dismissed, setDismissed] = useState(readDismissed);
+  const [past, setPast] = useState<{ report: Report | null; request: ReportRequest } | null>(null);
+
+  // A past report opens when the sync list asks for it.
+  useEffect(() => {
+    if (!reportRequest) return;
+    let live = true;
+    const show = (report: Report | null) => {
+      if (live) setPast({ report, request: reportRequest });
+    };
+    getReport(reportRequest.syncId).then(show, () => show(null));
+    return () => {
+      live = false;
+    };
+  }, [reportRequest]);
 
   const select = useCallback((id: number) => {
     const apply = () => {
@@ -158,8 +196,29 @@ export function Dashboard({ syncKey }: Props) {
   );
   const more = morePlaylists(named.map((s) => s.id));
 
+  const latest = data?.report ?? null;
+  const card = past ?? (showLatest(latest, dismissed) ? { report: latest, request: null } : null);
+  const closeReport = () => {
+    // Closing the latest report, also when opened from the list, keeps it closed until a new one.
+    const id = card?.report?.syncId;
+    if (latest && id === latest.syncId) {
+      storeDismissed(id);
+      setDismissed(String(id));
+    }
+    setPast(null);
+    card?.request?.opener.focus();
+  };
+
   return (
     <>
+      {card ? (
+        <SessionReport
+          key={card.request ? `past-${card.request.n}` : 'latest'}
+          report={card.report}
+          takeFocus={card.request !== null}
+          onClose={closeReport}
+        />
+      ) : null}
       <Ticker items={tickerItems(tickerSeries)} selected={playlistId} onSelect={select} />
       <PlaylistTabs
         selected={playlistId}

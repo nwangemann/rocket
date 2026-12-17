@@ -1,9 +1,17 @@
 import { getSyncs } from '../api.ts';
+import { Button } from './theme/Button.tsx';
 import { syncRows } from './syncLogic.ts';
 import { useLoad } from './useLoad.ts';
 
-/** The newest syncs and what each brought. `syncKey` changes when one lands. */
-export function SyncHistory({ syncKey }: { syncKey: string }) {
+type Props = {
+  /** Changes when a sync lands. */
+  syncKey: string;
+  /** Opens the session report of a sync; the button is where focus returns. */
+  onReport: (syncId: number, opener: HTMLElement) => void;
+};
+
+/** The newest syncs and what each brought, each with a button for its session report. */
+export function SyncHistory({ syncKey, onReport }: Props) {
   const syncs = useLoad(syncKey, getSyncs);
   return (
     <section aria-labelledby="sync-history">
@@ -29,6 +37,9 @@ export function SyncHistory({ syncKey }: { syncKey: string }) {
                   Past seasons
                 </th>
                 <th scope="col">Result</th>
+                <th scope="col">
+                  <span className="sr-only">Report</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -44,6 +55,14 @@ export function SyncHistory({ syncKey }: { syncKey: string }) {
                   <td className="num">{row.history}</td>
                   <td className="num">{row.seasons}</td>
                   <td className={row.warned ? 'marked' : undefined}>{row.notes}</td>
+                  <td>
+                    <Button
+                      aria-label={`Report for the sync of ${row.received}`}
+                      onClick={(event) => onReport(row.id, event.currentTarget)}
+                    >
+                      Report
+                    </Button>
+                  </td>
                 </tr>
               ))}
             </tbody>
