@@ -2,6 +2,15 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "rocket-app",
+      "runtimeExecutable": "/bin/zsh",
+      "runtimeArgs": [
+        "-c",
+        "export PATH=$HOME/.local/node/bin:$PATH && ROCKET_OPEN=0 ROCKET_API_PORT=3100 npm start"
+      ],
+      "port": 3100
+    },
+    {
       "name": "rocket-web",
       "runtimeExecutable": "/bin/zsh",
       "runtimeArgs": [

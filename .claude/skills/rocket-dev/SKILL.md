@@ -13,13 +13,13 @@ Load the `web-stack` skill first (a user-level skill, kept outside this reposito
 
 - `npm run check`: types, lint, formatting, unit tests and docs. Required before finishing.
 - `npm run test:e2e`: builds, serves the demo on port 4190 and runs the Playwright browser tests. Stop `rocket-build` first: it uses the same port.
-- `ROCKET_OPEN=0 npm start`: the real app on port 3100, with the real data. A request to run, start or open rocket means this, never the demo. Start it in a terminal tab, then open `http://127.0.0.1:3100` in the preview. Without `ROCKET_OPEN=0` a start opens the default browser.
+- `ROCKET_OPEN=0 npm start`: the real app on port 3100, with the real data. A request to run, start or open rocket means this, never the demo. Start it with the `rocket-app` preview entry. Without `ROCKET_OPEN=0` a start opens the default browser.
 - `ROCKET_OPEN=0 ROCKET_API_PORT=4190 npm run demo`: the built app with demo data, in one process. Demo data exists to keep the account out of public material (screenshots, a shared demo) and to feed the tests; it is not the default way to run the app.
 - `npx prettier --write <files>`: fixes formatting failures.
 
 ## Ports
 
-The app (page and API) 3100, build preview and Playwright 4190, Vite dev 5180 with its demo API on 3190. The repo's `.claude/launch.json` defines `rocket-web` (Vite, hot reload) and `rocket-build` (the built app); both run demo data, and neither is the answer to "run rocket".
+The app (page and API) 3100, build preview and Playwright 4190, Vite dev 5180 with its demo API on 3190. The repo's `.claude/launch.json` defines `rocket-app` (the real app with the real data, the answer to "run rocket"), and `rocket-web` (Vite, hot reload) and `rocket-build` (the built app), which both run demo data.
 
 ## Rules that bite
 
