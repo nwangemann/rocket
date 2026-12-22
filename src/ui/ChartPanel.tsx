@@ -1,9 +1,8 @@
 import type { IChartApi } from 'lightweight-charts';
 import { rankEvents } from '../core/analytics/rankEvents.ts';
-import { tierFloors } from '../core/analytics/tierFloors.ts';
 import { timeAtRating } from '../core/analytics/timeAtRating.ts';
 import { useCallback, useMemo, useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { DailyPoint } from '../core/analytics/types.ts';
+import type { DailyPoint, Standing } from '../core/analytics/types.ts';
 import type { DayResult, SeasonMarker } from '../core/api/types.ts';
 import {
   DEFAULT_RANGE,
@@ -37,6 +36,8 @@ type Props = {
   playlistName: string;
   points: readonly DailyPoint[];
   seasonMarkers: readonly SeasonMarker[];
+  /** The latest rank and its points to the next division, for the current season's floors. */
+  standing: Standing | null;
   /** Wins and losses per sync point, for the win rate. */
   results: readonly DayResult[];
   /** The main playlists, for compare mode. */
@@ -62,6 +63,7 @@ export function ChartPanel({
   playlistName,
   points,
   seasonMarkers,
+  standing,
   results,
   compareSeries,
   goTo,
@@ -88,11 +90,7 @@ export function ChartPanel({
   const [hover, setHover] = useState<Hover | null>(null);
   // The days the main chart shows, followed as it moves, for the time at rating.
   const [daysShown, setDaysShown] = useState<ShownDays | null>(null);
-  const floors = useMemo(() => tierFloors(points), [points]);
-  const time = useMemo(
-    () => timeAtRating(pointsShown(points, daysShown), floors),
-    [points, daysShown, floors],
-  );
+  const time = useMemo(() => timeAtRating(pointsShown(points, daysShown)), [points, daysShown]);
   const overlayed = useMemo(() => comparable(compareSeries), [compareSeries]);
   const canCompare = overlayed.length >= 2;
   const comparing = compare && canCompare;
@@ -272,6 +270,7 @@ export function ChartPanel({
             playlistName={playlistName}
             points={points}
             seasonMarkers={seasonMarkers}
+            standing={standing}
             range={range}
             mode={mode}
             axis={mainAxis}

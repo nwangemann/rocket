@@ -11,7 +11,7 @@ import { rankEvents } from './rankEvents.ts';
 import { records } from './records.ts';
 import { relative } from './relative.ts';
 import { sma } from './sma.ts';
-import { tierFloors } from './tierFloors.ts';
+import { currentFloors, seasonFloors } from './seasonFloors.ts';
 import { tierProgress } from './tierProgress.ts';
 
 describe('dates', () => {
@@ -228,22 +228,8 @@ describe('drawdown (worked example)', () => {
   });
 });
 
-describe('tierFloors (worked example)', () => {
-  it('gives the lowest rating seen in each tier, ascending by tier', () => {
-    expect(tierFloors(WORKED)).toEqual([
-      { tierId: 14, rating: 991 },
-      { tierId: 15, rating: 1000 },
-    ]);
-  });
-
-  it('skips points with no tier and handles an empty series', () => {
-    expect(tierFloors(series([['2026-01-05', 1000]]))).toEqual([]);
-    expect(tierFloors([])).toEqual([]);
-  });
-});
-
 describe('tierProgress (worked example floors: tier 14 at 991, tier 15 at 1000)', () => {
-  const floors = tierFloors(WORKED);
+  const floors = currentFloors(seasonFloors(WORKED, []));
 
   it('is the share of the way from this tier floor to the next', () => {
     expect(tierProgress(991, 14, floors)).toBe(0);

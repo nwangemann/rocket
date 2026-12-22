@@ -71,7 +71,8 @@ Pure functions over a daily series (`DailyPoint[]`). Dates are `YYYY-MM-DD` stri
 | `sma.ts`, `ema.ts`                          | Moving averages, aligned with the points.                                                                                                                  |
 | `bollinger.ts`                              | Bollinger bands over `n` points and `k` standard deviations.                                                                                               |
 | `drawdown.ts`                               | Per-point distance below the running peak, and a summary.                                                                                                  |
-| `tierFloors.ts`                             | The lowest rating seen in each tier: the estimated floor.                                                                                                  |
+| `seasonStarts.ts`                           | The day each season began, read from the history against the season results, with the first sync of a season as the fallback.                              |
+| `seasonFloors.ts`                           | The estimated tier floors of each season, and of the current one (see Tier floors below).                                                                  |
 | `tierProgress.ts`                           | 0 to 1 between this tier's floor and the next tier's, or null when either is unknown.                                                                      |
 | `dailyChanges.ts`                           | `{ date, change, gapDays }` for every point after the first.                                                                                               |
 | `dailyMatches.ts`                           | Matches since the previous sync point, per sync point.                                                                                                     |
@@ -126,10 +127,17 @@ The modules with rules a reader needs:
 - The change runs from the first point on or after the season's marker to the last point before the next marker; it is null under two points or without a marker.
 - `allocationSeasons` lists the seasons with ranked matches, newest first.
 
+**Tier floors (`seasonStarts.ts`, `seasonFloors.ts`).**
+
+- Rank thresholds are set again each season, so floors are worked out season by season ([ADR 5](adr/0005-floors-per-season.md)).
+- `seasonStarts`: a season's last day is the latest day of the history on which the most playlists stood exactly at their season result (rating, tier and division), when that is at least two and more than half of them. The next season begins with the following day of the history. The first local date a sync reported a season is used when it is earlier, or when the history cannot tell.
+- `seasonFloors`: within a season a tier's floor is the lowest rating seen in it, raised above every rating held in a lower tier that season, so a rating that is still ranked below a tier never reads as past its floor. A tier not seen in a season keeps the floor of the season before while that still fits between its neighbours.
+- The latest snapshot corrects the current season: the next tier begins no lower than the rating plus the points to the next division, and exactly there from the top division.
+
 **Time at rating (`timeAtRating.ts`).**
 
 - Every calendar day from the first point to the last counts at the rating of the latest point at or before it. Across a gap of more than 14 days only the point's own day counts.
-- Days are grouped by 10-point band and by tier (the highest tier whose estimated floor is at or below the rating; a rating below every floor is left out of the tiers).
+- Days are grouped by 10-point band and by tier (the tier the day's point was ranked in; a point with no rank is left out of the tiers).
 - Tier shares are whole percentages that add up to 100, largest first. `enough` is false below 14 counted days.
 
 **Playstyle (`playstyle.ts`).**
@@ -187,12 +195,13 @@ All routes are under `/api`.
 
 SQLite through `node:sqlite` ([ADR 2](adr/0002-sqlite.md)). `server/db.ts` has `openDb(path)`, which opens a file or `:memory:`, turns on foreign keys and applies pending migrations, and `transaction(db, work)`.
 
-| Migration              | Adds                                                                                                                                                   |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `001_init.sql`         | `sync` (one row per sync), `snapshot` (per playlist per sync), `lifetime` (per sync), `history_point`, `season_result` and `all_time_peak`.            |
-| `002_sync_health.sql`  | What each sync brought: playlists, rated playlists, history points, past seasons, whether lifetime totals came back, and the names of failed requests. |
-| `003_match_result.sql` | `match_result`: one row per recent match, keyed by playlist, season and the season match count after it, with its result and the rating after.         |
-| `004_distribution.sql` | `distribution`: one row per sync, ranked playlist, tier and division, with the number of players there.                                                |
+| Migration               | Adds                                                                                                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `001_init.sql`          | `sync` (one row per sync), `snapshot` (per playlist per sync), `lifetime` (per sync), `history_point`, `season_result` and `all_time_peak`.            |
+| `002_sync_health.sql`   | What each sync brought: playlists, rated playlists, history points, past seasons, whether lifetime totals came back, and the names of failed requests. |
+| `003_match_result.sql`  | `match_result`: one row per recent match, keyed by playlist, season and the season match count after it, with its result and the rating after.         |
+| `004_distribution.sql`  | `distribution`: one row per sync, ranked playlist, tier and division, with the number of players there.                                                |
+| `005_next_division.sql` | `snapshot.to_next_division`: the points still to win for the next division, null when the profile gave none.                                           |
 
 - `history_point` and `season_result` are upserted; `all_time_peak` is replaced each sync. The first sync that sees a match keeps its `match_result` row.
 - Times are ISO 8601 UTC text and dates are `YYYY-MM-DD`.
@@ -214,13 +223,13 @@ SQLite through `node:sqlite` ([ADR 2](adr/0002-sqlite.md)). `server/db.ts` has `
 
 ### Building `/dashboard`
 
-| File                   | Responsibility                                                                                                                |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `server/series.ts`     | `dailySeries`: Tracker's history points with the last sync of each local date laid over them. `seasonMarkers`: season starts. |
-| `server/results.ts`    | `withResults` adds wins, losses and the step to each series; `cleanIntervals` feeds the playstyle profile.                    |
-| `server/population.ts` | `populations`: the population of 1v1, 2v2 and 3v3, each that has a distribution.                                              |
-| `server/report.ts`     | `reportFor`: the session report of a sync.                                                                                    |
-| `server/overview.ts`   | The playlists, lifetime totals, season results and sync records.                                                              |
+| File                   | Responsibility                                                                                                                                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server/series.ts`     | `dailySeries`: Tracker's history points with the last sync of each local date laid over them. `seasonMarkers`: season starts, from `seasonStarts` over the season results, the history and the first sync of each season. |
+| `server/results.ts`    | `withResults` adds wins, losses and the step to each series; `cleanIntervals` feeds the playstyle profile.                                                                                                                |
+| `server/population.ts` | `populations`: the population of 1v1, 2v2 and 3v3, each that has a distribution.                                                                                                                                          |
+| `server/report.ts`     | `reportFor`: the session report of a sync.                                                                                                                                                                                |
+| `server/overview.ts`   | The playlists, lifetime totals, season results and sync records.                                                                                                                                                          |
 
 - **Series.** Where a sync and a history point share a date, the sync point wins. Null ratings are left out. A season's marker is the first local date it was seen in a sync.
 - **Results.** Each pair of consecutive sync points is an interval, with its matches, rating change, season counts and season. With the stored `match_result` rows, `resultsFor` resolves every interval. Each series carries `results` (one per sync point with known matches) and `step` (null without an interval).
@@ -388,8 +397,8 @@ The hero shows the latest results of the playlist as a row of W and L pips, olde
 
 - **Modes.** Line, weekly candles or monthly candles. The line is an area series with a soft blue gradient and a blurred copy of the line behind it. Candles are blue for up and orange for down, with a histogram of active days in the bottom fifth of the pane.
 - **Overlays.** 7 and 30 point moving averages, 20-point Bollinger bands (two standard deviations), tier floors and season markers work in every mode. In the candle modes an average or a band takes its last value inside each candle.
-- **Tier floors.** Dashed price lines in the tier family colour with the tier name written on the line, so the price axis keeps only its own ticks. A name moves left of any rank marker in its way.
-- **Season markers.** An arrow and the season name on the first point on or after the date the season was first seen.
+- **Tier floors.** Dashed lines in the tier family colour, each drawn over the season it holds for, so a floor steps where a season begins. The tier names of the season at the right edge are written on their lines, so the price axis keeps only its own ticks. A name moves left of any rank marker in its way.
+- **Season markers.** An arrow and the season name on the first point on or after the day the season began.
 - **Event markers** (the Events toggle, on by default). A blue triangle for a rank up, an orange one for a rank down, a yellow diamond for a new all-time high. Only changes of tier are drawn; the tooltip and the day drawer still list division moves. Markers are thinned so a busy stretch stays readable, appear once per candle and kind, and give way to a season marker close by.
 - **Rank journey ribbon.** A thin band along the bottom of the plot, coloured by tier family over time.
 - **Time at rating.** `ChartPanel` runs `timeAtRating` over the points in view and the chart draws one faint bar per 10-point band from the right edge of the plot. `TierShare` is a thin stacked bar under the navigator with the shares as text. Under 14 counted days neither is drawn and the toggle says "Needs 14 days".

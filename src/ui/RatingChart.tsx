@@ -15,15 +15,16 @@ import {
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 import type { RankEvent } from '../core/analytics/types.ts';
 import { tierName } from '../core/tracker/constants.ts';
-import { tierFloors } from '../core/analytics/tierFloors.ts';
+import { seasonFloors } from '../core/analytics/seasonFloors.ts';
 import type { BandDays } from '../core/analytics/timeAtRating.ts';
-import type { DailyPoint } from '../core/analytics/types.ts';
+import type { DailyPoint, Standing } from '../core/analytics/types.ts';
 import type { SeasonMarker } from '../core/api/types.ts';
 import {
   bandLines,
   candleData,
   type CandleBar,
   chartSummary,
+  floorSteps,
   maLine,
   ratingLine,
   seasonCandleMarkers,
@@ -58,6 +59,8 @@ type Props = {
   playlistName: string;
   points: readonly DailyPoint[];
   seasonMarkers: readonly SeasonMarker[];
+  /** The latest rank and its points to the next division; null when not known. */
+  standing: Standing | null;
   range: Range | null;
   mode: ChartMode;
   /** The slots of the time axis, in the unit of the mode. */
@@ -95,6 +98,7 @@ export function RatingChart({
   playlistName,
   points,
   seasonMarkers,
+  standing,
   range,
   mode,
   axis,
@@ -279,22 +283,19 @@ export function RatingChart({
     const seasonTimes = markers.map((m) => m.time);
 
     if (showFloors) {
-      const floors = tierFloors(points);
-      for (const floor of floors)
-        main.createPriceLine({
-          price: floor.rating,
-          color: tierColor(floor.tierId),
-          lineWidth: 1,
-          lineStyle: LineStyle.Dashed,
-          // The name is drawn on the line; the axis keeps only its own ticks.
-          axisLabelVisible: false,
-        });
+      // Each season has its own floors: a line runs over its season only.
+      const times =
+        mode === 'line' ? points.map((p) => p.date) : barsRef.current.map((b) => b.time);
+      const steps = floorSteps(seasonFloors(points, seasonMarkers, standing), times, mode);
       main.attachPrimitive(
         new FloorLabels(
-          floors.map((floor) => ({
-            price: floor.rating,
-            text: tierName(floor.tierId),
-            color: tierColor(floor.tierId),
+          steps.map(({ time, floors }) => ({
+            time,
+            labels: floors.map((floor) => ({
+              price: floor.rating,
+              text: tierName(floor.tierId),
+              color: tierColor(floor.tierId),
+            })),
           })),
           { marks: rankMarks, avoid: seasonTimes },
         ),
@@ -328,6 +329,7 @@ export function RatingChart({
   }, [
     points,
     seasonMarkers,
+    standing,
     mode,
     axis,
     showMa7,

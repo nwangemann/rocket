@@ -32,7 +32,7 @@ Up is blue and down is orange everywhere.
 **Charts**
 
 - **Rating chart.** A line, weekly candles or monthly candles over 1 month to all time, with a navigator strip that sets the range by dragging.
-  - Overlays: 7 and 30 point moving averages, Bollinger bands, tier floors (the lowest rating seen in each tier), season markers, and markers for rank up, rank down and a new high.
+  - Overlays: 7 and 30 point moving averages, Bollinger bands, tier floors (estimated season by season, since the ranks are set again each season), season markers, and markers for rank up, rank down and a new high.
   - A band along the bottom is coloured by tier over time.
   - Time at rating draws how many days the rating spent in each 10-point band, with the share of days in each tier under the chart. It needs 14 days in view.
 - **Compare.** 1v1, 2v2 and 3v3 on one chart, as change since the start of the visible range.

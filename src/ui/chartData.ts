@@ -7,7 +7,7 @@ import { dailyMatches } from '../core/analytics/dailyMatches.ts';
 import { addDays, daysBetween } from '../core/analytics/dates.ts';
 import { drawdown } from '../core/analytics/drawdown.ts';
 import { sma } from '../core/analytics/sma.ts';
-import type { DailyPoint } from '../core/analytics/types.ts';
+import type { DailyPoint, SeasonFloors, TierFloor } from '../core/analytics/types.ts';
 import type { DayResult, SeasonMarker } from '../core/api/types.ts';
 import { seasonLabel } from '../core/tracker/constants.ts';
 import { slotOf } from './calendarAxis.ts';
@@ -116,6 +116,32 @@ export function seasonChartMarkers(
     if (at) out.push({ time: at.date, text: seasonLabel(marker.season) });
   }
   return out.toSorted((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
+}
+
+/**
+ * Where each season's floors begin on the chart: the first drawn time on or after the season's
+ * first day, or for candles the bucket that holds it. The first season runs from the left edge.
+ * `times` are the drawn points or candles, ascending.
+ */
+export function floorSteps(
+  seasons: readonly SeasonFloors[],
+  times: readonly string[],
+  mode: ChartMode,
+): { time: string | null; floors: readonly TierFloor[] }[] {
+  const out: { time: string | null; floors: readonly TierFloor[] }[] = [];
+  seasons.forEach(({ from, floors }, i) => {
+    const time =
+      i === 0
+        ? null
+        : mode === 'line'
+          ? times.find((t) => t >= from)
+          : times.findLast((t) => t <= from);
+    if (time === undefined) return;
+    // Two seasons in one candle: the later one's floors are drawn from it.
+    if (out.at(-1)?.time === time) out.pop();
+    out.push({ time, floors });
+  });
+  return out;
 }
 
 /** The text alternative of the canvas. */

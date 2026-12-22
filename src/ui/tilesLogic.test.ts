@@ -13,8 +13,17 @@ const snapshot: OverviewSnapshot = {
   winStreak: 1,
   percentile: 50,
   seasonPeak: 1018,
+  toNextDivision: null,
   localDate: '2026-01-20',
 };
+
+const at = (date: string, rating: number, tierId: number, divisionId: number) => ({
+  ...WORKED[0]!,
+  date,
+  rating,
+  tierId,
+  divisionId,
+});
 
 const byId = (tiles: ReturnType<typeof buildTiles>, id: string) => {
   const tile = tiles.find((t) => t.id === id);
@@ -64,6 +73,27 @@ describe('buildTiles on the worked example', () => {
     const next = [...WORKED, { ...WORKED.at(-1)!, rating: 1080, tierId: 16 }];
     const current = byId(buildTiles({ points: next, snapshot, peak: null }), 'current');
     expect(current.floors).toEqual({ from: expect.any(Number), to: 1080 });
+  });
+
+  it('reads the next floor from the points to the next division, not from an earlier season', () => {
+    // Champion I was held at 1061 last season; this season 1068 is still Diamond III.
+    const points = [
+      at('2026-05-16', 1061, 16, 0),
+      at('2026-12-16', 1021, 15, 1),
+      at('2026-12-21', 1068, 15, 3),
+    ];
+    const now = { ...snapshot, rating: 1068, divisionId: 3, toNextDivision: 3 };
+    const current = byId(
+      buildTiles({
+        points,
+        snapshot: now,
+        peak: null,
+        seasonMarkers: [{ season: 39, date: '2026-12-16' }],
+      }),
+      'current',
+    );
+    expect(current.floors).toEqual({ from: 1021, to: 1071 });
+    expect(current.progress).toBeCloseTo(47 / 50, 10);
   });
 
   it('counts periods back from the last point', () => {

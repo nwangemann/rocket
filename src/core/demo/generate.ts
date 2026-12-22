@@ -131,6 +131,13 @@ export type DemoSync = {
   season: number;
 };
 
+/** Points to the next division on the synthetic ladder; null where it has none above. */
+export function toNextDivision(rating: number): number | null {
+  const { tierId, divisionId } = ladder(rating);
+  if (tierId === 0 || tierId === 22) return null;
+  return 100 + 60 * tierId + 15 * (divisionId + 1) - rating;
+}
+
 export type DemoData = {
   player: typeof DEMO_PLAYER;
   syncs: DemoSync[];
@@ -300,6 +307,7 @@ export function generateDemo(seed: number): DemoData {
         winStreak: s.streak,
         percentile: percentileOf(playlistId, s.rating),
         seasonPeak: s.seasonPeak,
+        toNextDivision: toNextDivision(s.rating),
       });
     }
     data.lifetimes.push({

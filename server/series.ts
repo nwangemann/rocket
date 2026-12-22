@@ -1,5 +1,6 @@
 import type { DailyPoint } from '../src/core/analytics/types.ts';
-import type { SeriesResponse } from '../src/core/api/types.ts';
+import { seasonStarts, type RankAt } from '../src/core/analytics/seasonStarts.ts';
+import type { SeasonMarker, SeriesResponse } from '../src/core/api/types.ts';
 import { MAIN_PLAYLIST_IDS } from '../src/core/tracker/constants.ts';
 import type { Db } from './db.ts';
 import { withResults } from './results.ts';
@@ -66,16 +67,34 @@ export function dailySeries(db: Db, playlistId: number): DailyPoint[] {
   return [...byDate.values()].toSorted((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
 
-export type SeasonMarker = { season: number; date: string };
-
-/** The first local date each season number was seen in a sync, ascending by season. */
+/**
+ * The day each season began: read from the history against the season results, or the first
+ * local date a sync reported the season when that is earlier. Ascending by season.
+ */
 export function seasonMarkers(db: Db): SeasonMarker[] {
-  return db
+  const seen = db
     .prepare(
       `SELECT season, min(local_date) AS date FROM sync
        WHERE season IS NOT NULL GROUP BY season ORDER BY season`,
     )
     .all() as unknown as SeasonMarker[];
+  const current = seen.at(-1)?.season ?? Infinity;
+  const results = db
+    .prepare(
+      `SELECT season, playlist_id AS playlistId, rating, tier_id AS tierId,
+              division_id AS divisionId
+       FROM season_result WHERE playlist_id >= 0 AND season < ?`,
+    )
+    .all(current === Infinity ? Number.MAX_SAFE_INTEGER : current) as unknown as (RankAt & {
+    season: number;
+  })[];
+  const history = db
+    .prepare(
+      `SELECT playlist_id AS playlistId, date, rating, tier_id AS tierId,
+              division_id AS divisionId FROM history_point`,
+    )
+    .all() as unknown as (RankAt & { date: string })[];
+  return seasonStarts(results, history, seen);
 }
 
 /** The series of the three main playlists, then of every other one with data, by id. */

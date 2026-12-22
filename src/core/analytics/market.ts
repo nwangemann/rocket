@@ -65,7 +65,7 @@ export function levels(points: readonly RatingPoint[]): {
   const last = points.at(-1);
   if (!last) return { support: null, resistance: null };
   const here = bandOf(last.rating);
-  const { bands } = timeAtRating(points, []);
+  const { bands } = timeAtRating(points);
   const pick = (side: readonly { band: number; days: number }[]) => {
     const best = side.toSorted(
       (a, b) => b.days - a.days || Math.abs(a.band - here) - Math.abs(b.band - here),

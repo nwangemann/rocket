@@ -268,8 +268,8 @@ export function ingest(
       run(
         `INSERT OR REPLACE INTO snapshot
            (sync_id, playlist_id, season, rating, tier_id, division_id, matches_played,
-            win_streak, percentile, season_peak)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            win_streak, percentile, season_peak, to_next_division)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         id,
         s.playlistId,
         s.season,
@@ -280,6 +280,7 @@ export function ingest(
         s.winStreak,
         s.percentile,
         s.seasonPeak,
+        s.toNextDivision,
       );
 
     const l = profile.lifetime;

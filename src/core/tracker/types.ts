@@ -11,6 +11,8 @@ export type SnapshotRow = {
   winStreak: number | null;
   percentile: number | null;
   seasonPeak: number | null;
+  /** Points still to win for the next division; null when the profile gives none. */
+  toNextDivision: number | null;
 };
 
 export type LifetimeRow = {

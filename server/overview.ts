@@ -37,6 +37,7 @@ function latestSnapshots(db: Db): OverviewSnapshot[] {
     winStreak: r.win_streak as number | null,
     percentile: r.percentile as number | null,
     seasonPeak: r.season_peak as number | null,
+    toNextDivision: r.to_next_division as number | null,
     localDate: r.local_date as string,
   }));
 }

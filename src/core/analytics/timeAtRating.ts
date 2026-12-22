@@ -2,7 +2,7 @@
 
 import { daysBetween } from './dates.ts';
 import { wholeShares } from './shares.ts';
-import type { RatingPoint, TierFloor } from './types.ts';
+import type { RatingPoint } from './types.ts';
 
 /** A rating is not carried across a gap longer than this many days, as with the averages. */
 export const MAX_CARRY_DAYS = 14;
@@ -20,30 +20,21 @@ export type TimeAtRating = {
   enough: boolean;
   /** One entry per band with days, ascending by band. */
   bands: BandDays[];
-  /** Days per tier of the estimated floors, largest first; shares are whole and add up to 100. */
+  /** Days per tier, largest first; shares are whole and add up to 100. */
   tiers: TierShare[];
 };
 
 /** The band of a rating: floor(rating / 10) · 10. */
 export const bandOf = (rating: number): number => Math.floor(rating / BAND_WIDTH) * BAND_WIDTH;
 
-/** The highest tier whose estimated floor is at or below the rating; null below every floor. */
-export function tierAt(rating: number, floors: readonly TierFloor[]): number | null {
-  let tier: number | null = null;
-  for (const floor of floors) {
-    if (floor.rating <= rating && (tier === null || floor.tierId > tier)) tier = floor.tierId;
-  }
-  return tier;
-}
-
 /**
  * Each calendar day from the first point to the last counts at the rating of the latest point at
  * or before it. Across a gap of more than `MAX_CARRY_DAYS` only the point's own day counts.
- * `points` are the visible ones, in date order, one per day.
+ * `points` are the visible ones, in date order, one per day. A day counts in the tier its point
+ * was ranked in; a point with no rank is left out of the tiers.
  */
 export function timeAtRating(
-  points: readonly RatingPoint[],
-  floors: readonly TierFloor[],
+  points: readonly (RatingPoint & { tierId?: number | null })[],
 ): TimeAtRating {
   const byBand = new Map<number, number>();
   const byTier = new Map<number, number>();
@@ -56,7 +47,7 @@ export function timeAtRating(
     total += days;
     const band = bandOf(point.rating);
     byBand.set(band, (byBand.get(band) ?? 0) + days);
-    const tier = tierAt(point.rating, floors);
+    const tier = point.tierId ?? null;
     if (tier !== null) byTier.set(tier, (byTier.get(tier) ?? 0) + days);
   });
 

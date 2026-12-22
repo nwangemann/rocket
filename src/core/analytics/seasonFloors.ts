@@ -1,0 +1,103 @@
+import { DIVISION_NAMES } from '../tracker/constants.ts';
+import type { DailyPoint, SeasonFloors, SeasonStart, Standing, TierFloor } from './types.ts';
+
+type Ranked = Pick<DailyPoint, 'date' | 'rating' | 'tierId'>;
+
+const TOP_DIVISION = DIVISION_NAMES.length - 1;
+
+/**
+ * The floors of one season. A tier seen in it starts at its lowest rating there, raised above
+ * every rating held in a lower tier that season: the line to cross to go up. A tier not seen
+ * keeps the floor of the season before, raised the same way, while it still fits between the
+ * floors on either side.
+ */
+function floorsOf(points: readonly Ranked[], before: readonly TierFloor[]): TierFloor[] {
+  const lowest = new Map<number, number>();
+  for (const { tierId, rating } of points) {
+    if (tierId === null) continue;
+    const known = lowest.get(tierId);
+    if (known === undefined || rating < known) lowest.set(tierId, rating);
+  }
+  const aboveLower = (tierId: number, rating: number) => {
+    let floor = rating;
+    for (const point of points)
+      if (point.tierId !== null && point.tierId < tierId && point.rating >= floor)
+        floor = point.rating + 1;
+    return floor;
+  };
+
+  const own = [...lowest]
+    .map(([tierId, rating]) => ({ tierId, rating: aboveLower(tierId, rating) }))
+    .toSorted((a, b) => a.tierId - b.tierId);
+  const kept = before
+    .filter((floor) => !lowest.has(floor.tierId))
+    .map(({ tierId, rating }) => ({ tierId, rating: aboveLower(tierId, rating), kept: true }));
+
+  const out: TierFloor[] = [];
+  for (const floor of [...own, ...kept].toSorted((a, b) => a.tierId - b.tierId)) {
+    const below = out.at(-1)?.rating ?? -Infinity;
+    if ('kept' in floor) {
+      const above = own.find((o) => o.tierId > floor.tierId)?.rating ?? Infinity;
+      if (floor.rating > below && floor.rating < above)
+        out.push({ tierId: floor.tierId, rating: floor.rating });
+    } else out.push({ tierId: floor.tierId, rating: Math.max(floor.rating, below + 1) });
+  }
+  return out;
+}
+
+/**
+ * The latest standing set against the last season's floors. The next tier begins no lower than
+ * the next division does, and exactly there from the top division. Floors that no longer fit
+ * round the corrected one are dropped.
+ */
+function withStanding(floors: readonly TierFloor[], standing: Standing): TierFloor[] {
+  const { rating, tierId, divisionId, toNextDivision } = standing;
+  if (toNextDivision === null || toNextDivision <= 0) return [...floors];
+  const next = tierId + 1;
+  const line = rating + toNextDivision;
+  const known = floors.find((floor) => floor.tierId === next)?.rating;
+  const exact = divisionId === TOP_DIVISION;
+  if (!exact && (known === undefined || known >= line)) return [...floors];
+  return [
+    ...floors.filter(
+      (floor) =>
+        (floor.tierId < next && floor.rating < line) ||
+        (floor.tierId > next && floor.rating > line),
+    ),
+    { tierId: next, rating: line },
+  ].toSorted((a, b) => a.tierId - b.tierId);
+}
+
+/**
+ * The estimated tier floors of each season with points, oldest first: rank thresholds are set
+ * again each season, so a floor is never read from another season's ratings while its own
+ * season has any. Points before the first known season start form a season of their own.
+ */
+export function seasonFloors(
+  points: readonly Ranked[],
+  starts: readonly SeasonStart[],
+  standing: Standing | null = null,
+): SeasonFloors[] {
+  const out: SeasonFloors[] = [];
+  let floors: TierFloor[] = [];
+  const cuts = [null, ...starts];
+  cuts.forEach((cut, i) => {
+    const from = cut?.date ?? '';
+    const until = cuts[i + 1]?.date;
+    const inSeason = points.filter(
+      (point) => point.date >= from && (until === undefined || point.date < until),
+    );
+    const first = inSeason[0];
+    if (!first) return;
+    floors = floorsOf(inSeason, floors);
+    out.push({ season: cut?.season ?? null, from: cut?.date ?? first.date, floors });
+  });
+  const last = out.at(-1);
+  if (last && standing) last.floors = withStanding(last.floors, standing);
+  return out;
+}
+
+/** The floors of the latest season with points; none without points. */
+export function currentFloors(seasons: readonly SeasonFloors[]): readonly TierFloor[] {
+  return seasons.at(-1)?.floors ?? [];
+}

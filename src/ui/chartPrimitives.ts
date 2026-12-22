@@ -108,6 +108,9 @@ export class GlowLine extends Plugin {
 
 export type FloorLabel = { price: number; text: string; color: string };
 
+/** One season's floors, from `time` (null: from the left edge) to the next step. */
+export type FloorStep = { time: string | null; labels: readonly FloorLabel[] };
+
 const LABEL_HEIGHT = 13;
 
 type Marks = { marks: readonly EventMark[]; avoid: readonly string[] };
@@ -127,25 +130,53 @@ function marksOnPlot({ marks, avoid }: Marks, { chart, series }: Attached, width
 }
 
 /**
- * Tier names on their floor lines: small text above the line at the right edge, in the tier colour,
- * moved left where a rank mark is in the way.
+ * The tier floors, season by season: a dashed line per floor over the season it holds for, in
+ * the tier colour, and the tier names of the season at the right edge as small text above their
+ * lines, moved left where a rank mark is in the way.
  */
 export class FloorLabels extends Plugin {
   protected override readonly order = 'normal';
-  private readonly labels: readonly FloorLabel[];
+  private readonly steps: readonly FloorStep[];
   private readonly clearOf: Marks;
 
   /** `clearOf` is what the event marks are given, or no marks when they are hidden. */
-  constructor(labels: readonly FloorLabel[], clearOf: Marks = { marks: [], avoid: [] }) {
+  constructor(steps: readonly FloorStep[], clearOf: Marks = { marks: [], avoid: [] }) {
     super();
-    this.labels = labels;
+    this.steps = steps;
     this.clearOf = clearOf;
   }
 
   protected paint(target: Target, attached: Attached): void {
-    const { series } = attached;
+    const { chart, series } = attached;
     target.useMediaCoordinateSpace(({ context, mediaSize }) => {
       const marks: PlacedMark[] = marksOnPlot(this.clearOf, attached, mediaSize.width);
+      const scale = chart.timeScale();
+      const starts = this.steps.map(({ time }) =>
+        time === null ? 0 : scale.timeToCoordinate(time as Time),
+      );
+      // The season at the right edge names its floors.
+      let labels: readonly FloorLabel[] = [];
+      context.save();
+      context.lineWidth = 1;
+      context.setLineDash([2, 2]);
+      this.steps.forEach((step, i) => {
+        const start = starts[i];
+        if (start === null || start === undefined) return;
+        const from = Math.max(0, start);
+        const to = Math.min(mediaSize.width, starts[i + 1] ?? mediaSize.width);
+        if (to <= from) return;
+        labels = step.labels;
+        for (const { price, color } of step.labels) {
+          const y = series.priceToCoordinate(price);
+          if (y === null) continue;
+          context.beginPath();
+          context.moveTo(from, Math.round(y) + 0.5);
+          context.lineTo(to, Math.round(y) + 0.5);
+          context.strokeStyle = color;
+          context.stroke();
+        }
+      });
+      context.restore();
       context.save();
       context.font = '600 11px Inter, system-ui, sans-serif';
       context.textBaseline = 'bottom';
@@ -154,7 +185,7 @@ export class FloorLabels extends Plugin {
       context.lineWidth = 3;
       // From the top down; a name that would land on the one above it is left out.
       const placed: { label: FloorLabel; y: number }[] = [];
-      for (const label of this.labels) {
+      for (const label of labels) {
         const y = series.priceToCoordinate(label.price);
         if (y !== null) placed.push({ label, y });
       }

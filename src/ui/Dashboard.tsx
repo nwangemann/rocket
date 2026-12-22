@@ -46,7 +46,7 @@ import { Tiles } from './Tiles.tsx';
 import { morePlaylists, playlistFromSearch, searchFor } from './playlistLogic.ts';
 import { careerArc, currentSeason } from './careerLogic.ts';
 import { lifetimeTiles, seasonRows } from './seasonsLogic.ts';
-import { buildTiles, type Tile } from './tilesLogic.ts';
+import { buildTiles, standingOf, type Tile } from './tilesLogic.ts';
 import { useLoad } from './useLoad.ts';
 import { SessionReport } from './SessionReport.tsx';
 import { DISMISSED_KEY, showLatest } from './reportLogic.ts';
@@ -200,6 +200,8 @@ export function Dashboard({ syncKey, reportRequest = null, player = null }: Prop
   const series = data?.series.find((s) => s.playlistId === playlistId);
   const population = data?.populations.find((p) => p.playlistId === playlistId);
   const points = series?.points ?? NO_POINTS;
+  const snapshot = data?.overview.playlists.find((p) => p.playlistId === playlistId) ?? null;
+  const standing = useMemo(() => standingOf(snapshot), [snapshot]);
   const latestSync = data?.lifetime.at(-1)?.localDate ?? null;
   const allocationInput = useMemo(
     () =>
@@ -290,6 +292,7 @@ export function Dashboard({ syncKey, reportRequest = null, player = null }: Prop
               tiles={buildTiles({
                 points: points,
                 form: series?.form ?? [],
+                seasonMarkers: series?.seasonMarkers ?? NO_MARKERS,
                 snapshot: data.overview.playlists.find((p) => p.playlistId === playlistId) ?? null,
                 peak: data.overview.allTimePeaks.find((p) => p.playlistId === playlistId) ?? null,
               })}
@@ -299,6 +302,7 @@ export function Dashboard({ syncKey, reportRequest = null, player = null }: Prop
               playlistName={playlistName(playlistId)}
               points={points}
               seasonMarkers={series?.seasonMarkers ?? NO_MARKERS}
+              standing={standing}
               results={series?.results ?? NO_RESULTS.results}
               compareSeries={compareSeries}
               goTo={goTo}

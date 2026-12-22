@@ -63,6 +63,20 @@ export type Drawdown = { points: DrawdownPoint[]; summary: DrawdownSummary | nul
 
 export type TierFloor = { tierId: number; rating: number };
 
+/** The first day of a season, YYYY-MM-DD. */
+export type SeasonStart = { season: number; date: string };
+
+/** One season's estimated floors, ascending by tier. `season` is null before the first known start. */
+export type SeasonFloors = { season: number | null; from: string; floors: TierFloor[] };
+
+/** Where the player stands now, with the points to the next division when the source gives them. */
+export type Standing = {
+  rating: number;
+  tierId: number;
+  divisionId: number | null;
+  toNextDivision: number | null;
+};
+
 export type RankEventKind = 'up' | 'down' | 'high';
 
 export type RankEvent = {

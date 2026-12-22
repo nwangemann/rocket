@@ -475,6 +475,8 @@
             "displayType": "Number",
             "displayValue": "1",
             "metadata": {
+              "deltaDown": 9,
+              "deltaUp": 8,
               "name": "Division II"
             },
             "value": 1

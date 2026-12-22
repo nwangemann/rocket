@@ -69,6 +69,7 @@ describe('openDb', () => {
       '002_sync_health.sql',
       '003_match_result.sql',
       '004_distribution.sql',
+      '005_next_division.sql',
     ]);
     for (const table of [
       'sync',
@@ -148,6 +149,7 @@ describe('ingest', () => {
       win_streak: -1,
       percentile: 57,
       season_peak: 1033,
+      to_next_division: 8,
     });
   });
 
@@ -532,6 +534,32 @@ describe('seasonMarkers', () => {
 
   it('is empty before any sync', () => {
     expect(seasonMarkers(db)).toEqual([]);
+  });
+
+  it('finds an earlier season start in the history, from the season results', () => {
+    ingest(db, payload(), 'bookmarklet', rawRoot, options('2026-12-16T08:00:00.000Z'));
+    db.exec('DELETE FROM history_point; DELETE FROM season_result');
+    const point = db.prepare(
+      'INSERT INTO history_point (playlist_id, date, rating, tier_id, division_id) VALUES (?, ?, ?, 15, 0)',
+    );
+    const result = db.prepare(
+      'INSERT INTO season_result (season, playlist_id, rating, tier_id, division_id) VALUES (?, ?, ?, 15, 0)',
+    );
+    for (const [date, duel, standard] of [
+      ['2026-09-20', 650, 1000],
+      ['2026-09-23', 656, 1008],
+      ['2026-10-02', 640, 984],
+      ['2026-12-16', 660, 1021],
+    ] as const) {
+      point.run(10, date, duel);
+      point.run(13, date, standard);
+    }
+    result.run(38, 10, 656);
+    result.run(38, 13, 1008);
+    // The current season's own result is not read as an end.
+    result.run(39, 10, 660);
+    result.run(39, 13, 1021);
+    expect(seasonMarkers(db)).toEqual([{ season: 39, date: '2026-10-02' }]);
   });
 });
 

@@ -4,10 +4,10 @@ import type { FormResult } from '../core/analytics/form.ts';
 import type { OverviewSnapshot } from '../core/api/types.ts';
 import { drawdown } from '../core/analytics/drawdown.ts';
 import { headline } from '../core/analytics/headline.ts';
-import { tierFloors } from '../core/analytics/tierFloors.ts';
+import { currentFloors, seasonFloors } from '../core/analytics/seasonFloors.ts';
 import { tierProgress } from '../core/analytics/tierProgress.ts';
 import { periodDelta } from '../core/analytics/periodDelta.ts';
-import type { DailyPoint } from '../core/analytics/types.ts';
+import type { DailyPoint, SeasonStart, Standing } from '../core/analytics/types.ts';
 import { DIVISION_NAMES, seasonLabel, tierName } from '../core/tracker/constants.ts';
 import type { AllTimePeakRow } from '../core/tracker/types.ts';
 import { gaugePercent } from './gauge.ts';
@@ -126,19 +126,38 @@ export type TileInput = {
   /** The latest sync's snapshot of this playlist, when there is one. */
   snapshot: OverviewSnapshot | null;
   peak: AllTimePeakRow | null;
+  /** The day each season began; the floors are worked out season by season. */
+  seasonMarkers?: readonly SeasonStart[];
 };
+
+/** Where the playlist stands for the floors: the snapshot's rank and its points to the next division. */
+export function standingOf(snapshot: OverviewSnapshot | null): Standing | null {
+  if (!snapshot || snapshot.rating === null || snapshot.tierId === null) return null;
+  return {
+    rating: snapshot.rating,
+    tierId: snapshot.tierId,
+    divisionId: snapshot.divisionId,
+    toNextDivision: snapshot.toNextDivision,
+  };
+}
 
 /**
  * The tiles of one playlist. Periods count back from the date of the last point, not from the
  * clock, so a series that has not been synced for a while still reads as of its own last day.
  */
-export function buildTiles({ points, snapshot, peak, form }: TileInput): Tile[] {
+export function buildTiles({
+  points,
+  snapshot,
+  peak,
+  form,
+  seasonMarkers = [],
+}: TileInput): Tile[] {
   const last = points.at(-1);
   const rating = snapshot?.rating ?? last?.rating ?? null;
   const tierId = snapshot ? snapshot.tierId : (last?.tierId ?? null);
   const divisionId = snapshot ? snapshot.divisionId : (last?.divisionId ?? null);
 
-  const tiers = tierFloors(points);
+  const tiers = currentFloors(seasonFloors(points, seasonMarkers, standingOf(snapshot)));
   const progress = rating !== null && tierId !== null ? tierProgress(rating, tierId, tiers) : null;
   const floorOf = (id: number) => tiers.find((floor) => floor.tierId === id)?.rating;
   const from = tierId === null ? undefined : floorOf(tierId);

@@ -34,7 +34,12 @@ describe('parseProfile', () => {
       winStreak: -1,
       percentile: 57,
       seasonPeak: 1033,
+      toNextDivision: 8,
     });
+  });
+
+  it('leaves the points to the next division null where the profile gives none', () => {
+    expect(parsed.snapshots.find((s) => s.playlistId === 11)?.toNextDivision).toBeNull();
   });
 
   it('reads the win streak from the signed display value, not the value', () => {

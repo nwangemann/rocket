@@ -12,6 +12,7 @@ import {
   maLine,
   matchesLine,
   percentileLine,
+  floorSteps,
   seasonCandleMarkers,
   seasonChartMarkers,
   visibleRange,
@@ -67,6 +68,31 @@ describe('averages over a long gap', () => {
     expect(gaps(maLine(on('2026-01-31', '2026-02-02', '2026-02-20'), 1, 'month'))).toEqual([
       '2026-01-01',
     ]);
+  });
+});
+
+describe('floorSteps', () => {
+  const floors = [{ tierId: 15, rating: 1000 }];
+  const seasons = [
+    { season: null, from: '2026-01-05', floors },
+    { season: 38, from: '2026-01-12', floors: [] },
+    { season: 39, from: '2026-01-13', floors },
+  ];
+
+  it('starts the first season at the left edge and the others on their first drawn day', () => {
+    const days = ['2026-01-05', '2026-01-12', '2026-01-14'];
+    expect(floorSteps(seasons, days, 'line').map((s) => s.time)).toEqual([
+      null,
+      '2026-01-12',
+      '2026-01-14',
+    ]);
+  });
+
+  it('puts a season on the candle that holds its first day; the later of two wins', () => {
+    const weeks = ['2026-01-05', '2026-01-12'];
+    const steps = floorSteps(seasons, weeks, 'week');
+    expect(steps.map((s) => s.time)).toEqual([null, '2026-01-12']);
+    expect(steps[1]?.floors).toBe(floors);
   });
 });
 
