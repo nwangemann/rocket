@@ -13,7 +13,6 @@ import { Ticker } from './Ticker.tsx';
 import { tickerItems } from './tickerLogic.ts';
 import { Heatmap } from './Heatmap.tsx';
 import { AchievementsPanel } from './AchievementsPanel.tsx';
-import { BossPanel } from './BossPanel.tsx';
 import { QuestsPanel } from './QuestsPanel.tsx';
 import { ExperiencePanel } from './ExperiencePanel.tsx';
 import { PlayerCard } from './PlayerCard.tsx';
@@ -327,13 +326,6 @@ export function Dashboard({ syncKey, reportRequest = null, player = null }: Prop
               lifetime={data.lifetime}
               onGo={(date) => setGoTo((prev) => ({ date, n: (prev?.n ?? 0) + 1 }))}
             />
-            {extras.includes('boss') ? (
-              <BossPanel
-                playlistName={playlistName(playlistId)}
-                points={points}
-                onGo={(date) => setGoTo((prev) => ({ date, n: (prev?.n ?? 0) + 1 }))}
-              />
-            ) : null}
             {extras.includes('market') ? (
               <MarketPanel playlistName={playlistName(playlistId)} points={points} />
             ) : null}

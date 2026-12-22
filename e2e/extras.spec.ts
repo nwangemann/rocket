@@ -4,42 +4,27 @@ test('the optional panels show until switched off in the footer, and the choice 
   page,
 }) => {
   await page.goto('/?p=13');
-  const boss = page.getByRole('region', { name: 'Boss fights' });
+  const level = page.getByRole('region', { name: 'Experience' });
   const sheet = page.getByRole('region', { name: 'Character sheet' });
-  await expect(boss.getByText(/^\d+ of \d+ beaten$/)).toBeVisible();
+  await expect(level.getByText(/^Level \d+$/)).toBeVisible();
   await expect(sheet.getByText('Striker', { exact: true })).toBeVisible();
   await expect(sheet.locator('.attribute')).toHaveCount(6);
 
-  const bossSwitch = page.getByRole('button', { name: 'Boss fights' });
+  const levelSwitch = page.getByRole('button', { name: 'Experience' });
   const sheetSwitch = page.getByRole('button', { name: 'Character sheet' });
-  await expect(bossSwitch).toHaveAttribute('aria-pressed', 'true');
-  await bossSwitch.click();
-  await expect(boss).toHaveCount(0);
+  await expect(levelSwitch).toHaveAttribute('aria-pressed', 'true');
+  await levelSwitch.click();
+  await expect(level).toHaveCount(0);
   await expect(sheet).toBeVisible();
 
   await page.reload();
-  await expect(bossSwitch).toHaveAttribute('aria-pressed', 'false');
+  await expect(levelSwitch).toHaveAttribute('aria-pressed', 'false');
   await expect(sheet).toBeVisible();
-  await expect(boss).toHaveCount(0);
-  await bossSwitch.click();
-  await expect(boss).toBeVisible();
+  await expect(level).toHaveCount(0);
+  await levelSwitch.click();
+  await expect(level).toBeVisible();
   await sheetSwitch.click();
   await expect(sheet).toHaveCount(0);
-});
-
-test('a fallen boss says when and after how many attempts, and moves the chart', async ({
-  page,
-}) => {
-  await page.goto('/?p=13');
-  const boss = page.getByRole('region', { name: 'Boss fights' });
-  await expect(boss.locator('.mark-locked')).toContainText('Not beaten:');
-  const fallen = boss.getByRole('button', { name: /Diamond I\b.*Beaten: Fell on \d+ \w+ 2026/ });
-  await expect(fallen).toContainText(/First try|After \d+ failed attempts?/);
-  await fallen.click();
-  await expect(page.getByRole('button', { name: '3M', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  );
 });
 
 test('weekly quests list up to three goals for the week of the latest sync', async ({ page }) => {

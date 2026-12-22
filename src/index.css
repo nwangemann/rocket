@@ -2054,18 +2054,6 @@ button.mark:focus-visible {
   color: var(--text-dim);
 }
 
-/* Boss fights: the marks of the cabinet, with a rank badge in place of the glyph. */
-.boss-badge {
-  display: grid;
-  grid-row: 1 / span 3;
-  place-items: center;
-  width: 2.6rem;
-}
-
-.mark-locked .boss-badge {
-  opacity: 0.45;
-}
-
 /* Weekly quests: three marks across the panel, and a line on the week before. */
 .quests-panel .marks {
   grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));

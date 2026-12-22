@@ -9,6 +9,10 @@
 - Season markers sit on the day a season began, read from the rating history and the season results, also for seasons that ended before the first sync.
 - The tier share under the chart counts each day in the tier it was ranked in.
 
+### Removed
+
+- The Boss fights panel.
+
 ## 0.1.0 - 2026-12-17
 
 The first version.

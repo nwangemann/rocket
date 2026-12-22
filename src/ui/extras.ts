@@ -6,7 +6,6 @@ export const EXTRAS_OFF_KEY = 'rocket.extras.off';
 export const ALL_OFF = 'all';
 
 export const EXTRAS = [
-  'boss',
   'character',
   'quests',
   'experience',
@@ -22,7 +21,6 @@ export const EXTRAS = [
 export type Extra = (typeof EXTRAS)[number];
 
 export const EXTRA_LABELS: Record<Extra, string> = {
-  boss: 'Boss fights',
   character: 'Character sheet',
   quests: 'Weekly quests',
   experience: 'Experience',
