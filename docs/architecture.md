@@ -582,7 +582,7 @@ The character sheet, weekly quests, experience, the player card, market readings
 
 `SessionReport.tsx` is a card above the ticker, with its text from `reportView`.
 
-- It shows the `report` of `/dashboard` (the latest sync) unless that sync's id is stored as dismissed in `localStorage`. Closing it stores the id, so the card returns only with a newer sync.
+- It shows the `report` of `/dashboard` (the latest sync) unless that sync's id is stored as dismissed in `localStorage`. Closing it stores the id, so the card returns only with a newer sync. With demo data it stays closed, since nothing was just synced, and the page opens on the ticker and the hero.
 - A Report button in the sync list fetches `GET /report?sync=<id>` and shows that report in the card, with focus on its heading. Closing it gives focus back to the button; closing the latest sync's report this way also dismisses it.
 - A sync with no report says so in the card.
 - Escape closes the card while focus is in it or on nothing, and leaves an open dialog to close first.

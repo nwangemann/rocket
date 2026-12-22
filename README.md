@@ -4,7 +4,7 @@ A local dashboard for one Rocket League player. It keeps a daily rating history 
 
 It runs on your own computer and nothing leaves it. It holds no data about anyone until you sync your own, and a built-in demo player shows what it looks like.
 
-![The dashboard for the demo player: the report of the latest sync, a ticker of every playlist, the current rating with its rank badge, boost gauge and form guide, change tiles, a headline, the rating chart with events and a navigator, the indicator chart, records, achievements, a calendar of every day, a career chart over a shelf of past seasons, where the player stands among all players, playstyle, where the season's matches went, and lifetime totals with rates per match](docs/images/dashboard.png)
+![The dashboard for the demo player: a ticker of every playlist, the current rating with its rank badge, boost gauge and form guide, change tiles, a headline, the rating chart with events and a navigator, the indicator chart, records, achievements, a calendar of every day, a career chart over a shelf of past seasons, where the player stands among all players, playstyle, where the season's matches went, and lifetime totals with rates per match](docs/images/dashboard.png)
 
 ![The three main playlists compared on one chart, as change in rating since the start of the visible range, with a row above the plot giving each value on the day under the pointer](docs/images/compare.png)
 

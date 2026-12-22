@@ -128,9 +128,11 @@ type Props = {
   reportRequest?: ReportRequest | null;
   /** The player's name, for the player card. */
   player?: string | null;
+  /** Demo data: the latest report stays closed, since nothing was just synced. */
+  demo?: boolean;
 };
 
-export function Dashboard({ syncKey, reportRequest = null, player = null }: Props) {
+export function Dashboard({ syncKey, reportRequest = null, player = null, demo = false }: Props) {
   const [playlistId, setPlaylistId] = useState(() => playlistFromSearch(window.location.search));
 
   const [goTo, setGoTo] = useState<{ date: string; n: number } | null>(null);
@@ -245,7 +247,8 @@ export function Dashboard({ syncKey, reportRequest = null, player = null }: Prop
     data?.series[0]?.seasonMarkers.find((marker) => marker.season === season)?.date ?? null;
 
   const latest = data?.report ?? null;
-  const card = past ?? (showLatest(latest, dismissed) ? { report: latest, request: null } : null);
+  const card =
+    past ?? (!demo && showLatest(latest, dismissed) ? { report: latest, request: null } : null);
   const closeReport = () => {
     // Closing the latest report, also when opened from the list, keeps it closed until a new one.
     const id = card?.report?.syncId;

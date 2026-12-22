@@ -148,6 +148,7 @@ export function App() {
             syncKey={String(status.revision)}
             reportRequest={reportRequest}
             player={status.player}
+            demo={status.demo}
           />
         ) : null}
       </main>
