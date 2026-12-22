@@ -289,6 +289,7 @@ export function Dashboard({ syncKey, reportRequest = null, player = null }: Prop
             <h2 className="sr-only">Summary</h2>
             <Overview
               tiles={buildTiles({
+                playlistId,
                 points: points,
                 form: series?.form ?? [],
                 seasonMarkers: series?.seasonMarkers ?? NO_MARKERS,
@@ -298,6 +299,7 @@ export function Dashboard({ syncKey, reportRequest = null, player = null }: Prop
             />
             <h2 className="sr-only">Charts</h2>
             <ChartPanel
+              playlistId={playlistId}
               playlistName={playlistName(playlistId)}
               points={points}
               seasonMarkers={series?.seasonMarkers ?? NO_MARKERS}

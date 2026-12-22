@@ -15,7 +15,7 @@ import {
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 import type { RankEvent } from '../core/analytics/types.ts';
 import { tierName } from '../core/tracker/constants.ts';
-import { seasonFloors } from '../core/analytics/seasonFloors.ts';
+import { playlistFloors } from '../core/analytics/seasonFloors.ts';
 import type { BandDays } from '../core/analytics/timeAtRating.ts';
 import type { DailyPoint, Standing } from '../core/analytics/types.ts';
 import type { SeasonMarker } from '../core/api/types.ts';
@@ -57,6 +57,7 @@ import { datesToLogical, fillSlots, moveToAxis, type CalendarAxis } from './cale
 
 type Props = {
   playlistName: string;
+  playlistId: number;
   points: readonly DailyPoint[];
   seasonMarkers: readonly SeasonMarker[];
   /** The latest rank and its points to the next division; null when not known. */
@@ -95,6 +96,7 @@ const WHOLE = { type: 'price', precision: 0, minMove: 1 } as const;
  * mode or a toggle changes, and the view is set from the range; the chart is removed on unmount.
  */
 export function RatingChart({
+  playlistId,
   playlistName,
   points,
   seasonMarkers,
@@ -286,7 +288,11 @@ export function RatingChart({
       // Each season has its own floors: a line runs over its season only.
       const times =
         mode === 'line' ? points.map((p) => p.date) : barsRef.current.map((b) => b.time);
-      const steps = floorSteps(seasonFloors(points, seasonMarkers, standing), times, mode);
+      const steps = floorSteps(
+        playlistFloors(playlistId, points, seasonMarkers, standing).seasons,
+        times,
+        mode,
+      );
       main.attachPrimitive(
         new FloorLabels(
           steps.map(({ time, floors }) => ({
@@ -328,6 +334,7 @@ export function RatingChart({
     if (kept) showRange(chart, moveToAxis(keptAxis, axis, kept));
   }, [
     points,
+    playlistId,
     seasonMarkers,
     standing,
     mode,

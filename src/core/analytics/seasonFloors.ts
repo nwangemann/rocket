@@ -1,4 +1,5 @@
 import { DIVISION_NAMES } from '../tracker/constants.ts';
+import { ladderFloors } from '../tracker/ladder.ts';
 import type { DailyPoint, SeasonFloors, SeasonStart, Standing, TierFloor } from './types.ts';
 
 type Ranked = Pick<DailyPoint, 'date' | 'rating' | 'tierId'>;
@@ -118,6 +119,22 @@ export function seasonFloors(
   const last = out.at(-1);
   if (last && standing) last.floors = withStanding(last.floors, standing);
   return out;
+}
+
+/**
+ * The tier floors of a playlist. Where the playlist has a published ladder they are its
+ * cutoffs, the same over the whole history; otherwise they are estimated from the ratings,
+ * season by season, and `estimated` says so.
+ */
+export function playlistFloors(
+  playlistId: number | null,
+  points: readonly Ranked[],
+  starts: readonly SeasonStart[],
+  standing: Standing | null = null,
+): { seasons: SeasonFloors[]; estimated: boolean } {
+  const floors = playlistId === null ? null : ladderFloors(playlistId);
+  if (!floors) return { seasons: seasonFloors(points, starts, standing), estimated: true };
+  return { seasons: [{ season: null, from: points[0]?.date ?? '', floors }], estimated: false };
 }
 
 /** The floors of the latest season with points; none without points. */

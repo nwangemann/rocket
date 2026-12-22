@@ -30,6 +30,14 @@ The bookmarklet does not collect distributions: the parser and the stored rows a
 
 Every sync keeps its raw responses under `data/raw/<time of receipt>/`, gzipped (`profile.json.gz`, `history.json.gz`, `sessions.json.gz`, `season-<n>.json.gz`, `distribution-<playlist id>.json.gz` and a `meta.json.gz`). A history equal to the one before it is not stored again: `historyFrom` in the meta file names the folder that holds it. `data/` is git-ignored.
 
+## OmniStats MMR chart
+
+The rating at which each division of each rank begins comes from the MMR chart OmniStats publishes at <https://omnistats.org/mmr-chart>, read on 2026-12-21 (the chart gives 2026-12-01 as its last update). The figures for 1v1, 2v2, 3v3, Hoops, Rumble, Dropshot, Snowday, Tournament Matches and Heatseeker are copied into `src/core/tracker/ladder.ts`. The chart has no table for Ranked 4v4 Quads.
+
+- They are entry cutoffs: the rating needed to enter a division, not the rating at which it is lost.
+- The app requests nothing from OmniStats. To update the table, read the chart again and change the figures and the date in the file.
+- OmniStats is not affiliated with this project, Psyonix or Epic Games.
+
 ## Demo data
 
-The demo player `DemoPlayer` is generated from a seed: ratings, seasons, match results, lifetime totals and population counts are all made up, on a ladder of the project's own. It is not real data and describes no real player.
+The demo player `DemoPlayer` is generated from a seed: ratings, seasons, match results, lifetime totals and population counts are all made up. Its ranks are read from the ladders above. It is not real data and describes no real player.

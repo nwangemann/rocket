@@ -4,7 +4,7 @@ import type { FormResult } from '../core/analytics/form.ts';
 import type { OverviewSnapshot } from '../core/api/types.ts';
 import { drawdown } from '../core/analytics/drawdown.ts';
 import { headline } from '../core/analytics/headline.ts';
-import { currentFloors, seasonFloors } from '../core/analytics/seasonFloors.ts';
+import { currentFloors, playlistFloors } from '../core/analytics/seasonFloors.ts';
 import { tierProgress } from '../core/analytics/tierProgress.ts';
 import { periodDelta } from '../core/analytics/periodDelta.ts';
 import type { DailyPoint, SeasonStart, Standing } from '../core/analytics/types.ts';
@@ -26,8 +26,8 @@ export type Tile = {
   badge?: { tierId: number; divisionId: number | null };
   /** How far the rating sits between this tier's floor and the next tier's, 0 to 1. */
   progress?: number | null;
-  /** The estimated floors of this tier and the next, which `progress` is measured between. */
-  floors?: { from: number; to: number } | null;
+  /** The floors of this tier and the next, which `progress` is measured between. */
+  floors?: { from: number; to: number; estimated: boolean } | null;
   /** `Top 20%`, from the latest sync's percentile; null when Tracker gave none. */
   top?: string | null;
   /** The current run of wins or losses; null when there is none. */
@@ -120,6 +120,8 @@ export function formOf(results: readonly FormResult[]): Form | null {
 }
 
 export type TileInput = {
+  /** The playlist, for its ladder; without one the floors are estimated from the history. */
+  playlistId?: number;
   points: readonly DailyPoint[];
   /** The latest results of this playlist, oldest first. */
   form?: readonly FormResult[];
@@ -147,6 +149,7 @@ export function standingOf(snapshot: OverviewSnapshot | null): Standing | null {
  * clock, so a series that has not been synced for a while still reads as of its own last day.
  */
 export function buildTiles({
+  playlistId,
   points,
   snapshot,
   peak,
@@ -158,18 +161,25 @@ export function buildTiles({
   const tierId = snapshot ? snapshot.tierId : (last?.tierId ?? null);
   const divisionId = snapshot ? snapshot.divisionId : (last?.divisionId ?? null);
 
-  const tiers = currentFloors(seasonFloors(points, seasonMarkers, standingOf(snapshot)));
+  const { seasons, estimated } = playlistFloors(
+    playlistId ?? null,
+    points,
+    seasonMarkers,
+    standingOf(snapshot),
+  );
+  const tiers = currentFloors(seasons);
   const progress = rating !== null && tierId !== null ? tierProgress(rating, tierId, tiers) : null;
   const floorOf = (id: number) => tiers.find((floor) => floor.tierId === id)?.rating;
   const from = tierId === null ? undefined : floorOf(tierId);
   const to = tierId === null ? undefined : floorOf(tierId + 1);
-  const floors = progress === null || from === undefined || to === undefined ? null : { from, to };
+  const floors =
+    progress === null || from === undefined || to === undefined ? null : { from, to, estimated };
   const sentences = headline({
     points,
     progress:
       progress === null || tierId === null
         ? null
-        : { percent: gaugePercent(progress), nextTier: tierName(tierId + 1) },
+        : { percent: gaugePercent(progress), nextTier: tierName(tierId + 1), estimated },
     winStreak: snapshot?.winStreak ?? null,
   });
 

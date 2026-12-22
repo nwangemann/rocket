@@ -1,6 +1,6 @@
 # 5. Tier floors per season
 
-- Status: accepted
+- Status: superseded by [ADR 6](0006-published-ladder.md) for playlists with a published ladder; still in use for the others
 - Date: 2026-12-21
 
 ## Context

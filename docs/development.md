@@ -96,7 +96,7 @@ Only `/sync/plan` and `/ingest` answer CORS, for `https://rocketleague.tracker.n
 
 `src/core/demo/generate.ts` produces rows for every table for `DemoPlayer` from a seed. The player it describes is on the way up:
 
-- **Span.** 400 days ending 2026-12-15, on a synthetic ladder (tier `t` starts at `100 + 60 t`, four divisions each).
+- **Span.** 400 days ending 2026-12-15, ranked on the ladders in `src/core/tracker/ladder.ts` (casual, which has none, on the 3v3 one).
 - **Days.** About one day in five is a rest day. On every other day one playlist is the day's focus (2v2 most often, then 3v3, 1v1 and casual) and each other playlist joins one time in five, so days with a single playlist are common, as the playstyle profile needs.
 - **Ratings.** Each match moves the rating 3 to 9 points; a win is likelier the further the rating sits below a trend line. The trend rises steadily, dips in a slump two thirds of the way through and surges over the last 60 days, so the series ends at or near all-time highs. 3v3 slips back a little in the last week, which leaves it just under a tier it has already reached.
 - **Seasons.** About 90 days each across the daily series, and their results follow it (final rating is the series value at the season's end, peak its maximum in that season). Thirteen seasons of results in all: the earlier ones climb gradually into the start of the series, and the current season's row equals the latest snapshot. All-time peaks are included.

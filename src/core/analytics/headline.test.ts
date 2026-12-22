@@ -58,6 +58,13 @@ describe('headline', () => {
     );
   });
 
+  it('does not call the way to the next tier estimated when the floors are the ladder', () => {
+    const progress = { percent: 2, nextTier: 'Champion II', estimated: false };
+    expect(headline({ points: WORKED, progress, winStreak: null })).toContain(
+      '2% of the way to Champion II.',
+    );
+  });
+
   it('mentions a streak from 3 either way', () => {
     expect(withStreak(3)).toContain('3 wins in a row.');
     expect(withStreak(-4)).toContain('4 losses in a row.');

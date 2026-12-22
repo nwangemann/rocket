@@ -32,7 +32,7 @@ Up is blue and down is orange everywhere.
 **Charts**
 
 - **Rating chart.** A line, weekly candles or monthly candles over 1 month to all time, with a navigator strip that sets the range by dragging.
-  - Overlays: 7 and 30 point moving averages, Bollinger bands, tier floors (estimated season by season, since the ranks are set again each season), season markers, and markers for rank up, rank down and a new high.
+  - Overlays: 7 and 30 point moving averages, Bollinger bands, tier floors (the rating at which each rank begins), season markers, and markers for rank up, rank down and a new high.
   - A band along the bottom is coloured by tier over time.
   - Time at rating draws how many days the rating spent in each 10-point band, with the share of days in each tier under the chart. It needs 14 days in view.
 - **Compare.** 1v1, 2v2 and 3v3 on one chart, as change since the start of the visible range.
@@ -126,7 +126,8 @@ Ratings and match totals shown for a real player come from Tracker Network (rock
 - On systems other than macOS the Sync button cannot open the browser, and the backup has not been tried.
 - **Where you stand** shows for the demo player only: the bookmark does not yet collect the player counts it needs.
 - Tracker Network does not serve every past season. A season it refuses stays missing from the Seasons panel, and Rocket asks for it again once a week.
-- Tier floors, the gauge and some wins and losses are estimates from your own history, and are labelled as such.
+- Tier floors and the gauge use published rank cutoffs, which can lag a change in the game. A rank is kept for a while below its floor, so the gauge can read 0% just after a promotion.
+- Ranked 4v4 Quads has no published cutoffs: its floors and gauge, like some wins and losses, are estimates from your own history, and are labelled as such.
 
 ## Back up and restore
 

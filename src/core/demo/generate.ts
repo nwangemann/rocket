@@ -1,9 +1,16 @@
 // Seeded demo data for `DemoPlayer`. Pure: the same seed gives the same rows.
-// The ratings follow a synthetic ladder defined here, not Tracker's real one. The story is a
+// Ranks follow the published ladder of each playlist (`../tracker/ladder.ts`). The story is a
 // player on the way up: a steady climb, a slump two thirds of the way through, then a surge to
 // new peaks over the last weeks.
 
 import { addDays } from '../analytics/dates.ts';
+import {
+  divisionStart,
+  ladderOf,
+  nextDivisionStart,
+  rankAt,
+  type Ladder,
+} from '../tracker/ladder.ts';
 import type {
   AllTimePeakRow,
   DistributionRow,
@@ -103,7 +110,7 @@ function percentileOf(playlistId: number, rating: number): number {
   const weights = curveWeights(playlistId);
   let share = (rating - 100) / 13.5;
   if (weights.length > 0) {
-    const { tierId, divisionId } = ladder(rating);
+    const { tierId, divisionId } = ladder(rating, playlistId);
     const at = tierId * 4 + divisionId;
     const sum = weights.reduce((a, b) => a + b, 0);
     const below = weights.reduce((a, w, i) => (i + 4 < at ? a + w : a), 0);
@@ -112,12 +119,14 @@ function percentileOf(playlistId: number, rating: number): number {
   return Math.round(Math.min(99.9, Math.max(0.1, share)) * 10) / 10;
 }
 
-/** Tier and division on the synthetic ladder: tier t starts at 100 + 60 t, four divisions each. */
-export function ladder(rating: number): { tierId: number; divisionId: number } {
-  if (rating < 160) return { tierId: 0, divisionId: 0 };
-  const tierId = Math.min(22, Math.floor((rating - 100) / 60));
-  const divisionId = Math.min(3, Math.floor(((rating - 100 - 60 * tierId) / 60) * 4));
-  return { tierId, divisionId };
+/** The ladder a demo playlist is ranked on: its own, or the 3v3 one where it has none. */
+function ladderFor(playlistId: number): Ladder {
+  return ladderOf(playlistId) ?? ladderOf(13) ?? [];
+}
+
+/** Tier and division of a rating on the playlist's ladder. */
+export function ladder(rating: number, playlistId = 13): { tierId: number; divisionId: number } {
+  return rankAt(ladderFor(playlistId), rating);
 }
 
 export type DemoSync = {
@@ -131,18 +140,18 @@ export type DemoSync = {
   season: number;
 };
 
-/** Points to the next division on the synthetic ladder; null where it has none above. */
-export function toNextDivision(rating: number): number | null {
-  const { tierId, divisionId } = ladder(rating);
-  if (tierId === 0 || tierId === 22) return null;
-  return 100 + 60 * tierId + 15 * (divisionId + 1) - rating;
+/** Points to the next division on the playlist's ladder; null where it has none above. */
+export function toNextDivision(rating: number, playlistId = 13): number | null {
+  const { tierId, divisionId } = ladder(rating, playlistId);
+  const next = nextDivisionStart(ladderFor(playlistId), tierId, divisionId);
+  return tierId === 0 || next === null ? null : next - rating;
 }
 
-/** Points above the start of the division on the synthetic ladder; null where it has no ranks. */
-export function toPreviousDivision(rating: number): number | null {
-  const { tierId, divisionId } = ladder(rating);
-  if (tierId === 0 || tierId === 22) return null;
-  return rating - (100 + 60 * tierId + 15 * divisionId);
+/** Points above the start of the division on the playlist's ladder; null where it has no ranks. */
+export function toPreviousDivision(rating: number, playlistId = 13): number | null {
+  const { tierId, divisionId } = ladder(rating, playlistId);
+  const start = divisionStart(ladderFor(playlistId), tierId, divisionId);
+  return tierId === 0 || tierId === 22 || start === null ? null : rating - start;
 }
 
 export type DemoData = {
@@ -281,7 +290,7 @@ export function generateDemo(seed: number): DemoData {
       }
       // The season peak follows the daily series, which keeps only the last rating of a day.
       s.seasonPeak = Math.max(s.seasonPeak, s.rating);
-      const { tierId, divisionId } = ladder(s.rating);
+      const { tierId, divisionId } = ladder(s.rating, id);
       data.historyPoints.push({ playlistId: id, date, rating: s.rating, tierId, divisionId });
     }
 
@@ -302,7 +311,7 @@ export function generateDemo(seed: number): DemoData {
     for (const playlistId of active) {
       const s = state.get(playlistId);
       if (!s) continue;
-      const { tierId, divisionId } = ladder(s.rating);
+      const { tierId, divisionId } = ladder(s.rating, playlistId);
       data.snapshots.push({
         syncId: id,
         playlistId,
@@ -315,8 +324,8 @@ export function generateDemo(seed: number): DemoData {
         percentile: percentileOf(playlistId, s.rating),
         seasonPeak: s.seasonPeak,
         // Casual carries no distances, so one playlist shows the hero without a gauge.
-        toNextDivision: playlistId === 0 ? null : toNextDivision(s.rating),
-        toPreviousDivision: playlistId === 0 ? null : toPreviousDivision(s.rating),
+        toNextDivision: playlistId === 0 ? null : toNextDivision(s.rating, playlistId),
+        toPreviousDivision: playlistId === 0 ? null : toPreviousDivision(s.rating, playlistId),
       });
     }
     data.lifetimes.push({
@@ -349,7 +358,7 @@ export function generateDemo(seed: number): DemoData {
             base - (lastBeforeWalk - season) * 14 + (season === lastBeforeWalk ? 0 : int(-6, 6)),
           ),
         );
-      const { tierId, divisionId } = ladder(rating);
+      const { tierId, divisionId } = ladder(rating, playlistId);
       data.seasonResults.push({
         season,
         playlistId,
@@ -380,7 +389,7 @@ export function generateDemo(seed: number): DemoData {
   for (const playlistId of RANKED) {
     const peak = state.get(playlistId)?.peak;
     if (!peak) continue;
-    const { tierId, divisionId } = ladder(peak.rating);
+    const { tierId, divisionId } = ladder(peak.rating, playlistId);
     data.allTimePeaks.push({
       playlistId,
       rating: peak.rating,

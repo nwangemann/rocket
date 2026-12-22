@@ -72,7 +72,7 @@ Pure functions over a daily series (`DailyPoint[]`). Dates are `YYYY-MM-DD` stri
 | `bollinger.ts`                              | Bollinger bands over `n` points and `k` standard deviations.                                                                                               |
 | `drawdown.ts`                               | Per-point distance below the running peak, and a summary.                                                                                                  |
 | `seasonStarts.ts`                           | The day each season began, read from the history against the season results, with the first sync of a season as the fallback.                              |
-| `seasonFloors.ts`                           | The estimated tier floors of each season, and of the current one (see Tier floors below).                                                                  |
+| `seasonFloors.ts`                           | The tier floors of a playlist: its ladder, or an estimate per season (see Tier floors below).                                                              |
 | `tierProgress.ts`                           | 0 to 1 between this tier's floor and the next tier's, or null when either is unknown.                                                                      |
 | `dailyChanges.ts`                           | `{ date, change, gapDays }` for every point after the first.                                                                                               |
 | `dailyMatches.ts`                           | Matches since the previous sync point, per sync point.                                                                                                     |
@@ -126,9 +126,10 @@ The modules with rules a reader needs:
 - The change runs from the first point on or after the season's marker to the last point before the next marker; it is null under two points or without a marker.
 - `allocationSeasons` lists the seasons with ranked matches, newest first.
 
-**Tier floors (`seasonStarts.ts`, `seasonFloors.ts`).**
+**Tier floors (`ladder.ts`, `seasonStarts.ts`, `seasonFloors.ts`).**
 
-- Rank thresholds are set again each season, so floors are worked out season by season ([ADR 5](adr/0005-floors-per-season.md)).
+- `src/core/tracker/ladder.ts` holds the rating at which every division of every tier begins, per playlist, from a published chart ([ADR 6](adr/0006-published-ladder.md)). `playlistFloors` gives a playlist's ladder as its tier floors, the same over the whole history, and says whether the floors are estimated.
+- A playlist without a ladder (Ranked 4v4 Quads, Casual) has its floors estimated from the ratings, season by season ([ADR 5](adr/0005-floors-per-season.md)). The rest of this list describes that estimate.
 - `seasonStarts`: a season's last day is the latest day of the history on which the most playlists stood exactly at their season result (rating, tier and division), when that is at least two and more than half of them. The next season begins with the following day of the history. The first local date a sync reported a season is used when it is earlier, or when the history cannot tell.
 - `seasonFloors`: within a season a tier's floor is the lowest rating seen in it, raised above every rating held in a lower tier that season, so a rating that is still ranked below a tier never reads as past its floor. A tier not seen in a season keeps the floor of the season before while that still fits between its neighbours.
 - The latest snapshot corrects the current season from its points to the next division and to the division below. With both, the division's width is known, and four divisions of that width give the floors of this tier and the next. With one, the next tier begins no lower than the next division (exactly there from the top division), and this tier no higher than the start of this division (exactly there from the first).
@@ -163,7 +164,7 @@ The modules with rules a reader needs:
 
 - `generate.ts` is the pure generator; `server/seed.ts` writes its rows into the database.
 - Match results cover every match of the last 10 days and the last match per playlist of the active day before them, as the sessions response reaches only the latest play.
-- The last 30 demo syncs are marked collector version 2, a version only the demo generator writes (the bookmarklet is version 1 and collects no distribution), and carry a distribution per ranked playlist: a bell curve over the synthetic ladder that grows a little with each sync.
+- The last 30 demo syncs are marked collector version 2, a version only the demo generator writes (the bookmarklet is version 1 and collects no distribution), and carry a distribution per ranked playlist: a bell curve over the ladder's divisions that grows a little with each sync.
 - Each demo snapshot's percentile is the share of that curve below its tier and division, so the hero's `Top X%` and the Where you stand panel agree.
 - At a demo start the rows are seeded into an empty database, and seeded again when the database's `user_version` is not the generator's `DEMO_DATA_VERSION`.
 
@@ -378,7 +379,7 @@ Logic, hooks and chart helpers (plain TypeScript, unit tested where there is ari
 
 - **Tiles.** `buildTiles` decides what each tile says. Periods count back from the date of the last point. A period the history does not cover is marked with a dagger. Fewer than two points show dashes for the changes.
 - **Hero.** The first tile is shown as the hero: the rating at display size, the tier and division, the rank badge and the boost gauge. The six other tiles sit beside it. A change tile has an arrow and a coloured top edge, blue for up and orange for down.
-- **Boost gauge.** A 270 degree arc, blue to boost yellow, showing `tierProgress`. Floors are estimated from the player's own history, so the arc is labelled "estimated" and is left out when either floor is unknown. Hovering it, or reading it with a screen reader, gives both floors.
+- **Boost gauge.** A 270 degree arc, blue to boost yellow, showing `tierProgress`. The floors are the playlist's ladder. Where the playlist has none they are estimated from the player's own history and the arc is labelled "estimated". The arc is left out when either floor is unknown. Hovering it, or reading it with a screen reader, gives both floors.
 - **Top X%.** 100 minus Tracker's percentile, rounded and never under 1. It is left out when Tracker gave none.
 - **Streak chip.** The current run (`W3`, `L2`) from the latest sync, left out at zero or when Tracker gave none. The ticker carries the same chip.
 - **Headline.** Along the foot of the hero, `headline` says in up to three sentences what stands out.
@@ -397,7 +398,7 @@ The hero shows the latest results of the playlist as a row of W and L pips, olde
 
 - **Modes.** Line, weekly candles or monthly candles. The line is an area series with a soft blue gradient and a blurred copy of the line behind it. Candles are blue for up and orange for down, with a histogram of active days in the bottom fifth of the pane.
 - **Overlays.** 7 and 30 point moving averages, 20-point Bollinger bands (two standard deviations), tier floors and season markers work in every mode. In the candle modes an average or a band takes its last value inside each candle.
-- **Tier floors.** Dashed lines in the tier family colour, each drawn over the season it holds for, so a floor steps where a season begins. The tier names of the season at the right edge are written on their lines, so the price axis keeps only its own ticks. A name moves left of any rank marker in its way.
+- **Tier floors.** Dashed lines in the tier family colour. Ladder floors run over the whole chart; estimated floors are each drawn over the season they hold for, so they step where a season begins. The tier names of the season at the right edge are written on their lines, so the price axis keeps only its own ticks. A name moves left of any rank marker in its way.
 - **Season markers.** An arrow and the season name on the first point on or after the day the season began.
 - **Event markers** (the Events toggle, on by default). A blue triangle for a rank up, an orange one for a rank down, a yellow diamond for a new all-time high. Only changes of tier are drawn; the tooltip and the day drawer still list division moves. Markers are thinned so a busy stretch stays readable, appear once per candle and kind, and give way to a season marker close by.
 - **Rank journey ribbon.** A thin band along the bottom of the plot, coloured by tier family over time.

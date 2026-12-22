@@ -5,8 +5,8 @@ import { prefersReducedMotion } from './useCountUp.ts';
 type Props = {
   /** 0 to 1, or null when a tier floor is unknown: the ring is left out. */
   progress: number | null;
-  /** The estimated floors the ring is measured between, for the hover text and alternative. */
-  floors: { from: number; to: number } | null;
+  /** The floors the ring is measured between, for the hover text and alternative. */
+  floors: { from: number; to: number; estimated: boolean } | null;
   tier: string;
   /** The name of the next tier, for the label and the text alternative. */
   nextTier: string;
@@ -32,7 +32,7 @@ export function BoostGauge({ progress, floors, tier, nextTier, children }: Props
   const spoken =
     percent === null || floors === null
       ? null
-      : `${percent}% of the way to ${nextTier}, estimated from your own history: ${tier} from ${floors.from}, ${nextTier} from ${floors.to}`;
+      : `${percent}% of the way to ${nextTier}${floors.estimated ? ', estimated from your own history' : ''}: ${tier} from ${floors.from}, ${nextTier} from ${floors.to}`;
   return (
     <div
       className="gauge"
@@ -69,7 +69,7 @@ export function BoostGauge({ progress, floors, tier, nextTier, children }: Props
         <p className="gauge-label" aria-hidden="true">
           <span className="gauge-percent">{percent}%</span>
           <span className="gauge-next">to {nextTier}</span>
-          <span className="gauge-estimate">estimated</span>
+          {floors?.estimated === false ? null : <span className="gauge-estimate">estimated</span>}
         </p>
       )}
     </div>

@@ -8,6 +8,10 @@ The charts are drawn with Lightweight Charts, version 5, copyright TradingView, 
 - The package includes parts of tslib (Microsoft Corporation, BSD Zero Clause License).
 - It depends on fancy-canvas 2 (copyright TradingView, Inc., MIT License), which is part of the built app.
 
+## Rank cutoffs
+
+The table of rank cutoffs in `src/core/tracker/ladder.ts` is copied from the MMR chart published by OmniStats, <https://omnistats.org/mmr-chart> (© 2026 OmniStats). Rocket League and its rank names belong to Psyonix and Epic Games. This project is not affiliated with any of them.
+
 ## Fonts
 
 The page is set in two open-licence fonts, installed from the Fontsource packages and served from the app itself (no request to a font host). Both are under the SIL Open Font License 1.1.

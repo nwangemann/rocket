@@ -4,15 +4,14 @@ import { shareBelow } from '../analytics/population.ts';
 import { DEMO_DAYS, DEMO_END_DATE, DEMO_PLAYER, generateDemo, ladder } from './generate.ts';
 
 describe('ladder', () => {
-  it('follows the synthetic ladder', () => {
-    expect(ladder(159)).toEqual({ tierId: 0, divisionId: 0 });
-    expect(ladder(160)).toEqual({ tierId: 1, divisionId: 0 });
-    expect(ladder(174)).toEqual({ tierId: 1, divisionId: 0 });
-    expect(ladder(175)).toEqual({ tierId: 1, divisionId: 1 });
-    expect(ladder(219)).toEqual({ tierId: 1, divisionId: 3 });
-    expect(ladder(220)).toEqual({ tierId: 2, divisionId: 0 });
-    expect(ladder(1420)).toEqual({ tierId: 22, divisionId: 0 });
-    expect(ladder(1450)).toEqual({ tierId: 22, divisionId: 2 });
+  it('follows the published ladder of the playlist', () => {
+    expect(ladder(-101)).toEqual({ tierId: 0, divisionId: 0 });
+    expect(ladder(1074)).toEqual({ tierId: 15, divisionId: 3 });
+    expect(ladder(1075)).toEqual({ tierId: 16, divisionId: 0 });
+    expect(ladder(1094)).toEqual({ tierId: 16, divisionId: 1 });
+    expect(ladder(1900)).toEqual({ tierId: 22, divisionId: 0 });
+    expect(ladder(1000, 10)).toEqual({ tierId: 16, divisionId: 1 });
+    expect(ladder(1000, 11)).toEqual({ tierId: 15, divisionId: 0 });
   });
 });
 
@@ -52,7 +51,9 @@ describe('generateDemo', () => {
     for (const p of data.historyPoints) {
       expect(p.rating).toBeGreaterThanOrEqual(120);
       expect(p.rating).toBeLessThanOrEqual(1450);
-      expect({ tierId: p.tierId, divisionId: p.divisionId }).toEqual(ladder(p.rating));
+      expect({ tierId: p.tierId, divisionId: p.divisionId }).toEqual(
+        ladder(p.rating, p.playlistId),
+      );
     }
     const three = data.historyPoints.filter((p) => p.playlistId === 13);
     for (let i = 1; i < three.length; i += 1) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WORKED } from './fixture.ts';
-import { currentFloors, seasonFloors } from './seasonFloors.ts';
+import { currentFloors, playlistFloors, seasonFloors } from './seasonFloors.ts';
 
 const at = (date: string, rating: number, tierId: number | null) => ({ date, rating, tierId });
 
@@ -199,5 +199,28 @@ describe('seasonFloors with the latest standing', () => {
     ]);
     const high = { ...standing, toNextDivision: 20 };
     expect(currentFloors(seasonFloors(more, starts, high)).map((f) => f.tierId)).toEqual([15, 16]);
+  });
+});
+
+describe('playlistFloors', () => {
+  it('gives the ladder of a playlist that has one, the same over the whole history', () => {
+    const { seasons, estimated } = playlistFloors(13, WORKED, [{ season: 39, date: '2026-01-10' }]);
+    expect(estimated).toBe(false);
+    expect(seasons).toHaveLength(1);
+    expect(seasons[0]?.from).toBe('2026-01-05');
+    expect(currentFloors(seasons)).toContainEqual({ tierId: 16, rating: 1075 });
+    expect(currentFloors(seasons)).toContainEqual({ tierId: 17, rating: 1195 });
+  });
+
+  it('gives the ladder with no points yet', () => {
+    expect(currentFloors(playlistFloors(11, [], []).seasons)).toHaveLength(22);
+  });
+
+  it('estimates from the history for a playlist without a ladder', () => {
+    expect(playlistFloors(0, WORKED, [])).toEqual({
+      seasons: seasonFloors(WORKED, []),
+      estimated: true,
+    });
+    expect(playlistFloors(null, WORKED, []).estimated).toBe(true);
   });
 });

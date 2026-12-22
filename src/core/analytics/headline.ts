@@ -8,7 +8,8 @@ const STREAK_FROM = 3;
 export type HeadlineInput = {
   points: readonly RatingPoint[];
   /** The whole percent towards the next tier that the gauge shows; null when unknown. */
-  progress: { percent: number; nextTier: string } | null;
+  /** `estimated` is false when the floors come from the playlist's ladder. */
+  progress: { percent: number; nextTier: string; estimated?: boolean } | null;
   /** The latest sync's run: positive wins, negative losses. */
   winStreak: number | null;
 };
@@ -39,7 +40,9 @@ export function headline({ points, progress, winStreak }: HeadlineInput): string
   }
 
   if (progress)
-    sentences.push(`${progress.percent}% of the way to ${progress.nextTier} (estimated).`);
+    sentences.push(
+      `${progress.percent}% of the way to ${progress.nextTier}${progress.estimated === false ? '' : ' (estimated)'}.`,
+    );
 
   if (winStreak !== null && Math.abs(winStreak) >= STREAK_FROM)
     sentences.push(`${Math.abs(winStreak)} ${winStreak > 0 ? 'wins' : 'losses'} in a row.`);

@@ -3,6 +3,7 @@ import { rankEvents } from '../core/analytics/rankEvents.ts';
 import { timeAtRating } from '../core/analytics/timeAtRating.ts';
 import { useCallback, useMemo, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { DailyPoint, Standing } from '../core/analytics/types.ts';
+import { ladderOf } from '../core/tracker/ladder.ts';
 import type { DayResult, SeasonMarker } from '../core/api/types.ts';
 import {
   DEFAULT_RANGE,
@@ -33,6 +34,7 @@ import { TierShare } from './TierShare.tsx';
 import { pointsShown, shownDays, type ShownDays } from './timeAtRatingLogic.ts';
 
 type Props = {
+  playlistId: number;
   playlistName: string;
   points: readonly DailyPoint[];
   seasonMarkers: readonly SeasonMarker[];
@@ -60,6 +62,7 @@ type Props = {
 };
 
 export function ChartPanel({
+  playlistId,
   playlistName,
   points,
   seasonMarkers,
@@ -267,6 +270,7 @@ export function ChartPanel({
           />
         ) : (
           <RatingChart
+            playlistId={playlistId}
             playlistName={playlistName}
             points={points}
             seasonMarkers={seasonMarkers}
@@ -352,9 +356,12 @@ export function ChartPanel({
       {comparing ? null : (
         <p className="chart-note">
           Moving averages count active days, not calendar days, and stop where more than 14 days
-          have no point. Bands are 20 active days, two standard deviations. Tier floors are
-          estimated from your own history. Rank markers show changes of tier only; the tooltip and
-          the day panel list moves between divisions as well.
+          have no point. Bands are 20 active days, two standard deviations.{' '}
+          {ladderOf(playlistId)
+            ? 'Tier floors are the published rank cutoffs; a rank is kept for a while below its floor.'
+            : 'Tier floors are estimated from your own history.'}{' '}
+          Rank markers show changes of tier only; the tooltip and the day panel list moves between
+          divisions as well.
         </p>
       )}
     </Panel>

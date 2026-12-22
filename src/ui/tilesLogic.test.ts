@@ -73,7 +73,16 @@ describe('buildTiles on the worked example', () => {
   it('carries the two floors the gauge is measured between', () => {
     const next = [...WORKED, { ...WORKED.at(-1)!, rating: 1080, tierId: 16 }];
     const current = byId(buildTiles({ points: next, snapshot, peak: null }), 'current');
-    expect(current.floors).toEqual({ from: expect.any(Number), to: 1080 });
+    expect(current.floors).toEqual({ from: expect.any(Number), to: 1080, estimated: true });
+  });
+
+  it('measures the gauge between the ladder floors of a playlist that has them', () => {
+    const current = byId(
+      buildTiles({ playlistId: 13, points: WORKED, snapshot, peak: null }),
+      'current',
+    );
+    expect(current.floors).toEqual({ from: 995, to: 1075, estimated: false });
+    expect(current.progress).toBeCloseTo(15 / 80, 10);
   });
 
   it('reads the next floor from the points to the next division, not from an earlier season', () => {
@@ -99,7 +108,7 @@ describe('buildTiles on the worked example', () => {
       }),
       'current',
     );
-    expect(current.floors).toEqual({ from: 995, to: 1071 });
+    expect(current.floors).toEqual({ from: 995, to: 1071, estimated: true });
     expect(current.progress).toBeCloseTo(73 / 76, 10);
   });
 

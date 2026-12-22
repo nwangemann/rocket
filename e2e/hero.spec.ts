@@ -7,10 +7,10 @@ test('the hero shows the rating, the rank and a boost gauge when the next tier f
   const hero = page.getByRole('region', { name: 'Current rating' });
   const gauge = hero.getByRole('img', { name: /\d+% of the way to Champion I/ });
   await expect(gauge).toBeVisible();
-  const floors = /estimated from your own history: Diamond III from \d+, Champion I from \d+/;
+  const floors = /of the way to Champion I: Diamond III from 995, Champion I from 1075/;
   await expect(gauge).toHaveAccessibleName(floors);
   await expect(gauge).toHaveAttribute('title', floors);
-  await expect(hero.locator('.gauge-estimate')).toHaveText('estimated');
+  await expect(hero.locator('.gauge-estimate')).toHaveCount(0);
   await expect(hero.locator('.hero-tier')).toHaveText('Diamond III');
   await expect(hero.locator('.hero-division')).toHaveText('Division IV');
 });
