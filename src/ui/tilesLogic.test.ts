@@ -14,6 +14,7 @@ const snapshot: OverviewSnapshot = {
   percentile: 50,
   seasonPeak: 1018,
   toNextDivision: null,
+  toPreviousDivision: null,
   localDate: '2026-01-20',
 };
 
@@ -82,7 +83,13 @@ describe('buildTiles on the worked example', () => {
       at('2026-12-16', 1021, 15, 1),
       at('2026-12-21', 1068, 15, 3),
     ];
-    const now = { ...snapshot, rating: 1068, divisionId: 3, toNextDivision: 3 };
+    const now = {
+      ...snapshot,
+      rating: 1068,
+      divisionId: 3,
+      toNextDivision: 3,
+      toPreviousDivision: 16,
+    };
     const current = byId(
       buildTiles({
         points,
@@ -92,8 +99,8 @@ describe('buildTiles on the worked example', () => {
       }),
       'current',
     );
-    expect(current.floors).toEqual({ from: 1021, to: 1071 });
-    expect(current.progress).toBeCloseTo(47 / 50, 10);
+    expect(current.floors).toEqual({ from: 995, to: 1071 });
+    expect(current.progress).toBeCloseTo(73 / 76, 10);
   });
 
   it('counts periods back from the last point', () => {

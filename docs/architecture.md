@@ -132,7 +132,7 @@ The modules with rules a reader needs:
 - Rank thresholds are set again each season, so floors are worked out season by season ([ADR 5](adr/0005-floors-per-season.md)).
 - `seasonStarts`: a season's last day is the latest day of the history on which the most playlists stood exactly at their season result (rating, tier and division), when that is at least two and more than half of them. The next season begins with the following day of the history. The first local date a sync reported a season is used when it is earlier, or when the history cannot tell.
 - `seasonFloors`: within a season a tier's floor is the lowest rating seen in it, raised above every rating held in a lower tier that season, so a rating that is still ranked below a tier never reads as past its floor. A tier not seen in a season keeps the floor of the season before while that still fits between its neighbours.
-- The latest snapshot corrects the current season: the next tier begins no lower than the rating plus the points to the next division, and exactly there from the top division.
+- The latest snapshot corrects the current season from its points to the next division and to the division below. With both, the division's width is known, and four divisions of that width give the floors of this tier and the next. With one, the next tier begins no lower than the next division (exactly there from the top division), and this tier no higher than the start of this division (exactly there from the first).
 
 **Time at rating (`timeAtRating.ts`).**
 
@@ -195,13 +195,14 @@ All routes are under `/api`.
 
 SQLite through `node:sqlite` ([ADR 2](adr/0002-sqlite.md)). `server/db.ts` has `openDb(path)`, which opens a file or `:memory:`, turns on foreign keys and applies pending migrations, and `transaction(db, work)`.
 
-| Migration               | Adds                                                                                                                                                   |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `001_init.sql`          | `sync` (one row per sync), `snapshot` (per playlist per sync), `lifetime` (per sync), `history_point`, `season_result` and `all_time_peak`.            |
-| `002_sync_health.sql`   | What each sync brought: playlists, rated playlists, history points, past seasons, whether lifetime totals came back, and the names of failed requests. |
-| `003_match_result.sql`  | `match_result`: one row per recent match, keyed by playlist, season and the season match count after it, with its result and the rating after.         |
-| `004_distribution.sql`  | `distribution`: one row per sync, ranked playlist, tier and division, with the number of players there.                                                |
-| `005_next_division.sql` | `snapshot.to_next_division`: the points still to win for the next division, null when the profile gave none.                                           |
+| Migration                   | Adds                                                                                                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `001_init.sql`              | `sync` (one row per sync), `snapshot` (per playlist per sync), `lifetime` (per sync), `history_point`, `season_result` and `all_time_peak`.            |
+| `002_sync_health.sql`       | What each sync brought: playlists, rated playlists, history points, past seasons, whether lifetime totals came back, and the names of failed requests. |
+| `003_match_result.sql`      | `match_result`: one row per recent match, keyed by playlist, season and the season match count after it, with its result and the rating after.         |
+| `004_distribution.sql`      | `distribution`: one row per sync, ranked playlist, tier and division, with the number of players there.                                                |
+| `005_next_division.sql`     | `snapshot.to_next_division`: the points still to win for the next division, null when the profile gave none.                                           |
+| `006_previous_division.sql` | `snapshot.to_previous_division`: the points that can be lost before the division below, null when the profile gave none.                               |
 
 - `history_point` and `season_result` are upserted; `all_time_peak` is replaced each sync. The first sync that sees a match keeps its `match_result` row.
 - Times are ISO 8601 UTC text and dates are `YYYY-MM-DD`.

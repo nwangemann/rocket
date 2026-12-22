@@ -69,6 +69,7 @@ function playlistRow(segment: Rec, fallbackSeason: number | null): SnapshotRow |
     percentile: asNumber(statOf(stats, 'rating')?.percentile),
     seasonPeak: statValue(stats, 'peakRating'),
     toNextDivision: asNumber(asRecord(statOf(stats, 'division')?.metadata)?.deltaUp),
+    toPreviousDivision: asNumber(asRecord(statOf(stats, 'division')?.metadata)?.deltaDown),
   };
 }
 

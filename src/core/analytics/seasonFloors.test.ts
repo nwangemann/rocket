@@ -108,7 +108,13 @@ describe('seasonFloors with the latest standing', () => {
     at('2026-12-16', 1021, 15),
     at('2026-12-21', 1068, 15),
   ];
-  const standing = { rating: 1068, tierId: 15, divisionId: 3, toNextDivision: 3 };
+  const standing = {
+    rating: 1068,
+    tierId: 15,
+    divisionId: 3,
+    toNextDivision: 3,
+    toPreviousDivision: null,
+  };
 
   it('sets the next tier exactly from the top division', () => {
     const seasons = seasonFloors(points, starts, standing);
@@ -143,6 +149,47 @@ describe('seasonFloors with the latest standing', () => {
       tierId: 16,
       rating: 1069,
     });
+  });
+
+  it('places both floors from the width of the division when both distances are known', () => {
+    // Division IV is 1052 to 1071: 19 wide, so Diamond III begins three divisions below 1052.
+    const both = { ...standing, toPreviousDivision: 16 };
+    expect(currentFloors(seasonFloors(points, starts, both))).toEqual([
+      { tierId: 15, rating: 995 },
+      { tierId: 16, rating: 1071 },
+    ]);
+    // Division II, 656 with 17 below and 2 above: 620 to 696.
+    const second = {
+      rating: 656,
+      tierId: 10,
+      divisionId: 1,
+      toNextDivision: 2,
+      toPreviousDivision: 17,
+    };
+    expect(currentFloors(seasonFloors([at('2026-12-16', 656, 10)], starts, second))).toEqual([
+      { tierId: 10, rating: 620 },
+      { tierId: 11, rating: 696 },
+    ]);
+  });
+
+  it('lowers this tier to the start of the division when only that distance is known', () => {
+    const down = {
+      rating: 969,
+      tierId: 14,
+      divisionId: 2,
+      toNextDivision: null,
+      toPreviousDivision: 21,
+    };
+    const series = [at('2026-12-17', 985, 15), at('2026-12-19', 969, 14)];
+    expect(currentFloors(seasonFloors(series, starts, down))).toEqual([
+      { tierId: 14, rating: 948 },
+      { tierId: 15, rating: 985 },
+    ]);
+    // A floor already below the division stays; from the first division it is exact.
+    const low = [at('2026-12-16', 940, 14), ...series];
+    expect(currentFloors(seasonFloors(low, starts, down))[0]).toEqual({ tierId: 14, rating: 940 });
+    const first = { ...down, divisionId: 0 };
+    expect(currentFloors(seasonFloors(low, starts, first))[0]).toEqual({ tierId: 14, rating: 948 });
   });
 
   it('drops floors that no longer fit round the corrected one', () => {

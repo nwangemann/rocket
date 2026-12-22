@@ -70,6 +70,7 @@ describe('openDb', () => {
       '003_match_result.sql',
       '004_distribution.sql',
       '005_next_division.sql',
+      '006_previous_division.sql',
     ]);
     for (const table of [
       'sync',
@@ -150,6 +151,7 @@ describe('ingest', () => {
       percentile: 57,
       season_peak: 1033,
       to_next_division: 8,
+      to_previous_division: 9,
     });
   });
 

@@ -45,27 +45,50 @@ function floorsOf(points: readonly Ranked[], before: readonly TierFloor[]): Tier
   return out;
 }
 
+/** `floors` with these set, less the floors that no longer fit round them. */
+function corrected(floors: readonly TierFloor[], set: readonly TierFloor[]): TierFloor[] {
+  const fits = (floor: TierFloor) =>
+    set.every((s) =>
+      floor.tierId < s.tierId
+        ? floor.rating < s.rating
+        : floor.tierId > s.tierId && floor.rating > s.rating,
+    );
+  return [...floors.filter(fits), ...set].toSorted((a, b) => a.tierId - b.tierId);
+}
+
 /**
- * The latest standing set against the last season's floors. The next tier begins no lower than
- * the next division does, and exactly there from the top division. Floors that no longer fit
- * round the corrected one are dropped.
+ * The latest standing set against the last season's floors, from the points to the divisions
+ * on either side of it:
+ * - with both, the division's width is known, and with four divisions of that width so are the
+ *   floors of this tier and the next;
+ * - the next tier begins no lower than the next division, and exactly there from the top one;
+ * - this tier begins no higher than this division, and exactly there from the first one.
  */
 function withStanding(floors: readonly TierFloor[], standing: Standing): TierFloor[] {
-  const { rating, tierId, divisionId, toNextDivision } = standing;
-  if (toNextDivision === null || toNextDivision <= 0) return [...floors];
-  const next = tierId + 1;
-  const line = rating + toNextDivision;
-  const known = floors.find((floor) => floor.tierId === next)?.rating;
-  const exact = divisionId === TOP_DIVISION;
-  if (!exact && (known === undefined || known >= line)) return [...floors];
-  return [
-    ...floors.filter(
-      (floor) =>
-        (floor.tierId < next && floor.rating < line) ||
-        (floor.tierId > next && floor.rating > line),
-    ),
-    { tierId: next, rating: line },
-  ].toSorted((a, b) => a.tierId - b.tierId);
+  const { rating, tierId, divisionId } = standing;
+  const up = standing.toNextDivision !== null && standing.toNextDivision > 0;
+  const down = standing.toPreviousDivision !== null && standing.toPreviousDivision >= 0;
+  const above = rating + (standing.toNextDivision ?? 0);
+  const below = rating - (standing.toPreviousDivision ?? 0);
+  const known = (id: number) => floors.find((floor) => floor.tierId === id)?.rating;
+  const set: TierFloor[] = [];
+
+  if (up && down && divisionId !== null) {
+    const width = above - below;
+    set.push({ tierId, rating: below - divisionId * width });
+    set.push({ tierId: tierId + 1, rating: above + (TOP_DIVISION - divisionId) * width });
+    return corrected(floors, set);
+  }
+  if (down) {
+    const here = known(tierId);
+    if (divisionId === 0 || here === undefined || here > below) set.push({ tierId, rating: below });
+  }
+  if (up) {
+    const next = known(tierId + 1);
+    if (divisionId === TOP_DIVISION || (next !== undefined && next < above))
+      set.push({ tierId: tierId + 1, rating: above });
+  }
+  return corrected(floors, set);
 }
 
 /**

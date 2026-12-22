@@ -35,6 +35,7 @@ describe('parseProfile', () => {
       percentile: 57,
       seasonPeak: 1033,
       toNextDivision: 8,
+      toPreviousDivision: 9,
     });
   });
 

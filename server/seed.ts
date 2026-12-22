@@ -6,7 +6,7 @@ export const DEMO_SEED = 20262637;
  * Stored in the demo database's `user_version`. Raise it whenever the generator or the seeded
  * tables change, so an existing demo database is seeded again on the next start.
  */
-export const DEMO_DATA_VERSION = 5;
+export const DEMO_DATA_VERSION = 6;
 
 const DEMO_TABLES = [
   'distribution',
@@ -48,8 +48,9 @@ export function seedDemo(db: Db, data: DemoData = generateDemo(DEMO_SEED)): void
       run(
         `INSERT INTO snapshot
            (sync_id, playlist_id, season, rating, tier_id, division_id, matches_played,
-            win_streak, percentile, season_peak, to_next_division)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            win_streak, percentile, season_peak, to_next_division,
+            to_previous_division)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         s.syncId,
         s.playlistId,
         s.season,
@@ -61,6 +62,7 @@ export function seedDemo(db: Db, data: DemoData = generateDemo(DEMO_SEED)): void
         s.percentile,
         s.seasonPeak,
         s.toNextDivision,
+        s.toPreviousDivision,
       );
     for (const l of data.lifetimes)
       run(

@@ -138,6 +138,7 @@ export function standingOf(snapshot: OverviewSnapshot | null): Standing | null {
     tierId: snapshot.tierId,
     divisionId: snapshot.divisionId,
     toNextDivision: snapshot.toNextDivision,
+    toPreviousDivision: snapshot.toPreviousDivision,
   };
 }
 

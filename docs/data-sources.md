@@ -10,13 +10,13 @@ The app is not affiliated with or endorsed by Tracker Network, Psyonix or Epic G
 
 Parsers are in `src/core/tracker/parse.ts`, `src/core/tracker/sessions.ts` and `src/core/tracker/distribution.ts` and read `json.data ?? json`. A missing or null field becomes null and nothing throws.
 
-| Response       | Parser                | Rows                                                                                                                                                      |
-| -------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `profile`      | `parseProfile`        | One snapshot per playlist segment (with the points to the next division), the lifetime overview, all-time peaks, and the current season as season results |
-| `history`      | `parseHistory`        | One point per playlist per day, keyed by the first ten characters of `collectDate`                                                                        |
-| `seasons`      | `parseSeasonSegments` | One season result per playlist segment; a season the player did not play is an empty list                                                                 |
-| `sessions`     | `parseSessions`       | One match result per recent match: playlist, win or loss, the season match count after it and the rating after it                                         |
-| `distribution` | `parseDistribution`   | One row per tier and division of a ranked playlist, with its player count, in ladder order                                                                |
+| Response       | Parser                | Rows                                                                                                                                                                                |
+| -------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `profile`      | `parseProfile`        | One snapshot per playlist segment (with the points to the next division and to the division below), the lifetime overview, all-time peaks, and the current season as season results |
+| `history`      | `parseHistory`        | One point per playlist per day, keyed by the first ten characters of `collectDate`                                                                                                  |
+| `seasons`      | `parseSeasonSegments` | One season result per playlist segment; a season the player did not play is an empty list                                                                                           |
+| `sessions`     | `parseSessions`       | One match result per recent match: playlist, win or loss, the season match count after it and the rating after it                                                                   |
+| `distribution` | `parseDistribution`   | One row per tier and division of a ranked playlist, with its player count, in ladder order                                                                                          |
 
 What is particular to each response:
 

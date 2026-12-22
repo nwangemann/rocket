@@ -138,6 +138,13 @@ export function toNextDivision(rating: number): number | null {
   return 100 + 60 * tierId + 15 * (divisionId + 1) - rating;
 }
 
+/** Points above the start of the division on the synthetic ladder; null where it has no ranks. */
+export function toPreviousDivision(rating: number): number | null {
+  const { tierId, divisionId } = ladder(rating);
+  if (tierId === 0 || tierId === 22) return null;
+  return rating - (100 + 60 * tierId + 15 * divisionId);
+}
+
 export type DemoData = {
   player: typeof DEMO_PLAYER;
   syncs: DemoSync[];
@@ -307,7 +314,9 @@ export function generateDemo(seed: number): DemoData {
         winStreak: s.streak,
         percentile: percentileOf(playlistId, s.rating),
         seasonPeak: s.seasonPeak,
-        toNextDivision: toNextDivision(s.rating),
+        // Casual carries no distances, so one playlist shows the hero without a gauge.
+        toNextDivision: playlistId === 0 ? null : toNextDivision(s.rating),
+        toPreviousDivision: playlistId === 0 ? null : toPreviousDivision(s.rating),
       });
     }
     data.lifetimes.push({

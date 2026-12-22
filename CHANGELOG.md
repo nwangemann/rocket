@@ -5,7 +5,7 @@
 ### Changed
 
 - Tier floors are estimated season by season, because rank thresholds are set again each season. The chart draws each floor over its own season, and the gauge measures against the current season only.
-- The floor of the next tier comes from Tracker's points to the next division when the rank is in the top division, so the gauge no longer reads 100% while the rank has not changed.
+- The floors of the current tier and the next come from Tracker's points to the divisions on either side of the rating, so the gauge no longer reads 100% while the rank has not changed.
 - Season markers sit on the day a season began, read from the rating history and the season results, also for seasons that ended before the first sync.
 - The tier share under the chart counts each day in the tier it was ranked in.
 

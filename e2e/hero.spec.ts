@@ -16,7 +16,7 @@ test('the hero shows the rating, the rank and a boost gauge when the next tier f
 });
 
 test('the gauge is left out when a tier floor is unknown', async ({ page }) => {
-  await page.goto('/?p=11');
+  await page.goto('/?p=0');
   const hero = page.getByRole('region', { name: 'Current rating' });
   await expect(hero.locator('.hero-rating')).toBeVisible();
   await expect(hero.locator('.gauge-ring')).toHaveCount(0);

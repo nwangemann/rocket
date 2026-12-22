@@ -13,6 +13,8 @@ export type SnapshotRow = {
   seasonPeak: number | null;
   /** Points still to win for the next division; null when the profile gives none. */
   toNextDivision: number | null;
+  /** Points that can be lost before the division below; null when the profile gives none. */
+  toPreviousDivision: number | null;
 };
 
 export type LifetimeRow = {

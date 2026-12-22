@@ -75,6 +75,7 @@ export type Standing = {
   tierId: number;
   divisionId: number | null;
   toNextDivision: number | null;
+  toPreviousDivision: number | null;
 };
 
 export type RankEventKind = 'up' | 'down' | 'high';
